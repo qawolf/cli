@@ -1,4 +1,4 @@
-import type { AttemptArtifacts } from "./handle.js";
+import type { AttemptArtifacts } from "./screenshot.js";
 
 export function attemptArtifactsFixture(): AttemptArtifacts {
   return {

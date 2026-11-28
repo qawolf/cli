@@ -1,10 +1,9 @@
-export type ArtifactInput =
-  | { bytes: Uint8Array; offset: number; status: "available" }
+type ArtifactInput =
+  | { bytes: Uint8Array; status: "available" }
   | {
       status:
         | "expired-url"
         | "not-found"
-        | "pending"
         | "timed-out"
         | "too-large"
         | "unavailable";
@@ -21,44 +20,40 @@ export type InspectType =
   | "console"
   | "log";
 
-export type LocalInspectType = Exclude<InspectType, "timeline">;
-
-export type InvestigationRequest = {
-  artifacts: {
-    logs: ArtifactInput;
-    /** The iOS device network log; absent when it was not downloaded. */
-    networkLog?: ArtifactInput;
-    trace: ArtifactInput;
-  };
-  attempt: {
-    attemptId: string;
-    error?: string | undefined;
-    status: string;
-  };
+export type ScreenshotRequest = {
+  artifacts: { trace: ArtifactInput };
+  attemptId: string;
   flowId: string;
-  inspect?: {
-    actionId?: string | undefined;
-    endTimeMilliseconds?: number | undefined;
-    endTimestamp?: string | undefined;
-    evidenceId?: string | undefined;
-    failed?: boolean | undefined;
-    format: "html" | "text";
-    limit: number;
-    method?: string | undefined;
-    requestId?: string | undefined;
-    screenshotId?: string | undefined;
-    snapshotId?: string | undefined;
-    source?: "qawolfTraceCollection" | "serverConsole" | undefined;
-    startTimeMilliseconds?: number | undefined;
-    startTimestamp?: string | undefined;
-    status?: number | undefined;
-    type: LocalInspectType;
-    urlContains?: string | undefined;
-  };
-  mode: "inspect" | "summary";
   runId: string;
+  screenshotId: string;
 };
 
 export type InvestigationResult = Record<string, unknown> & {
   binary?: { bytesBase64: string; extension: "html" | "jpeg" };
+};
+
+export type InspectOptions = {
+  actionId?: string;
+  afterEvidence?: string;
+  attemptId: string;
+  beforeAction?: string;
+  beforeEvidence?: string;
+  beforeRequest?: string;
+  endTimeMs?: string;
+  endTimestamp?: string;
+  evidenceId?: string;
+  failed?: boolean;
+  format: "html" | "text";
+  limit?: string;
+  method?: string;
+  outputFile?: string;
+  requestId?: string;
+  screenshotId?: string;
+  snapshotId?: string;
+  source?: "qawolfTraceCollection" | "serverConsole";
+  startTimeMs?: string;
+  startTimestamp?: string;
+  status?: string;
+  type: InspectType;
+  urlContains?: string;
 };

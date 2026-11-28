@@ -63,6 +63,22 @@ describe("investigation inspect flag validation", () => {
       "--before-action does not apply to --network; use it with --timeline.",
     ],
     [
+      { beforeRequest: "request-1", type: "console" },
+      "--before-request does not apply to --console; use it with --network.",
+    ],
+    [
+      { afterEvidence: "console-1", type: "log" },
+      "--after-evidence does not apply to --log; use it with --console.",
+    ],
+    [
+      { beforeEvidence: "log:0", type: "console" },
+      "--before-evidence does not apply to --console; use it with --log.",
+    ],
+    [
+      { afterEvidence: "console-1", evidenceId: "console-2", type: "console" },
+      "Use --evidence-id or --after-evidence, not both.",
+    ],
+    [
       { limit: "5", actionId: "action-1", type: "action" },
       "--limit does not apply to --action; use it with --timeline, --network, --console, --log.",
     ],

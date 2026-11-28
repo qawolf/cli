@@ -4,73 +4,32 @@ import { join } from "node:path";
 
 import JSZip from "jszip";
 
-import type { InvestigationRequest } from "~/domains/investigation/types.js";
+import { inspectScreenshot } from "./index.js";
+import { parsePlaywrightTraceArchive } from "./trace/playwrightTrace.js";
 
-import { investigate } from "./index.js";
-
-async function investigateTrace(
-  trace: Uint8Array,
-  inspect?: InvestigationRequest["inspect"],
-) {
-  return investigate({
-    artifacts: {
-      logs: { status: "not-captured" },
-      trace: { bytes: trace, offset: 0, status: "available" },
-    },
-    attempt: { attemptId: "attempt-1", status: "failed" },
-    flowId: "flow-1",
-    ...(inspect ? { inspect, mode: "inspect" } : { mode: "summary" }),
-    runId: "run-1",
-  });
+async function firstScreenshotId(trace: Uint8Array): Promise<string> {
+  const parsed = await parsePlaywrightTraceArchive(Buffer.from(trace));
+  if (!("trace" in parsed)) throw new Error("Expected a readable trace");
+  const [stream] = parsed.trace.streams;
+  const index =
+    stream?.events.findIndex((event) => event.type === "screencast-frame") ??
+    -1;
+  if (!stream || index < 0) throw new Error("Expected a screenshot");
+  return `${stream.id}:screenshot:${index}`;
 }
 
-async function expectScreenshotAndSnapshot(trace: Uint8Array) {
-  const summary = await investigateTrace(trace);
-  const pageState = summary["pageState"] as
-    | { screenshotId: string; snapshotId: string }
-    | undefined;
-  expect(pageState?.screenshotId).toBeDefined();
-  expect(pageState?.snapshotId).toBeDefined();
-  const screenshot = await investigateTrace(trace, {
-    format: "text",
-    limit: 20,
-    screenshotId: pageState?.screenshotId,
-    type: "screenshot",
-  });
-  const snapshot = await investigateTrace(trace, {
-    format: "text",
-    limit: 20,
-    snapshotId: pageState?.snapshotId,
-    type: "snapshot",
+async function expectScreenshot(trace: Uint8Array) {
+  const screenshot = await inspectScreenshot({
+    artifacts: { trace: { bytes: trace, status: "available" } },
+    attemptId: "attempt-1",
+    flowId: "flow-1",
+    runId: "run-1",
+    screenshotId: await firstScreenshotId(trace),
   });
   const jpeg = Buffer.from(screenshot.binary!.bytesBase64, "base64");
 
   expect(screenshot["status"]).toBe("available");
   expect([...jpeg.subarray(0, 2)]).toEqual([0xff, 0xd8]);
-  expect(snapshot["status"]).toBe("available");
-  expect(snapshot["text"]).toContain("Save");
-}
-
-async function expectResponseBody(trace: Uint8Array) {
-  const network = await investigateTrace(trace, {
-    format: "text",
-    limit: 20,
-    type: "network",
-  });
-  const [entry] = network["entries"] as { requestId: string }[];
-  const request = await investigateTrace(trace, {
-    format: "text",
-    limit: 20,
-    requestId: entry!.requestId,
-    type: "request",
-  });
-
-  expect(request["body"]).toEqual(
-    expect.objectContaining({
-      status: "available",
-      text: "<button>Save</button>",
-    }),
-  );
 }
 
 function playwright164Trace() {
@@ -117,20 +76,6 @@ async function legacyTrace() {
       .map((event) => JSON.stringify(event))
       .join("\n") + "\n",
   );
-  zip.file(
-    "trace.network",
-    JSON.stringify({
-      snapshot: {
-        request: { headers: [], method: "GET", url: "https://app.test/" },
-        response: {
-          content: { _sha1: "body.html", mimeType: "text/html" },
-          headers: [{ name: "Content-Type", value: "text/html" }],
-          status: 200,
-        },
-      },
-      type: "resource-snapshot",
-    }) + "\n",
-  );
   const frameName = Object.keys(playwright164.files).find((name) =>
     name.startsWith("screencast/"),
   );
@@ -138,24 +83,15 @@ async function legacyTrace() {
     "resources/frame.jpeg",
     await playwright164.file(frameName!)!.async("uint8array"),
   );
-  zip.file("resources/body.html", "<button>Save</button>");
   return zip.generateAsync({ type: "uint8array" });
 }
 
 describe("investigation trace formats", () => {
-  it("finds screenshots and snapshots in a Playwright 1.64 trace", async () => {
-    await expectScreenshotAndSnapshot(await playwright164Trace());
+  it("finds screenshots in a Playwright 1.64 trace", async () => {
+    await expectScreenshot(await playwright164Trace());
   });
 
-  it("reads response bodies from a Playwright 1.64 trace", async () => {
-    await expectResponseBody(await playwright164Trace());
-  });
-
-  it("finds screenshots and snapshots in a trace from before Playwright 1.64", async () => {
-    await expectScreenshotAndSnapshot(await legacyTrace());
-  });
-
-  it("reads response bodies from a trace from before Playwright 1.64", async () => {
-    await expectResponseBody(await legacyTrace());
+  it("finds screenshots in a trace from before Playwright 1.64", async () => {
+    await expectScreenshot(await legacyTrace());
   });
 });

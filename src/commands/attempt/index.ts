@@ -44,11 +44,23 @@ export function registerAttemptCommand(
       "With --timeline, return the actions before this action evidence ID (the nextBeforeActionId of the previous page)",
     )
     .option("--network", "Inspect network requests")
+    .option(
+      "--before-request <id>",
+      "With --network, return the requests before this request evidence ID (the nextBeforeRequestId of the previous page)",
+    )
     .option("--request <id>", "Inspect one network request evidence ID")
     .option("--snapshot <id>", "Inspect one page snapshot evidence ID")
     .option("--screenshot <id>", "Export one screenshot evidence ID")
     .option("--console", "Inspect browser console evidence")
+    .option(
+      "--after-evidence <id>",
+      "With --console, return the messages after this evidence ID (the nextAfterEvidenceId of the previous page)",
+    )
     .option("--log", "Inspect execution log evidence")
+    .option(
+      "--before-evidence <id>",
+      "With --log, return the lines before this evidence ID (the nextBeforeEvidenceId of the previous page)",
+    )
     .option("--evidence-id <id>", "Return only this console or log record")
     .option(
       "--limit <number>",

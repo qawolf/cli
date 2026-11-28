@@ -1,7 +1,7 @@
-import type { InvestigationRequest, InvestigationResult } from "./types.js";
+import type { InvestigationResult, ScreenshotRequest } from "./types.js";
 
 type InvestigationParser = {
-  investigate(request: InvestigationRequest): Promise<InvestigationResult>;
+  inspectScreenshot(request: ScreenshotRequest): Promise<InvestigationResult>;
 };
 
 let parserPromise: Promise<InvestigationParser> | undefined;

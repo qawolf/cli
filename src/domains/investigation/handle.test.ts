@@ -9,36 +9,15 @@ import {
 } from "./handle.js";
 
 const originalFetch = globalThis.fetch;
-const actionId = "trace.trace#0:action:call@1";
+const screenshotId = "trace.trace#0:screenshot:0";
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-async function failedClickTrace(): Promise<Uint8Array> {
+async function traceWithoutScreenshots(): Promise<Uint8Array> {
   const zip = new JSZip();
-  zip.file(
-    "trace.trace",
-    [
-      { type: "context-options" },
-      {
-        callId: "call@1",
-        class: "Frame",
-        method: "click",
-        params: { selector: "internal:role=button" },
-        startTime: 1,
-        type: "before",
-      },
-      {
-        callId: "call@1",
-        endTime: 2,
-        error: { message: "Click failed" },
-        type: "after",
-      },
-    ]
-      .map((event) => JSON.stringify(event))
-      .join("\n") + "\n",
-  );
+  zip.file("trace.trace", JSON.stringify({ type: "context-options" }) + "\n");
   return zip.generateAsync({ type: "uint8array" });
 }
 
@@ -52,90 +31,79 @@ function serveArtifacts(trace: Response) {
 }
 
 describe("handleInvestigationSummary", () => {
-  it("summarizes the trace without echoing the signed artifact URLs", async () => {
-    const { callPublicApi, ctx, outputs } = makeAuthCtx("json");
-    callPublicApi.mockResolvedValue({
-      ok: true,
-      value: attemptArtifactsFixture(),
-    });
-    serveArtifacts(new Response(await failedClickTrace()));
-
-    const result = await handleInvestigationSummary(ctx, "attempt-1");
-
-    expect(result).toBeUndefined();
-    expect(callPublicApi.mock.calls[0]?.[1]).toEqual({
+  const summary = {
+    attempt: {
       attemptId: "attempt-1",
-    });
-    expect(outputs()[0]?.data).toMatchObject({
-      evidence: {
-        actions: {
-          items: [{ actionId, error: "Click failed" }],
-        },
-        traceStatus: "ready",
+      createdAt: "2026-09-29T00:00:00.000Z",
+      kind: "automated",
+      status: "failed",
+    },
+    evidence: {
+      artifactStates: {
+        executionLog: "available",
+        trace: "ready",
       },
-      runId: "run-1",
-    });
-    expect(JSON.stringify(outputs()[0]?.data)).not.toContain("token=secret");
-  });
+      traceStatus: "ready",
+    },
+    flowId: "flow-1",
+    flowStatus: "failed",
+    retryContext: { currentOrdinal: 1, total: 1 },
+    runId: "run-1",
+    runStatus: "failed",
+  };
 
-  it("returns the API failure without downloading anything", async () => {
+  it("prints the platform's summary without downloading anything", async () => {
     const { callPublicApi, ctx, outputs } = makeAuthCtx("json");
-    callPublicApi.mockResolvedValue({ error: "Attempt not found", ok: false });
+    callPublicApi.mockResolvedValue({ ok: true, value: summary });
     const fetchMock = serveArtifacts(new Response(""));
 
     const result = await handleInvestigationSummary(ctx, "attempt-1");
 
-    expect(result).toEqual({ error: "Attempt not found" });
+    expect(result).toBeUndefined();
+    expect(callPublicApi).toHaveBeenCalledTimes(1);
+    expect(callPublicApi.mock.calls[0]?.[0].name).toBe("attempt.investigate");
+    expect(callPublicApi.mock.calls[0]?.[1]).toEqual({
+      attemptId: "attempt-1",
+    });
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(outputs()[0]?.data).toEqual(summary);
+  });
+
+  it("returns the API failure as the command's error", async () => {
+    const { callPublicApi, ctx, outputs } = makeAuthCtx("json");
+    callPublicApi.mockResolvedValue({ error: "Attempt not found", ok: false });
+
+    const result = await handleInvestigationSummary(ctx, "attempt-1");
+
+    expect(result).toEqual({ error: "Attempt not found" });
     expect(outputs()).toEqual([]);
   });
 });
 
-describe("handleInvestigationInspect", () => {
-  it("returns one action from the trace", async () => {
+describe("handleInvestigationInspect --screenshot", () => {
+  it("still reads the screenshot from the downloaded trace", async () => {
     const { callPublicApi, ctx, outputs } = makeAuthCtx("json");
     callPublicApi.mockResolvedValue({
       ok: true,
       value: attemptArtifactsFixture(),
     });
-    serveArtifacts(new Response(await failedClickTrace()));
+    const fetchMock = serveArtifacts(
+      new Response(await traceWithoutScreenshots()),
+    );
 
     const result = await handleInvestigationInspect(ctx, {
-      actionId,
       attemptId: "attempt-1",
       format: "text",
-      type: "action",
+      outputFile: "/screenshot.jpeg",
+      screenshotId,
+      type: "screenshot",
     });
 
-    expect(result).toBeUndefined();
-    expect(outputs()[0]?.data).toMatchObject({
-      action: { actionId },
-      status: "available",
-      traceStatus: "ready",
+    expect(callPublicApi.mock.calls[0]?.[0].name).toBe("attempt.get");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      error: "The requested evidence did not contain exportable data.",
     });
-  });
-
-  it("reports an expired trace URL as unavailable", async () => {
-    const { callPublicApi, ctx, outputs } = makeAuthCtx("json");
-    callPublicApi.mockResolvedValue({
-      ok: true,
-      value: attemptArtifactsFixture(),
-    });
-    serveArtifacts(new Response("", { status: 403 }));
-
-    const result = await handleInvestigationInspect(ctx, {
-      actionId,
-      attemptId: "attempt-1",
-      format: "text",
-      type: "action",
-    });
-
-    expect(result).toBeUndefined();
-    expect(outputs()[0]?.data).toEqual({
-      attemptId: "attempt-1",
-      status: "unavailable",
-      traceStatus: "expired-url",
-      type: "action",
-    });
+    expect(outputs()).toEqual([]);
   });
 });

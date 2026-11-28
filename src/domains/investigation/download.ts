@@ -1,7 +1,7 @@
 import { isTimeoutError } from "~/core/errors.js";
 
 export type ArtifactDownload =
-  | { bytes: Uint8Array; offset: number; status: "available" }
+  | { bytes: Uint8Array; status: "available" }
   | {
       status:
         | "expired-url"
@@ -12,10 +12,6 @@ export type ArtifactDownload =
     };
 
 const traceLimit = 75 * 1024 * 1024;
-// The runner adds no row after 64 MiB; the summary line comes after that.
-const networkLogLimit = 65 * 1024 * 1024;
-const logTailLimit = 5 * 1024 * 1024;
-const logTransferLimit = 50 * 1024 * 1024;
 // Covers the whole transfer: 75 MiB in two minutes requires ~5.24 Mbit/s.
 const downloadTimeoutMs = 120_000;
 
@@ -33,14 +29,11 @@ async function responseFailure(response: Response): Promise<ArtifactDownload> {
 
 async function readBounded(
   response: Response,
-  options: { keepTail: boolean; retainBytes: number; transferBytes: number },
+  limit: number,
 ): Promise<ArtifactDownload> {
   if (!response.ok) return responseFailure(response);
   const declaredLength = Number(response.headers.get("content-length"));
-  if (
-    Number.isFinite(declaredLength) &&
-    declaredLength > options.transferBytes
-  ) {
+  if (Number.isFinite(declaredLength) && declaredLength > limit) {
     await response.body?.cancel().catch(() => undefined);
     return { status: "too-large" };
   }
@@ -48,7 +41,6 @@ async function readBounded(
 
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
-  let retained = 0;
   let transferred = 0;
   while (true) {
     const next = await reader.read();
@@ -59,88 +51,23 @@ async function readBounded(
       return { status: "unavailable" };
     }
     transferred += chunk.byteLength;
-    if (transferred > options.transferBytes) {
+    if (transferred > limit) {
       await reader.cancel();
       return { status: "too-large" };
     }
     chunks.push(chunk);
-    retained += chunk.byteLength;
-    if (options.keepTail) {
-      while (
-        chunks.length > 1 &&
-        retained - chunks[0]!.byteLength >= options.retainBytes
-      ) {
-        retained -= chunks.shift()!.byteLength;
-      }
-    } else if (retained > options.retainBytes) {
-      await reader.cancel();
-      return { status: "too-large" };
-    }
   }
-  let bytes = Buffer.concat(chunks);
-  const contentRange = response.headers.get("content-range");
-  const rangeStart = contentRange
-    ? Number(/^bytes (\d+)-/.exec(contentRange)?.[1])
-    : Number.NaN;
-  let offset = Number.isFinite(rangeStart)
-    ? rangeStart
-    : transferred - bytes.byteLength;
-  if (bytes.byteLength > options.retainBytes) {
-    const removed = bytes.byteLength - options.retainBytes;
-    bytes = bytes.subarray(removed);
-    offset += removed;
-  }
-  return { bytes, offset, status: "available" };
+  return { bytes: Buffer.concat(chunks), status: "available" };
 }
 
-async function downloadWhole(
+export async function downloadTrace(
   url: string,
-  limit: number,
-  fetchImpl: typeof globalThis.fetch,
+  fetchImpl: typeof globalThis.fetch = globalThis.fetch,
 ): Promise<ArtifactDownload> {
   try {
     const signal = AbortSignal.timeout(downloadTimeoutMs);
     const response = await fetchImpl(url, { redirect: "follow", signal });
-    return await readBounded(response, {
-      keepTail: false,
-      retainBytes: limit,
-      transferBytes: limit,
-    });
-  } catch (error) {
-    return downloadFailure(error);
-  }
-}
-
-export function downloadTrace(
-  url: string,
-  fetchImpl: typeof globalThis.fetch = globalThis.fetch,
-): Promise<ArtifactDownload> {
-  return downloadWhole(url, traceLimit, fetchImpl);
-}
-
-export function downloadNetworkLog(
-  url: string,
-  fetchImpl: typeof globalThis.fetch = globalThis.fetch,
-): Promise<ArtifactDownload> {
-  return downloadWhole(url, networkLogLimit, fetchImpl);
-}
-
-export async function downloadLogTail(
-  url: string,
-  fetchImpl: typeof globalThis.fetch = globalThis.fetch,
-): Promise<ArtifactDownload> {
-  try {
-    const signal = AbortSignal.timeout(downloadTimeoutMs);
-    const response = await fetchImpl(url, {
-      headers: { range: `bytes=-${logTailLimit}` },
-      redirect: "follow",
-      signal,
-    });
-    return await readBounded(response, {
-      keepTail: true,
-      retainBytes: logTailLimit,
-      transferBytes: logTransferLimit,
-    });
+    return await readBounded(response, traceLimit);
   } catch (error) {
     return downloadFailure(error);
   }

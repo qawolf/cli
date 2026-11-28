@@ -1,4 +1,4 @@
-import type { InspectOptions } from "~/domains/investigation/handle.js";
+import type { InspectOptions } from "~/domains/investigation/types.js";
 
 export type InspectCommandOptions = Omit<
   InspectOptions,

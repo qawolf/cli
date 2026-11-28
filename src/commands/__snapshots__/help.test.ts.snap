@@ -207,11 +207,19 @@ Options:
                             action evidence ID (the nextBeforeActionId of the
                             previous page)
   --network                 Inspect network requests
+  --before-request <id>     With --network, return the requests before this
+                            request evidence ID (the nextBeforeRequestId of the
+                            previous page)
   --request <id>            Inspect one network request evidence ID
   --snapshot <id>           Inspect one page snapshot evidence ID
   --screenshot <id>         Export one screenshot evidence ID
   --console                 Inspect browser console evidence
+  --after-evidence <id>     With --console, return the messages after this
+                            evidence ID (the nextAfterEvidenceId of the previous
+                            page)
   --log                     Inspect execution log evidence
+  --before-evidence <id>    With --log, return the lines before this evidence ID
+                            (the nextBeforeEvidenceId of the previous page)
   --evidence-id <id>        Return only this console or log record
   --limit <number>          Maximum entries to return, 20 by default and up to
                             100: the most recent for --timeline, --network and

@@ -1,10 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import { makeCtx } from "~/shell/commandContext.testUtils.js";
-import {
-  outputInvestigationInspection,
-  type InspectOptions,
-} from "./handle.js";
+import { outputInvestigationInspection } from "./output.js";
+import type { InspectOptions } from "./types.js";
 
 const options: InspectOptions = {
   attemptId: "attempt-1",

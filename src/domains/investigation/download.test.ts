@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import JSZip from "jszip";
 
-import { downloadLogTail, downloadTrace } from "./download.js";
+import { downloadTrace } from "./download.js";
 import { parsePlaywrightTraceArchive } from "./parser/trace/playwrightTrace.js";
 
 describe("investigation artifact downloads", () => {
@@ -59,20 +59,6 @@ describe("investigation artifact downloads", () => {
     expect(parsed.status).toBe("ready");
   });
 
-  it("requests a bounded log tail without authorization", async () => {
-    let request: RequestInit | undefined;
-    const fetchImpl = (async (
-      _url: string | URL | Request,
-      init?: RequestInit,
-    ) => {
-      request = init;
-      return new Response("{}\n");
-    }) as unknown as typeof fetch;
-    await downloadLogTail("https://storage.invalid/logs", fetchImpl);
-    expect(request?.headers).toEqual({ range: "bytes=-5242880" });
-    expect(request?.headers).not.toHaveProperty("authorization");
-  });
-
   it("reports a timed-out transfer separately from other failures", async () => {
     const timedOutBody = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -90,7 +76,7 @@ describe("investigation artifact downloads", () => {
       await downloadTrace("https://storage.invalid/trace", timingOut),
     ).toEqual({ status: "timed-out" });
     expect(
-      await downloadLogTail("https://storage.invalid/logs", failing),
+      await downloadTrace("https://storage.invalid/trace", failing),
     ).toEqual({ status: "unavailable" });
   });
 });

@@ -80,61 +80,10 @@ export function normalizeTraceEvent(value: unknown): TraceEvent | undefined {
   )
     return undefined;
   return {
-    callId: typeof event.callId === "string" ? event.callId : undefined,
-    class: typeof event.class === "string" ? event.class : undefined,
-    endTime: typeof event.endTime === "number" ? event.endTime : undefined,
-    error:
-      error && typeof error.message === "string"
-        ? { message: error.message }
-        : undefined,
     file: typeof event.file === "string" ? event.file : undefined,
     height: typeof event.height === "number" ? event.height : undefined,
-    message: typeof event.message === "string" ? event.message : undefined,
-    messageType:
-      typeof event.messageType === "string" ? event.messageType : undefined,
-    method: typeof event.method === "string" ? event.method : undefined,
     pageId: typeof event.pageId === "string" ? event.pageId : undefined,
-    params: params
-      ? {
-          expression:
-            typeof params.expression === "string"
-              ? params.expression
-              : undefined,
-          selector:
-            typeof params.selector === "string" ? params.selector : undefined,
-        }
-      : undefined,
     sha1: typeof event.sha1 === "string" ? event.sha1 : undefined,
-    snapshot: snapshot
-      ? {
-          callId:
-            typeof snapshot.callId === "string" ? snapshot.callId : undefined,
-          frameId: typeof snapshot.frameId === "string" ? snapshot.frameId : "",
-          frameUrl:
-            typeof snapshot.frameUrl === "string" ? snapshot.frameUrl : "",
-          html: snapshot.html,
-          isMainFrame:
-            typeof snapshot.isMainFrame === "boolean"
-              ? snapshot.isMainFrame
-              : undefined,
-          pageId:
-            typeof snapshot.pageId === "string" ? snapshot.pageId : undefined,
-          phase:
-            typeof snapshot.phase === "string" ? snapshot.phase : undefined,
-          snapshotName:
-            typeof snapshot.snapshotName === "string"
-              ? snapshot.snapshotName
-              : "",
-          timestamp:
-            typeof snapshot.timestamp === "number"
-              ? snapshot.timestamp
-              : undefined,
-        }
-      : undefined,
-    startTime:
-      typeof event.startTime === "number" ? event.startTime : undefined,
-    text: typeof event.text === "string" ? event.text : undefined,
-    time: typeof event.time === "number" ? event.time : undefined,
     timestamp:
       typeof event.timestamp === "number" ? event.timestamp : undefined,
     type: event.type,
