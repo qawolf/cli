@@ -41,7 +41,7 @@ const exclusiveOptions = new Map<string, { keep: string; drop: string }>([
  * An explicit flag outranks a variable. Two explicit flags are left as typed:
  * the contract then reports the contradiction the caller asked for.
  */
-export function withoutExclusiveConflict(
+function withoutExclusiveConflict(
   spec: CommandSpec,
   command: Command,
   options: Record<string, unknown>,
@@ -61,3 +61,46 @@ export function withoutExclusiveConflict(
     Object.entries(options).filter(([key]) => key !== dropped),
   );
 }
+
+const triggerContracts = new Set([
+  "public.trigger.create",
+  "public.trigger.update",
+]);
+
+/**
+ * Drops an ambient QAWOLF_ENVIRONMENT from an issue trigger that starts an
+ * agent, which runs in no environment and refuses environmentId, as the server
+ * does for an agent. An explicit --environment-id is left for the contract to
+ * refuse.
+ */
+function withoutRefusedEnvironment(
+  spec: CommandSpec,
+  command: Command,
+  options: Record<string, unknown>,
+): Record<string, unknown> {
+  if (
+    !triggerContracts.has(spec.trpcPath) ||
+    options["kind"] !== "issue" ||
+    options["actionKind"] !== "startAgent" ||
+    command.getOptionValueSource("environmentId") !== "env"
+  ) {
+    return options;
+  }
+  const { environmentId: _, ...rest } = options;
+  return rest;
+}
+
+/**
+ * Drops the ambient values a contract would refuse, so a pod's exported
+ * variables never fail a command the caller typed correctly.
+ */
+export const withoutRefusedAmbientValues = (
+  spec: CommandSpec,
+  command: Command,
+  options: Record<string, unknown>,
+): Record<string, unknown> =>
+  withoutRefusedEnvironment(
+    spec,
+    command,
+    withoutExclusiveConflict(spec, command, options),
+  );
