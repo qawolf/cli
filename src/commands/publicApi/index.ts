@@ -18,7 +18,7 @@ import type { SignalRegistry } from "~/shell/signals/createSignalRegistry.js";
 import { commandExamples } from "./commandExamples.js";
 import {
   optionEnvironmentVariable,
-  withoutExclusiveConflict,
+  withoutRefusedAmbientValues,
 } from "./environmentOptions.js";
 
 type AuthDeps = Parameters<typeof withAuthContext>[2];
@@ -99,7 +99,7 @@ function registerSpec(
         handlePublicApiCommand(
           ctx,
           spec,
-          withoutExclusiveConflict(
+          withoutRefusedAmbientValues(
             spec,
             leaf,
             withoutNegatedDefaults(spec, leaf, options),
