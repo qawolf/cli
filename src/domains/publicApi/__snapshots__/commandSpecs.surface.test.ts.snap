@@ -15,6 +15,7 @@ exports[`generated command surface matches the flags generated from the installe
     "--at <value> (string)",
     "--attempt-id <value> (string, required)",
     "--index <value> (number)",
+    "--page-id <value> (string)",
   ],
   "build create": [
     "--app-id <value> (string)",
@@ -481,6 +482,7 @@ exports[`generated command surface matches the flags generated from the installe
     "--action-investigate-failures (boolean)",
     "--action-kind <value> (string)",
     "--action-run-concurrency-limit <value> (string)",
+    "--action-skills <values...> (string-array)",
     "--action-suggest-coverage (boolean)",
     "--action-tag-names <values...> (string-array)",
     "--cadence <value> (string)",
@@ -545,6 +547,7 @@ exports[`generated command surface matches the flags generated from the installe
     "--action-investigate-failures (boolean)",
     "--action-kind <value> (string)",
     "--action-run-concurrency-limit <value> (string)",
+    "--action-skills <values...> (string-array)",
     "--action-suggest-coverage (boolean)",
     "--action-tag-names <values...> (string-array)",
     "--cadence <value> (string)",

@@ -176,9 +176,9 @@ Commands:
                            checks that failed in it, and signed links to its
                            logs, trace, and video when they were captured.
   getScreenshot [options]  Get one screenshot an automated attempt's trace
-                           recorded, as base64: the one nearest a time, or the
-                           one at a position. Reads selected parts of the trace,
-                           subject to size limits.
+                           recorded, as base64: give exactly one of \`at\` for the
+                           nearest screenshot or \`index\` for a position. Reads
+                           selected parts of the trace, subject to size limits.
   help [command]           display help for command
 "
 `;
@@ -236,17 +236,22 @@ Options:
 exports[`--help output qawolf attempt getScreenshot 1`] = `
 "Usage: qawolf attempt getScreenshot [options]
 
-Get one screenshot an automated attempt's trace recorded, as base64: the one
-nearest a time, or the one at a position. Reads selected parts of the trace,
-subject to size limits.
+Get one screenshot an automated attempt's trace recorded, as base64: give
+exactly one of \`at\` for the nearest screenshot or \`index\` for a position. Reads
+selected parts of the trace, subject to size limits.
 
 Options:
   --at <value>          A time during the attempt, such as a log line's
                         timestamp from \`qawolf attempt inspect --log\`. Returns
                         the screenshot recorded nearest it.
   --attempt-id <value>  The id of the run attempt.
-  --index <value>       The screenshot's position in the attempt, in time order
-                        from 0. Negative counts from the end: -1 is the last.
+  --index <value>       A position among the screenshots this call can return,
+                        in time order from 0. Negative counts from the end: -1
+                        is the last.
+  --page-id <value>     Only count screenshots of this browser page, a \`pageId\`
+                        an earlier result returned, so a popup's screenshot
+                        can't stand in for the page you mean. Without it, \`at\`
+                        and \`index\` count every page's screenshots.
   --output-file <path>  Write the image to this file as a JPEG, refusing to
                         overwrite an existing file, and print the rest of the
                         answer without its base64

@@ -239,7 +239,7 @@ Every documented field of the `run.get` response. `[]` marks an array, so
 - `flows[].failure.optedOutOfInvestigation.by` — One of: user, system
 - `flows[].flowId` — The id of the flow.
 - `flows[].status` — One of: failed, queued, running, passed, canceled
-- `runAlertNotifications` — Where QA Wolf sent this run's alert, oldest first. Empty when it was not sent anywhere. Lists only destinations your team can see: your own Slack's channels, and QA Wolf's channels shared through Slack Connect. A destination QA Wolf could not check with Slack just now is left out, so if an entry you expect is missing, ask again later.
+- `runAlertNotifications` — Where QA Wolf sent this run's alert, oldest first. Empty when it was not sent anywhere. Lists only destinations your team can see: your own Slack's channels, and QA Wolf's channels shared through Slack Connect. QA Wolf goes by who could see the channel when the alert was sent. For older alerts it doesn't know that, so it checks with Slack when you ask and leaves out a destination it could not check: if an entry you expect is missing, ask again later.
 - `runAlertNotifications[].destination` — Where on the channel the alert went.
 - `runAlertNotifications[].destination.channelId` — The Slack channel's id.
 - `runAlertNotifications[].destination.workspaceId` — The Slack workspace the channel is in (Slack's team id), not a QA Wolf workspace.

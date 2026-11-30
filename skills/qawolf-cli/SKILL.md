@@ -145,7 +145,7 @@ that `url`; never guess a route and never send a repository link in its place.
 | `qawolf agent get` | read | Read what the QA Wolf AI has said and whether it is still working |
 | `qawolf agent send` | write | Ask the QA Wolf AI to do a piece of work, such as covering a journey or fixing a broken flow |
 | `qawolf attempt get` | read | Get a finished run attempt: its run and flow status, its place among that flow's attempts in the run, the checks that failed in it, and signed links to its logs, trace, and video when they were captured. |
-| `qawolf attempt getScreenshot` | read | Get one screenshot an automated attempt's trace recorded, as base64: the one nearest a time, or the one at a position. Reads selected parts of the trace, subject to size limits. |
+| `qawolf attempt getScreenshot` | read | Get one screenshot an automated attempt's trace recorded, as base64: give exactly one of `at` for the nearest screenshot or `index` for a position. Reads selected parts of the trace, subject to size limits. |
 | `qawolf attempt inspect` | read | Inspect one kind of evidence for a finished attempt |
 | `qawolf attempt investigate` | read | Summarize the evidence for one finished attempt |
 | `qawolf auth login` | local | Authenticate with QA Wolf in a browser or with an API key |
@@ -280,7 +280,7 @@ that `url`; never guess a route and never send a repository link in its place.
 | `qawolf trigger pause` | write | Pause a trigger so it stops firing. Pausing is idempotent. A team whose triggers are all paused reports no trigger activity at all. |
 | `qawolf trigger resume` | write | Resume a paused trigger. A schedule trigger restarts from the next upcoming slot: the slots it missed while paused do not run. |
 | `qawolf trigger runNow` | write | Fire a trigger once by hand. It works on a paused trigger too, and does the same as any other firing, except that a run it starts is not linked to the deployment or its pull request. Follow the firing with trigger.listFirings. |
-| `qawolf trigger update` | write | Replace a trigger's configuration. Every configuration field is written, so read the trigger first and send its definition back with your changes applied. isPaused and description are kept when omitted. |
+| `qawolf trigger update` | write | Replace a trigger's configuration. Every configuration field is written, so read the trigger first and send its definition back with your changes applied. isPaused and description are kept when omitted, and so are a smart smoke startAgent action's skills and run options. |
 | `qawolf usage breakdown` | read | Show where credits went over a range of UTC days, grouped by time, workspace, environment, platform, source, trigger or user. Use it to find what uses the most credits, or to build a usage dashboard. Credits only, no dollar amounts. |
 
 <!-- commands-table:end -->
