@@ -26,42 +26,54 @@ const runGetSpec = (): CommandSpec => {
   return spec;
 };
 
+const activityWaitSpec = (): CommandSpec => {
+  const spec = buildCommandSpecs({
+    activity: { wait: publicContractsV1.activity.wait },
+  }).find((candidate) => candidate.trpcPath === "public.activity.wait");
+  if (!spec) throw new Error("activity.wait spec missing");
+  return spec;
+};
+
 async function sentOptions(
+  spec: CommandSpec,
   options: Record<string, unknown>,
 ): Promise<RequestOptions | undefined> {
   const callPublicApi = makeCallPublicApiMock().mockResolvedValue({
     ok: true,
-    value: { runId: "run-id" },
+    value: {},
   });
   const ctx = ctxWith(makeFakeUI(), makeMockPlatformClient({ callPublicApi }));
 
-  const result = await handlePublicApiCommand(ctx, runGetSpec(), {
-    runId: "run-id",
-    ...options,
-  });
+  const result = await handlePublicApiCommand(ctx, spec, options);
 
   expect(result).toBeUndefined();
   expect(callPublicApi).toHaveBeenCalledTimes(1);
   return callPublicApi.mock.calls[0]?.[2];
 }
 
+const runGet = (options: Record<string, unknown>) =>
+  sentOptions(runGetSpec(), { runId: "run-id", ...options });
+
+const activityWait = (options: Record<string, unknown>) =>
+  sentOptions(activityWaitSpec(), { runIds: ["run-id"], ...options });
+
 describe("a public API call that asks the server to hold it", () => {
   it("waits out the requested hold plus a margin, and is sent once", async () => {
-    const options = await sentOptions({ waitSeconds: "45" });
+    const options = await runGet({ waitSeconds: "45" });
 
     expect(options?.timeoutMs).toBe(60_000);
     expect(options?.canRetry?.()).toBe(false);
   });
 
   it("waits no longer than the server will hold", async () => {
-    const options = await sentOptions({ waitSeconds: "300" });
+    const options = await runGet({ waitSeconds: "300" });
 
     expect(options?.timeoutMs).toBe(60_000);
   });
 
   it("keeps the client's defaults when it asks for no hold", async () => {
-    expect(await sentOptions({})).toBeUndefined();
-    expect(await sentOptions({ waitSeconds: "0" })).toBeUndefined();
+    expect(await runGet({})).toBeUndefined();
+    expect(await runGet({ waitSeconds: "0" })).toBeUndefined();
   });
 
   it("does not retry a held call that timed out", async () => {
@@ -82,5 +94,25 @@ describe("a public API call that asks the server to hold it", () => {
 
     expect(result?.error).toContain("timed out after 60s");
     expect((fetch as unknown as Mock<typeof fetch>).mock.calls).toHaveLength(1);
+  });
+});
+
+describe("activity.wait, which the server holds by default", () => {
+  it("waits out the default hold when no wait is given", async () => {
+    const options = await activityWait({});
+
+    expect(options?.timeoutMs).toBe(60_000);
+    expect(options?.canRetry?.()).toBe(false);
+  });
+
+  it("waits out the requested hold", async () => {
+    const options = await activityWait({ waitSeconds: "20" });
+
+    expect(options?.timeoutMs).toBe(35_000);
+    expect(options?.canRetry?.()).toBe(false);
+  });
+
+  it("keeps the client's defaults when it asks for no hold", async () => {
+    expect(await activityWait({ waitSeconds: "0" })).toBeUndefined();
   });
 });
