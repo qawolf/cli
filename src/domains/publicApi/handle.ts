@@ -15,6 +15,7 @@ import {
   parseJson,
   parseKeyValueRecord,
 } from "./flagValues.js";
+import { heldRequestOptions } from "./heldRequest.js";
 import { readJsonFlagSources } from "./jsonFlagSources.js";
 import { enforceRequestedPause } from "./requestedPause.js";
 
@@ -115,10 +116,10 @@ export async function handlePublicApiCommand(
   const parsed = spec.contract.input.safeParse(assembled.input);
   if (!parsed.success) return { error: z.prettifyError(parsed.error) };
 
-  const result = await ctx.platformClient.callPublicApi(
-    spec.contract,
-    parsed.data,
-  );
+  const held = heldRequestOptions(parsed.data);
+  const result = held
+    ? await ctx.platformClient.callPublicApi(spec.contract, parsed.data, held)
+    : await ctx.platformClient.callPublicApi(spec.contract, parsed.data);
   if (!result.ok) return failureFields(result);
 
   const unconfirmedPause = await enforceRequestedPause(
