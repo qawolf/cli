@@ -171,6 +171,7 @@ describe("runner recording", () => {
       expect(result?.exitCode).toBe(exitCode);
       if (failureReason === "screen-not-ready") {
         expect(result?.error).toBe(recordingMessages.screenNotReady);
+        expect(result?.error).toContain("qawolf runner run");
       }
       expect(result?.errorBody).toContain(recordingId);
       expect(outputs()).toEqual([]);
