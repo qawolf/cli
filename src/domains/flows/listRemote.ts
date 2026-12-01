@@ -17,6 +17,7 @@ type RemoteListItem = {
   flowId: string;
   file: string;
   name: string;
+  readiness: "draft" | "active";
   tags: readonly string[];
   target: string;
   url: string;
@@ -51,6 +52,7 @@ export async function flowsListRemote(
       flowId: f.flowId,
       file: f.path,
       name: f.name,
+      readiness: f.readiness,
       tags: f.tags,
       target:
         typeof f.executionTarget === "string"

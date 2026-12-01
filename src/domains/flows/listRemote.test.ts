@@ -30,6 +30,7 @@ type SampleFlow = {
   flowId: string;
   name: string;
   path: string;
+  readiness: "draft" | "active";
   tags: string[];
   url: string;
 };
@@ -40,6 +41,7 @@ const sampleFlows: SampleFlow[] = [
     flowId: "flow-id-1",
     name: "Login",
     path: "src/flows/login.flow.ts",
+    readiness: "active",
     tags: [],
     url: "https://app.qawolf.com/team/environments/environment-id/flows/flow-id-1",
   },
@@ -48,10 +50,22 @@ const sampleFlows: SampleFlow[] = [
     flowId: "flow-id-2",
     name: "Checkout",
     path: "src/flows/sub/checkout.flow.ts",
+    readiness: "draft",
     tags: ["smoke"],
     url: "https://app.qawolf.com/team/environments/environment-id/flows/flow-id-2",
   },
 ];
+
+// The listing item flowsListRemote emits for the second sample flow.
+const checkoutItem = {
+  flowId: "flow-id-2",
+  file: "src/flows/sub/checkout.flow.ts",
+  name: "Checkout",
+  readiness: "draft",
+  tags: ["smoke"],
+  target: "Web - Firefox",
+  url: "https://app.qawolf.com/team/environments/environment-id/flows/flow-id-2",
+};
 
 function platformWithFlows(flows: SampleFlow[]): PlatformClient {
   return makeMockPlatformClient({
@@ -162,18 +176,12 @@ describe("flowsListRemote success paths", () => {
         flowId: "flow-id-1",
         file: "src/flows/login.flow.ts",
         name: "Login",
+        readiness: "active",
         tags: [],
         target: "Web - Chrome",
         url: "https://app.qawolf.com/team/environments/environment-id/flows/flow-id-1",
       },
-      {
-        flowId: "flow-id-2",
-        file: "src/flows/sub/checkout.flow.ts",
-        name: "Checkout",
-        tags: ["smoke"],
-        target: "Web - Firefox",
-        url: "https://app.qawolf.com/team/environments/environment-id/flows/flow-id-2",
-      },
+      checkoutItem,
     ]);
     expect(ui.write).not.toHaveBeenCalled();
   });
@@ -198,16 +206,7 @@ describe("flowsListRemote pattern filtering", () => {
   it("filters flows by glob pattern against the path field", async () => {
     const { ui } = await run({ mode: "json", pattern: "**/sub/**" });
 
-    expect(ui.json).toHaveBeenCalledWith([
-      {
-        flowId: "flow-id-2",
-        file: "src/flows/sub/checkout.flow.ts",
-        name: "Checkout",
-        tags: ["smoke"],
-        target: "Web - Firefox",
-        url: "https://app.qawolf.com/team/environments/environment-id/flows/flow-id-2",
-      },
-    ]);
+    expect(ui.json).toHaveBeenCalledWith([checkoutItem]);
   });
 
   it("falls through to the empty-list branch when pattern matches nothing", async () => {
@@ -228,6 +227,7 @@ describe("flowsListRemote executionTarget shapes", () => {
           flowId: "flow-id-3",
           name: "Custom Android",
           path: "src/flows/mobile/custom-android.flow.ts",
+          readiness: "active",
           tags: [],
           url: "https://app.qawolf.com/team/environments/environment-id/flows/flow-id-3",
         },
@@ -239,6 +239,7 @@ describe("flowsListRemote executionTarget shapes", () => {
         flowId: "flow-id-3",
         file: "src/flows/mobile/custom-android.flow.ts",
         name: "Custom Android",
+        readiness: "active",
         tags: [],
         target: '{"runner":"android","device":"Pixel 7"}',
         url: "https://app.qawolf.com/team/environments/environment-id/flows/flow-id-3",
