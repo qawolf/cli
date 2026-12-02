@@ -85,6 +85,7 @@ export async function flowsListRemote(
     // A remote listing is scoped to one environment by definition, so the env
     // column would repeat the --env value on every row.
     env: undefined,
+    readiness: it.readiness,
     tags: it.tags,
     file: it.file,
   }));
