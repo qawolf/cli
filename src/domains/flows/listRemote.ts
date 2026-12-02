@@ -17,6 +17,7 @@ type RemoteListItem = {
   flowId: string;
   file: string;
   name: string;
+  readiness: "draft" | "active";
   tags: readonly string[];
   target: string;
   url: string;
@@ -51,6 +52,7 @@ export async function flowsListRemote(
       flowId: f.flowId,
       file: f.path,
       name: f.name,
+      readiness: f.readiness,
       tags: f.tags,
       target:
         typeof f.executionTarget === "string"
@@ -83,6 +85,7 @@ export async function flowsListRemote(
     // A remote listing is scoped to one environment by definition, so the env
     // column would repeat the --env value on every row.
     env: undefined,
+    readiness: it.readiness,
     tags: it.tags,
     file: it.file,
   }));
