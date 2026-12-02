@@ -21,8 +21,12 @@ afterEach(() => {
 
 const project = {
   "package.json": "{}",
+  // Named where the snippet is resolved from, so masking it would show.
+  "src/__qawolf_snippet.ts": 'import "./pages/helper";',
   "src/lib/register-pages.ts": 'import "../pages/login";',
   "src/pages/checkout.ts": "export const checkout = 1;",
+  "src/pages/context.ts": 'import "../__qawolf_snippet";',
+  "src/pages/helper.ts": "export const helper = 1;",
   "src/pages/login.ts": "export const login = 1;",
   "src/pages/never.ts": "export const never = 1;",
 };
@@ -89,6 +93,19 @@ describe("handleRunnerExec, a snippet's own imports", () => {
       "package.json",
       "src/lib/register-pages.ts",
       "src/pages/checkout.ts",
+      "src/pages/login.ts",
+    ]);
+  });
+
+  it("leave a real file named like the snippet in the --file scope", async () => {
+    const sent = await exec("src/pages/context.ts", importsPages);
+
+    expect(Object.keys(sent.files ?? {}).sort()).toEqual([
+      "package.json",
+      "src/__qawolf_snippet.ts",
+      "src/lib/register-pages.ts",
+      "src/pages/context.ts",
+      "src/pages/helper.ts",
       "src/pages/login.ts",
     ]);
   });

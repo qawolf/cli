@@ -2,4 +2,4 @@
 "@qawolf/cli": patch
 ---
 
-`qawolf runner exec` now ships the project files a snippet imports, with or without `--file`, so `await import("./lib/pages.ts")` no longer fails with `Cannot find module` on a runner that has never run a flow. The help now says `--file` ships that file and what it imports, and that snippet imports resolve from `src/`.
+`qawolf runner exec` now sends the project files a snippet imports, and everything they import, with or without `--file`. Before, only the `--file` file and its imports were sent, so a snippet doing `await import("./lib/pages.ts")` asked the runner for a file it was never given. The help now says `--file` sends that file and what it imports, and that snippet imports resolve from `src/`.

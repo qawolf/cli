@@ -76,4 +76,26 @@ describe("collectRunFiles, virtual roots", () => {
       "tsconfig.json",
     ]);
   });
+
+  it("still ships a real file at the virtual root's path, and its imports", async () => {
+    expect(
+      await pathsOf({
+        files: {
+          "package.json": "{}",
+          "src/context.ts": 'import "./snippet";',
+          "src/direct.ts": "export const direct = 1;",
+          "src/helper.ts": "export const helper = 1;",
+          "src/snippet.ts": 'import "./helper";',
+        },
+        roots: ["src/context.ts"],
+        virtualRoots: { "src/snippet.ts": "await import('./direct.ts');" },
+      }),
+    ).toEqual([
+      "package.json",
+      "src/context.ts",
+      "src/direct.ts",
+      "src/helper.ts",
+      "src/snippet.ts",
+    ]);
+  });
 });
