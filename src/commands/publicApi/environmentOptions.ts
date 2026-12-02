@@ -62,15 +62,19 @@ function withoutExclusiveConflict(
   );
 }
 
+// Loops are the new name for triggers, with the same configuration.
 const triggerContracts = new Set([
+  "public.loop.create",
+  "public.loop.update",
   "public.trigger.create",
   "public.trigger.update",
 ]);
 
 /**
- * Drops an ambient QAWOLF_ENVIRONMENT from an issue trigger that starts an
- * agent, which runs in no environment and refuses environmentId, as the server
- * does for an agent. An explicit --environment-id is left for the contract to
+ * Drops an ambient QAWOLF_ENVIRONMENT from a trigger that refuses
+ * environmentId, as the server does for an agent: a deployment trigger scopes
+ * by environmentIds or environmentPattern, and a startAgent issue trigger runs
+ * in no environment. An explicit --environment-id is left for the contract to
  * refuse.
  */
 function withoutRefusedEnvironment(
@@ -78,10 +82,12 @@ function withoutRefusedEnvironment(
   command: Command,
   options: Record<string, unknown>,
 ): Record<string, unknown> {
+  const refuses =
+    options["kind"] === "deployment" ||
+    (options["kind"] === "issue" && options["actionKind"] === "startAgent");
   if (
     !triggerContracts.has(spec.trpcPath) ||
-    options["kind"] !== "issue" ||
-    options["actionKind"] !== "startAgent" ||
+    !refuses ||
     command.getOptionValueSource("environmentId") !== "env"
   ) {
     return options;
