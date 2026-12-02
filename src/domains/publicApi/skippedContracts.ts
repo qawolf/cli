@@ -67,5 +67,7 @@ export const skippedContractNames: ReadonlySet<string> = new Set([
 // `false` changes anything: each is offered as `--no-<flag>`, sending `false`
 // when given and nothing when left out.
 export const negatedFlagPaths: ReadonlySet<string> = new Set([
+  "loop.create.skipDrafts",
+  "loop.update.skipDrafts",
   "run.create.investigateFailures",
 ]);

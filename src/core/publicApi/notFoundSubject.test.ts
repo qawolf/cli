@@ -38,6 +38,7 @@ describe("notFoundSubject", () => {
 
   it.each([
     ["trigger.get", { triggerId: "trg-1" }, "trigger", "trg-1"],
+    ["loop.update", { environmentId: "env-1", loopId: "lp-1" }, "loop", "lp-1"],
     ["issue.get", { issueId: "iss-1" }, "issue", "iss-1"],
     ["flow.update", { flowId: "flw-1" }, "flow", "flw-1"],
     ["agent.get", { sessionId: "ses-1" }, "session", "ses-1"],

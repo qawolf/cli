@@ -37,6 +37,7 @@ const runRoutesThatResolveOneRun: ReadonlySet<string> = new Set([
 const recordFieldNouns: readonly (readonly [string, string])[] = [
   ["sessionId", "session"],
   ["triggerId", "trigger"],
+  ["loopId", "loop"],
   ["issueId", "issue"],
   ["flowId", "flow"],
   ["filePath", "file"],

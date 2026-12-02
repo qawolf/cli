@@ -381,7 +381,7 @@ exports[`generated command surface matches the flags generated from the installe
     "--events <values...> (string-array)",
     "--head-branch-pattern <value> (string)",
     "--label-name <value> (string)",
-    "--skip-drafts (boolean)",
+    "--no-skip-drafts (boolean)",
   ],
   "loop delete": [
     "--loop-id <value> (string, required)",
@@ -454,7 +454,7 @@ exports[`generated command surface matches the flags generated from the installe
     "--events <values...> (string-array)",
     "--head-branch-pattern <value> (string)",
     "--label-name <value> (string)",
-    "--skip-drafts (boolean)",
+    "--no-skip-drafts (boolean)",
   ],
   "mcpServer connect": [
     "--server <value> (string, required)",
