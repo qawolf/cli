@@ -116,7 +116,7 @@ export async function handlePublicApiCommand(
   const parsed = spec.contract.input.safeParse(assembled.input);
   if (!parsed.success) return { error: z.prettifyError(parsed.error) };
 
-  const held = heldRequestOptions(spec.contract.name, parsed.data);
+  const held = heldRequestOptions(spec.flags, parsed.data);
   const result = held
     ? await ctx.platformClient.callPublicApi(spec.contract, parsed.data, held)
     : await ctx.platformClient.callPublicApi(spec.contract, parsed.data);

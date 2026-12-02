@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, mock, type Mock } from "bun:test";
 import { publicContractsV1 } from "@qawolf/api-contracts/v1";
+import { z } from "zod";
 
 import { makeFakeUI } from "~/shell/commandContext.testUtils.js";
 import { createPlatformClient } from "~/shell/platform/createPlatformClient.js";
@@ -14,6 +15,7 @@ import type {
 import { timeoutAbortError } from "~/shell/platform/slowFetch.testUtils.js";
 
 import { buildCommandSpecs, type CommandSpec } from "./commandSpecs.js";
+import { standInAnnotationJustifications } from "./contract.fixtures.js";
 import { handlePublicApiCommand } from "./handle.js";
 import { ctxWith } from "./handle.testUtils.js";
 
@@ -34,6 +36,26 @@ const activityWaitSpec = (): CommandSpec => {
     activity: { wait: publicContractsV1.activity.wait },
   }).find((candidate) => candidate.trpcPath === "public.activity.wait");
   if (!spec) throw new Error("activity.wait spec missing");
+  return spec;
+};
+
+// A contract the CLI has never seen, so nothing names it ahead of time.
+const thingGetSpec = (input: z.ZodObject): CommandSpec => {
+  const contract = {
+    annotations: {
+      destructiveHint: false,
+      openWorldHint: false,
+      readOnlyHint: true,
+    },
+    annotationJustifications: standInAnnotationJustifications,
+    description: "Gets a thing",
+    input,
+    kind: "read",
+    name: "thing.get",
+    output: z.object({}),
+  } as const;
+  const [spec] = buildCommandSpecs({ thing: { get: contract } });
+  if (!spec) throw new Error("thing.get spec missing");
   return spec;
 };
 
@@ -102,8 +124,14 @@ describe("a public API call that asks the server to hold it", () => {
     expect(options?.timeoutMs).toBe(60_000);
   });
 
+  it("waits out the longest hold when no wait is given", async () => {
+    const options = await runGet({});
+
+    expect(options?.timeoutMs).toBe(60_000);
+    expectNoRetryAfterTimeout(options);
+  });
+
   it("keeps the client's defaults when it asks for no hold", async () => {
-    expect(await runGet({})).toBeUndefined();
     expect(await runGet({ waitSeconds: "0" })).toBeUndefined();
   });
 
@@ -117,6 +145,22 @@ describe("a public API call that asks the server to hold it", () => {
     });
 
     expect(await fetchCallsFor(refusedFetch)).toBe(3);
+  });
+});
+
+describe("a contract that takes waitSeconds", () => {
+  it("is held without the CLI naming it", async () => {
+    const spec = thingGetSpec(
+      z.object({ id: z.string(), waitSeconds: z.number().optional() }),
+    );
+
+    expect((await sentOptions(spec, { id: "id" }))?.timeoutMs).toBe(60_000);
+  });
+
+  it("keeps the client's defaults when it takes no waitSeconds", async () => {
+    const spec = thingGetSpec(z.object({ id: z.string() }));
+
+    expect(await sentOptions(spec, { id: "id" })).toBeUndefined();
   });
 });
 
