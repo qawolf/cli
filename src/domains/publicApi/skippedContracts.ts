@@ -26,6 +26,8 @@
 const handWrittenContractNames: readonly string[] = [
   "agent.get",
   "agent.send",
+  "attempt.inspect",
+  "attempt.investigate",
   "flow.list",
   "runner.evaluateSnippet",
   "runner.get",
@@ -49,7 +51,10 @@ const handWrittenContractNames: readonly string[] = [
 
 const deprecatedContractNames: readonly string[] = ["automate"];
 
-const notInPublicCliContractNames: readonly string[] = ["slack.post"];
+const notInPublicCliContractNames: readonly string[] = [
+  "attempt.getScreenshot",
+  "slack.post",
+];
 
 /** Every contract the generator passes over. */
 export const skippedContractNames: ReadonlySet<string> = new Set([
