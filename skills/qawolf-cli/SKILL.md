@@ -369,7 +369,7 @@ set it up.
 2. Create the loop that sends each new bug to the agent:
 
    ```bash
-   qawolf trigger create --name "Fix new bugs" --kind issue \
+   qawolf loop create --name "Fix new bugs" --kind issue \
      --issue-type bug --issue-event created --action-kind startAgent \
      --action-instructions "Fix the bug using /coding-agent. Keep the change small."
    ```
