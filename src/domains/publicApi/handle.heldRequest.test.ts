@@ -7,7 +7,10 @@ import {
   makeCallPublicApiMock,
   makeMockPlatformClient,
 } from "~/shell/platform/createPlatformClient.testUtils.js";
-import type { RequestOptions } from "~/shell/platform/createTrpcClient.js";
+import type {
+  RequestOptions,
+  WireError,
+} from "~/shell/platform/createTrpcClient.js";
 import { timeoutAbortError } from "~/shell/platform/slowFetch.testUtils.js";
 
 import { buildCommandSpecs, type CommandSpec } from "./commandSpecs.js";
@@ -51,6 +54,34 @@ async function sentOptions(
   return callPublicApi.mock.calls[0]?.[2];
 }
 
+const timedOut: WireError = { kind: "timeout", timeoutMs: 60_000 };
+const refused: WireError = {
+  kind: "network",
+  cause: new Error("Unable to connect."),
+};
+
+// Retries every failure a read retries except a reached deadline.
+function expectNoRetryAfterTimeout(options: RequestOptions | undefined) {
+  expect(options?.canRetry?.(timedOut)).toBe(false);
+  expect(options?.canRetry?.(refused)).toBe(true);
+}
+
+async function fetchCallsFor(error: Error): Promise<number> {
+  const fetch = mock<typeof globalThis.fetch>().mockRejectedValue(error);
+  const platformClient = createPlatformClient("qawolf_key", {
+    baseUrl: "https://app.qawolf.com",
+    fetch: fetch as unknown as typeof globalThis.fetch,
+    sleep: async () => {},
+  });
+  const ctx = ctxWith(makeFakeUI(), platformClient);
+
+  await handlePublicApiCommand(ctx, runGetSpec(), {
+    runId: "run-id",
+    waitSeconds: "45",
+  });
+  return (fetch as unknown as Mock<typeof fetch>).mock.calls.length;
+}
+
 const runGet = (options: Record<string, unknown>) =>
   sentOptions(runGetSpec(), { runId: "run-id", ...options });
 
@@ -58,11 +89,11 @@ const activityWait = (options: Record<string, unknown>) =>
   sentOptions(activityWaitSpec(), { runIds: ["run-id"], ...options });
 
 describe("a public API call that asks the server to hold it", () => {
-  it("waits out the requested hold plus a margin, and is sent once", async () => {
+  it("waits out the requested hold plus a margin, and is not retried after a timeout", async () => {
     const options = await runGet({ waitSeconds: "45" });
 
     expect(options?.timeoutMs).toBe(60_000);
-    expect(options?.canRetry?.()).toBe(false);
+    expectNoRetryAfterTimeout(options);
   });
 
   it("waits no longer than the server will hold", async () => {
@@ -77,23 +108,15 @@ describe("a public API call that asks the server to hold it", () => {
   });
 
   it("does not retry a held call that timed out", async () => {
-    const fetch = mock<typeof globalThis.fetch>().mockRejectedValue(
-      timeoutAbortError(),
-    ) as unknown as typeof globalThis.fetch;
-    const platformClient = createPlatformClient("qawolf_key", {
-      baseUrl: "https://app.qawolf.com",
-      fetch,
-      sleep: async () => {},
-    });
-    const ctx = ctxWith(makeFakeUI(), platformClient);
+    expect(await fetchCallsFor(timeoutAbortError())).toBe(1);
+  });
 
-    const result = await handlePublicApiCommand(ctx, runGetSpec(), {
-      runId: "run-id",
-      waitSeconds: "45",
+  it("still retries a held call whose connection failed", async () => {
+    const refusedFetch = Object.assign(new TypeError("Unable to connect."), {
+      code: "ConnectionRefused",
     });
 
-    expect(result?.error).toContain("timed out after 60s");
-    expect((fetch as unknown as Mock<typeof fetch>).mock.calls).toHaveLength(1);
+    expect(await fetchCallsFor(refusedFetch)).toBe(3);
   });
 });
 
@@ -102,14 +125,14 @@ describe("activity.wait, which the server holds by default", () => {
     const options = await activityWait({});
 
     expect(options?.timeoutMs).toBe(60_000);
-    expect(options?.canRetry?.()).toBe(false);
+    expectNoRetryAfterTimeout(options);
   });
 
   it("waits out the requested hold", async () => {
     const options = await activityWait({ waitSeconds: "20" });
 
     expect(options?.timeoutMs).toBe(35_000);
-    expect(options?.canRetry?.()).toBe(false);
+    expectNoRetryAfterTimeout(options);
   });
 
   it("keeps the client's defaults when it asks for no hold", async () => {

@@ -107,7 +107,12 @@ describe("multi-session waits above the per-request cap", () => {
     expect(
       activityWaits.mock.calls.map(([input]) => input.waitSeconds),
     ).toEqual([maxAgentWaitSeconds, 100 - maxAgentWaitSeconds - 15]);
-    expect(activityWaits.mock.calls[0]?.[1]?.canRetry?.()).toBe(false);
+    expect(
+      activityWaits.mock.calls[0]?.[1]?.canRetry?.({
+        kind: "timeout",
+        timeoutMs: 60_000,
+      }),
+    ).toBe(false);
     expect(clock).toBe(100_000);
   });
 

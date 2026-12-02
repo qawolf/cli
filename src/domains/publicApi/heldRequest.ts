@@ -22,8 +22,9 @@ function askedHoldSeconds(contractName: string, input: unknown): number {
 
 // The platform holds a call open for its `waitSeconds`, clamped to
 // maxAgentWaitSeconds, so the client's default timeout would end it first.
-// A held call gets the hold plus a margin for the answer, and is sent once: a
-// retry after a full hold would make the caller wait all over again.
+// A held call gets the hold plus a margin for the answer, and is not retried
+// once it times out: a retry after a full hold would make the caller wait all
+// over again. Other transient failures still retry, as for any read.
 export function heldRequestOptions(
   contractName: string,
   input: unknown,
@@ -32,7 +33,7 @@ export function heldRequestOptions(
   if (askedSeconds <= 0) return undefined;
   const heldSeconds = Math.min(askedSeconds, maxAgentWaitSeconds);
   return {
-    canRetry: () => false,
+    canRetry: (error) => error.kind !== "timeout",
     timeoutMs: heldSeconds * 1_000 + answerMarginMs,
   };
 }
