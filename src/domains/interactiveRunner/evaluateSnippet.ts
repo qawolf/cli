@@ -59,7 +59,10 @@ export async function handleRunnerExec(
   const code = await readCode(options.source, deps);
   if (!code.ok) return { error: code.error, exitCode: exitCodes.invalidArgs };
 
-  const scope = await resolveSnippetScope(options.contextFile, deps);
+  const scope = await resolveSnippetScope(
+    { code: code.code, contextFile: options.contextFile },
+    deps,
+  );
   if (!scope.ok) return { error: scope.error, exitCode: exitCodes.invalidArgs };
 
   const resolved = await resolveRunner(
