@@ -55,11 +55,10 @@ export function inspectSnapshot(
         deltaMilliseconds: nearest.deltaMilliseconds,
         relationship: nearest.relationship,
         screenshot: {
-          height: nearest.screenshot.height,
           pageId: nearest.screenshot.pageId,
           screenshotId: nearest.screenshot.id,
           timestampMilliseconds: nearest.screenshot.timestamp,
-          width: nearest.screenshot.width,
+          viewport: nearest.screenshot.viewport,
         },
       },
     }),

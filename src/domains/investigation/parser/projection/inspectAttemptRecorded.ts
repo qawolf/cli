@@ -27,17 +27,19 @@ export async function inspectScreenshot(
   if (!result)
     return { ...common, status: "not-found" as const, type: target.type };
   const screenshot = {
-    height: result.screenshot.height,
     pageId: result.screenshot.pageId,
     screenshotId: result.screenshot.id,
     timestampMilliseconds: result.screenshot.timestamp,
-    width: result.screenshot.width,
+    viewport: result.screenshot.viewport,
   };
   return result.status === "available"
     ? {
         ...common,
         imageJpegBase64: result.imageJpegBase64,
-        screenshot,
+        screenshot: {
+          ...screenshot,
+          ...(result.imageSize !== "unreadable" && result.imageSize),
+        },
         status: result.status,
         type: target.type,
       }

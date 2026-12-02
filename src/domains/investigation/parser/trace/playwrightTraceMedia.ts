@@ -1,5 +1,6 @@
 // oxlint-disable eslint/max-lines -- Keep media IDs, reads, and nearest-screenshot selection aligned with the platform reader.
 
+import { jpegSizeOf } from "./jpegSize.js";
 import { listTraceSnapshots } from "./playwrightTraceSnapshots.js";
 import type {
   Bounded,
@@ -22,13 +23,15 @@ function listTraceScreenshots(
         event.type === "screencast-frame" && (event.file ?? event.sha1)
           ? [
               {
-                height: event.height,
                 id: `${stream.id}:screenshot:${index}`,
                 pageId: event.pageId,
                 resourceName: event.file ?? `resources/${event.sha1}`,
                 streamId: stream.id,
                 timestamp: event.timestamp,
-                width: event.width,
+                viewport:
+                  event.height === undefined || event.width === undefined
+                    ? undefined
+                    : { height: event.height, width: event.width },
               },
             ]
           : [],
@@ -50,6 +53,7 @@ export async function readTraceScreenshot(
 ): Promise<
   | {
       imageJpegBase64: string;
+      imageSize: ReturnType<typeof jpegSizeOf>;
       screenshot: TraceScreenshot;
       status: "available";
     }
@@ -70,6 +74,7 @@ export async function readTraceScreenshot(
   if (content.incomplete) return { screenshot, status: "too-large" };
   return {
     imageJpegBase64: content.bytes.toString("base64"),
+    imageSize: jpegSizeOf(content.bytes),
     screenshot,
     status: "available",
   };

@@ -135,13 +135,12 @@ export type TraceSnapshot = {
   url: string;
 };
 export type TraceScreenshot = {
-  height: number | undefined;
   id: string;
   pageId: string | undefined;
   resourceName: string;
   streamId: string;
   timestamp: number | undefined;
-  width: number | undefined;
+  viewport: { height: number; width: number } | undefined;
 };
 export type TraceNetworkEntry = {
   bodyAvailable: boolean;
