@@ -1145,6 +1145,7 @@ Options:
                          fast flings
   --from <x,y>           swipe: the point it starts at
   --keys <keys...>       keypress: modifiers and the key, e.g. Control a
+                         (Control+a also works)
   --path <json>          drag: JSON array of points to drag through
   --runner <id>          Runner to target. Defaults to QAWOLF_RUNNER_ID, then
                          this directory's stored runner

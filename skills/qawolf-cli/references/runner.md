@@ -698,7 +698,7 @@ Options:
   --button <button>      click: left (default), right, wheel, back or forward
   --duration-ms <ms>     swipe: how long it takes, up to 10000. Slow scrolls, fast flings
   --from <x,y>           swipe: the point it starts at
-  --keys <keys...>       keypress: modifiers and the key, e.g. Control a
+  --keys <keys...>       keypress: modifiers and the key, e.g. Control a (Control+a also works)
   --path <json>          drag: JSON array of points to drag through
   --runner <id>          Runner to target. Defaults to QAWOLF_RUNNER_ID, then this directory's
                          stored runner
