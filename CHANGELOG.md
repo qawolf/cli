@@ -1,5 +1,17 @@
 # @qawolf/cli
 
+## 2.21.0
+
+### Minor Changes
+
+- bebb1ef: `qawolf environment setVariable --secret` saves a variable as a write-only secret.
+
+### Patch Changes
+
+- cb99074: `qawolf --json flows list --remote` includes each flow's `readiness` (`draft` or `active`), and the table `flows list --remote` prints (including with `--agent`) gains a `readiness` column whenever the listing has a draft.
+- 6839b56: Commands that take `--wait-seconds`, such as `qawolf run get` and `qawolf activity wait`, wait out the hold the platform grants, up to 45 seconds, instead of timing out after 15.
+- ab14453: `qawolf runner record start` on a mobile, Windows, or Mac runner whose device is not yet claimed now points to `qawolf runner run` instead of running code, since a snippet cannot claim the device.
+
 ## 2.20.3
 
 ### Patch Changes

@@ -34,11 +34,13 @@ Commands:
   deployment                   QA Wolf public API deployment commands
   email                        QA Wolf public API email commands
   environment                  QA Wolf public API environment commands
+  feature                      QA Wolf public API feature commands
   file                         QA Wolf public API file commands
   flow                         QA Wolf public API flow commands
   investigation                QA Wolf public API investigation commands
   issue                        QA Wolf public API issue commands
   legacyTrigger                QA Wolf public API legacyTrigger commands
+  loop                         QA Wolf public API loop commands
   mcpServer                    QA Wolf public API mcpServer commands
   narratedRecording            QA Wolf public API narratedRecording commands
   promotion                    QA Wolf public API promotion commands
