@@ -76,8 +76,8 @@ export const interactMessages = {
     errorMessage === undefined
       ? "The snippet threw and reported no message."
       : `The snippet threw: ${errorMessage}`,
-  snippetNeedsARun:
-    "The runner could not start the run a snippet is evaluated in (inputValidationError), and no flow has run on it since it launched or relaunched, so it has nothing to start one from. This holds on any platform, and retrying will not clear it: run a flow on it with qawolf runner run <flow> first (a --lines range is enough), then send the snippet again.",
+  snippetMayNeedARun:
+    "This runner's history shows no flow run since it launched or relaunched, and a runner in that state answers this way when it cannot start the run a snippet is evaluated in. Unless the snippet throws this itself, retrying will not clear it: run a flow on it with qawolf runner run <flow> first (a --lines range is enough), then send the snippet again.",
   snippetImportsUnresolved: (importPaths: readonly string[]) =>
     `The snippet imports ${importPaths.map((path) => `"${path}"`).join(", ")}, which matches no .ts or .js file under the current directory, so nothing was sent: the runner would not have it either. The runner places the snippet in src/, so its relative imports resolve from there: "./pages/login.ts" is src/pages/login.ts, and "./src/pages/login.ts" looks for src/src/pages/login.ts.`,
   snippetFileUnreadable: (path: string) =>

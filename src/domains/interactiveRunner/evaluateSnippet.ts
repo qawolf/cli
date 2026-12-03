@@ -13,7 +13,7 @@ import { describeEvaluateSnippetFailure } from "./evaluateSnippetFailure.js";
 import { announceRunner, resolveRunner } from "./resolveRunner.js";
 import { runnerRequestFailure } from "./runnerRequestFailure.js";
 import { resolveSnippetScope } from "./snippetScope.js";
-import { snippetNeedsARun } from "./snippetNeedsARun.js";
+import { snippetMayNeedARun } from "./snippetMayNeedARun.js";
 import { runnerCallOptions } from "./runnerCallOptions.js";
 
 const stdinArgument = "-";
@@ -108,14 +108,11 @@ export async function handleRunnerExec(
       };
     case "error": {
       const { errorMessage } = result.value;
-      if (await snippetNeedsARun(ctx, resolved, errorMessage)) {
-        return {
-          error: interactiveRunnerMessages.snippetNeedsARun,
-          exitCode: exitCodes.invalidArgs,
-        };
-      }
+      const errored = interactiveRunnerMessages.snippetErrored(errorMessage);
       return {
-        error: interactiveRunnerMessages.snippetErrored(errorMessage),
+        error: (await snippetMayNeedARun(ctx, resolved, errorMessage))
+          ? `${errored} ${interactiveRunnerMessages.snippetMayNeedARun}`
+          : errored,
         exitCode: exitCodes.testFailure,
       };
     }

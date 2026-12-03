@@ -1602,13 +1602,15 @@ Scope:
 
 Failures:
   A playwright runner has a page to evaluate against as soon as it launches, but
-  a snippet runs inside a run, and a runner starts that run from the last flow
-  it ran. Until a flow has run on it since it launched or relaunched, on any
-  platform, exec fails with a 2 that says so: run one with \`qawolf runner run
-  <flow>\` first, where a --lines range is enough. On a 4 the message says the
-  snippet could not be evaluated, but a lost answer looks the same from outside,
-  so treat a 4 from a snippet that changes something as "may have run" rather
-  than "did not run", and check its effect before running it again. With no
-  runner named at all, exec launches one and says so on stderr.
+  a snippet runs inside a run, and a runner that has not run a flow since it
+  launched or relaunched may have nothing to start that run from, on any
+  platform. It then answers with a bare \`inputValidationError\`, which exec
+  reports as the snippet's error with a hint when the runner has no flow run in
+  its history: run one with \`qawolf runner run <flow>\` first, where a --lines
+  range is enough. On a 4 the message says the snippet could not be evaluated,
+  but a lost answer looks the same from outside, so treat a 4 from a snippet
+  that changes something as "may have run" rather than "did not run", and check
+  its effect before running it again. With no runner named at all, exec launches
+  one and says so on stderr.
 "
 `;
