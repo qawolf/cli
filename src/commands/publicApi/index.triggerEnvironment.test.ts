@@ -138,5 +138,25 @@ it.each([
     expect(errors).toContain(
       "environmentId does not apply when the action is startAgent.",
     );
+
+    // A pull request loop accepts environmentId even when it starts an agent.
+    if (group === "loop") {
+      await run([
+        "create",
+        "--kind",
+        "pullRequest",
+        "--repository-pattern",
+        "acme/web",
+        "--events",
+        "opened",
+        "--action-kind",
+        "startAgent",
+        "--action-instructions",
+        "Review the change.",
+      ]);
+      expect(callPublicApi.mock.calls[6]?.[1]).toMatchObject({
+        environmentId: "pod-environment-id",
+      });
+    }
   },
 );
