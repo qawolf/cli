@@ -22,15 +22,31 @@ export async function handleInvestigationSummary(
   ctx: AuthCommandContext,
   attemptId: string,
 ): Promise<CommandResult> {
-  const result = await ctx.platformClient.callPublicApi(
-    publicContractsV1.attempt.investigate,
-    { attemptId },
-    evidenceCallOptions,
-  );
-  if (!result.ok) return failureFields(result);
-  ctx.ui.output(result.value, renderText(result.value));
+  const [investigation, attempt] = await Promise.all([
+    ctx.platformClient.callPublicApi(
+      publicContractsV1.attempt.investigate,
+      { attemptId },
+      evidenceCallOptions,
+    ),
+    ctx.platformClient.callPublicApi(publicContractsV1.attempt.get, {
+      attemptId,
+    }),
+  ]);
+  if (!investigation.ok) return failureFields(investigation);
+  if (!attempt.ok) return failureFields(attempt);
+  const { artifactStatus, flowStatus, retryContext, runStatus } = attempt.value;
+  const result = {
+    ...investigation.value,
+    artifactStatus,
+    attempt: { ...attempt.value.attempt, ...investigation.value.attempt },
+    flowStatus,
+    retryContext,
+    runStatus,
+  };
+  ctx.ui.output(result, renderText(result));
   return undefined;
 }
+
 export async function handleInvestigationInspect(
   ctx: AuthCommandContext,
   options: InspectOptions,

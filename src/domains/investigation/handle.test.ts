@@ -21,24 +21,69 @@ const summary = {
   runId: "run-1",
 };
 
+const attemptRecord = {
+  artifacts: {},
+  artifactStatus: "signing-failed",
+  attempt: {
+    attemptId,
+    completedAt: "2026-12-01T10:02:00.000Z",
+    createdAt: "2026-12-01T10:00:00.000Z",
+    kind: "automated",
+    startedAt: "2026-12-01T10:00:05.000Z",
+    status: "failed",
+  },
+  failures: [],
+  failuresTruncated: false,
+  flowId: "flow-1",
+  flowStatus: "failed",
+  retryContext: { currentOrdinal: 2, total: 3 },
+  runId: "run-1",
+  runStatus: "failed",
+};
+
+const byPath = (requests: { input: unknown; path: string }[]) =>
+  requests.toSorted((left, right) => left.path.localeCompare(right.path));
+
 describe("handleInvestigationSummary", () => {
-  it("prints the summary QA Wolf answers for the attempt", async () => {
+  it("prints the evidence QA Wolf reads with the attempt's run, flow, retry, artifact status, and times", async () => {
     const { ctx, printed, requests } = evidenceServer({
-      replies: { "attempt.investigate": answer(summary) },
+      replies: {
+        "attempt.get": answer(attemptRecord),
+        "attempt.investigate": answer(summary),
+      },
     });
 
     const result = await handleInvestigationSummary(ctx, attemptId);
 
     expect(result).toBeUndefined();
-    expect(requests()).toEqual([
+    expect(byPath(requests())).toEqual([
+      { input: { attemptId }, path: "attempt.get" },
       { input: { attemptId }, path: "attempt.investigate" },
     ]);
-    expect(printed()).toEqual([summary, JSON.stringify(summary, undefined, 2)]);
+    const expected = {
+      ...summary,
+      artifactStatus: "signing-failed",
+      attempt: {
+        attemptId,
+        completedAt: "2026-12-01T10:02:00.000Z",
+        createdAt: "2026-12-01T10:00:00.000Z",
+        kind: "automated",
+        startedAt: "2026-12-01T10:00:05.000Z",
+        status: "failed",
+      },
+      flowStatus: "failed",
+      retryContext: { currentOrdinal: 2, total: 3 },
+      runStatus: "failed",
+    };
+    const [data, text] = printed();
+    expect(data).toEqual(expected);
+    expect(text).toBe(JSON.stringify(data, undefined, 2));
   });
 
   it("returns QA Wolf's refusal", async () => {
     const { ctx, printed } = evidenceServer({
       replies: {
+        "attempt.get": answer(attemptRecord),
         "attempt.investigate": refusal("The attempt has not finished yet."),
       },
     });
@@ -47,6 +92,23 @@ describe("handleInvestigationSummary", () => {
 
     expect(result).toEqual({
       error: "QA Wolf API attempt.investigate request failed (HTTP 400).",
+      errorBody: "The attempt has not finished yet.",
+    });
+    expect(printed).toThrow("Nothing was printed.");
+  });
+
+  it("returns QA Wolf's refusal to read the attempt's run and retry context", async () => {
+    const { ctx, printed } = evidenceServer({
+      replies: {
+        "attempt.get": refusal("The attempt has not finished yet."),
+        "attempt.investigate": answer(summary),
+      },
+    });
+
+    const result = await handleInvestigationSummary(ctx, attemptId);
+
+    expect(result).toEqual({
+      error: "QA Wolf API attempt.get request failed (HTTP 400).",
       errorBody: "The attempt has not finished yet.",
     });
     expect(printed).toThrow("Nothing was printed.");
