@@ -29,7 +29,7 @@ function makeContext(answer: unknown = { outcome: "success" }) {
   } as unknown as PlatformClient;
 
   const deps = {
-    collectRunFiles: async () => ({ files: scopeFiles }),
+    collectRunFiles: async () => ({ files: scopeFiles, unresolvedImports: [] }),
     cwd: "/workspace",
     readFile: async () => packageJson,
   };

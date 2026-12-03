@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import { exitCodes } from "~/shell/exit.js";
 import { makeDefaultFs } from "~/shell/fs.js";
 import { collectRunFiles } from "~/shell/interactiveRunner/collectRunFiles.js";
 
@@ -135,5 +136,19 @@ describe("handleRunnerExec, a snippet's own imports", () => {
       code: "console.log(await page.title())",
       id: "ci",
     });
+  });
+
+  it("stop before the request on an import that matches no file", async () => {
+    const { callPublicApi, ctx } = makeAuthCtx();
+
+    const result = await handleRunnerExec(
+      ctx,
+      { contextFile: undefined, runner: "ci", source: "-" },
+      makeProjectDeps("await import('./src/pages/login.ts');"),
+    );
+
+    expect(result).toMatchObject({ exitCode: exitCodes.invalidArgs });
+    expect(result?.error).toContain('"./src/pages/login.ts"');
+    expect(callPublicApi).not.toHaveBeenCalled();
   });
 });

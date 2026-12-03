@@ -5,6 +5,7 @@ import {
   describeRunFilesCheck,
   toCollectedPath,
 } from "~/core/interactiveRunner/runFiles.js";
+import { interactiveRunnerMessages } from "~/core/messages/index.js";
 import { tsconfigPath } from "~/shell/interactiveRunner/collectRunFiles.js";
 
 import type { InteractiveRunnerDeps } from "./deps.js";
@@ -42,10 +43,21 @@ export async function resolveSnippetScope(
     return { filePath: undefined, files: undefined, ok: true };
   }
 
-  const { files } = await deps.collectRunFiles(
+  const { files, unresolvedImports } = await deps.collectRunFiles(
     filePath === undefined ? [] : [filePath],
     importing ? { [snippetPath]: options.code } : {},
   );
+  // The runner would answer `Cannot find module` for these anyway, under a path
+  // the caller never wrote, so name the import itself before sending anything.
+  const unresolved = unresolvedImports
+    .filter(({ importingFilePath }) => importingFilePath === snippetPath)
+    .map(({ importPath }) => importPath);
+  if (unresolved.length > 0) {
+    return {
+      error: interactiveRunnerMessages.snippetImportsUnresolved(unresolved),
+      ok: false,
+    };
+  }
   if (
     filePath === undefined &&
     Object.keys(files).every((path) => fixedPaths.has(path))

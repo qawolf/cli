@@ -935,8 +935,9 @@ Scope:
   so `await import("./pages/login.ts")` can use your own page objects and
   helpers. The runner places the snippet in `src/`, so its relative imports
   resolve from there: `./pages/login.ts` is `src/pages/login.ts`, and
-  `./src/pages/login.ts` is not found. Only a literal path is followed; an
-  import built from a variable travels nothing.
+  `./src/pages/login.ts` is not found, so exec stops before sending anything.
+  Only a literal path is followed; an import built from a variable travels
+  nothing.
 
   Pass --file <path> to send a file the snippet reaches some other way, like an
   import built from a variable. That file and everything it imports travel too,
