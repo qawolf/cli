@@ -13,6 +13,7 @@ import { describeEvaluateSnippetFailure } from "./evaluateSnippetFailure.js";
 import { announceRunner, resolveRunner } from "./resolveRunner.js";
 import { runnerRequestFailure } from "./runnerRequestFailure.js";
 import { resolveSnippetScope } from "./snippetScope.js";
+import { snippetNeedsARun } from "./snippetNeedsARun.js";
 import { runnerCallOptions } from "./runnerCallOptions.js";
 
 const stdinArgument = "-";
@@ -37,17 +38,6 @@ async function readCode(
       : { error: interactiveRunnerMessages.snippetEmpty(source), ok: false };
   }
   return { code, ok: true };
-}
-
-/**
- * A runner that has not run a flow has no run setup to start the snippet's run
- * from, and the runner reports that as a bare input validation error the snippet
- * never caused. Only a flow run clears it, so the caller is told that instead.
- */
-function needsARun(errorMessage: string | undefined): errorMessage is string {
-  return (
-    errorMessage !== undefined && /\binputValidationError\b/.test(errorMessage)
-  );
 }
 
 /**
@@ -118,9 +108,9 @@ export async function handleRunnerExec(
       };
     case "error": {
       const { errorMessage } = result.value;
-      if (needsARun(errorMessage)) {
+      if (await snippetNeedsARun(ctx, resolved, errorMessage)) {
         return {
-          error: interactiveRunnerMessages.snippetNeedsARun(errorMessage),
+          error: interactiveRunnerMessages.snippetNeedsARun,
           exitCode: exitCodes.invalidArgs,
         };
       }
