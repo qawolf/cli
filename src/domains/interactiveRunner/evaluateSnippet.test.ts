@@ -43,8 +43,8 @@ describe("handleRunnerExec", () => {
     });
   });
 
-  // A runner holds no copy of the project, so a snippet's scope travels with it.
-  it("ships the named file's scope when --file is given", async () => {
+  // A runner holds no copy of the project, so a named file travels with it.
+  it("ships the named file and its imports when --file is given", async () => {
     const { callPublicApi, ctx } = makeAuthCtx();
     callPublicApi.mockResolvedValue({ ok: true, value: evaluated });
 

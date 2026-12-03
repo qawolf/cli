@@ -27,7 +27,7 @@ export function registerRunnerExecCommand(
     )
     .option(
       "--file <path>",
-      "File whose scope the snippet is evaluated in; it and everything it imports travel with it",
+      "File to send with the snippet, with everything it imports. The snippet reaches it by importing it, not by running in its scope",
     )
     .option("--runner <id>", runnerFlagDescription)
     .addHelpText("after", execExamples)
