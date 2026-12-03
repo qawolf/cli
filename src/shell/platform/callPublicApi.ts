@@ -90,8 +90,8 @@ export function makeCallPublicApiMethod(
     return requestWithRetry({
       call: () => callPublicApi(trpc, contract, sent, options),
       backoffMs,
-      canRetry: () =>
-        options?.signal?.aborted !== true && options?.canRetry?.() !== false,
+      canRetry: (err) =>
+        options?.signal?.aborted !== true && options?.canRetry?.(err) !== false,
       ...(contract.kind === "write" ? { retryable: wasNeverSent } : {}),
       describe: (err) => {
         const failure = describeRequestError(

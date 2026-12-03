@@ -17,7 +17,8 @@ export type WireResult<T> =
 /** Per-call overrides, for the calls that differ from the client's defaults. */
 export type RequestOptions = {
   timeoutMs?: number;
-  canRetry?: () => boolean;
+  /** Whether the failed attempt may be retried; the default retries it. */
+  canRetry?: (error: WireError) => boolean;
   signal?: AbortSignal;
 };
 
