@@ -40,7 +40,10 @@ it.each([
     });
     process.env["QAWOLF_ENVIRONMENT"] = "pod-environment-id";
     const run = (args: string[]) => {
-      const program = new Command().name("qawolf").exitOverride();
+      const program = new Command()
+        .name("qawolf")
+        .option("--json", "Output as JSON")
+        .exitOverride();
       registerPublicApiCommands(program, createSignalRegistry(), {
         authDeps: {
           requireApiKey: async () => ({
@@ -52,9 +55,12 @@ it.each([
         },
         contracts: publicContractsV1,
       });
-      return program.parseAsync([group, ...args, "--name", "Trigger"], {
-        from: "user",
-      });
+      return program.parseAsync(
+        ["--json", group, ...args, "--name", "Trigger"],
+        {
+          from: "user",
+        },
+      );
     };
     const deployment = [
       "--kind",
