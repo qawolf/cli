@@ -76,6 +76,8 @@ export const interactMessages = {
     errorMessage === undefined
       ? "The snippet threw and reported no message."
       : `The snippet threw: ${errorMessage}`,
+  snippetImportsUnresolved: (importPaths: readonly string[]) =>
+    `The snippet imports ${importPaths.map((path) => `"${path}"`).join(", ")}, which matches no .ts or .js file under the current directory, so nothing was sent: the runner would not have it either. The runner places the snippet in src/, so its relative imports resolve from there: "./pages/login.ts" is src/pages/login.ts, and "./src/pages/login.ts" looks for src/src/pages/login.ts.`,
   snippetFileUnreadable: (path: string) =>
     `Could not read "${path}". Name a readable file, or "-" to read the snippet from stdin.`,
   snippetRan:

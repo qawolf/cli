@@ -1549,8 +1549,9 @@ Evaluate a snippet against a runner's live page. Use - to read the snippet from
 stdin
 
 Options:
-  --file <path>        File whose scope the snippet is evaluated in; it and the
-                       directory's other files travel with it
+  --file <path>        File to send with the snippet, with everything it
+                       imports. The snippet reaches it by importing it, not by
+                       running in its scope
   --runner <id>        Runner to target. Defaults to QAWOLF_RUNNER_ID, then this
                        directory's stored runner
   -h, --help           display help for command
@@ -1585,9 +1586,19 @@ Getting a value back:
   variable\` is one call and the value, where exec is two calls and a marker.
 
 Scope:
-  The snippet imports nothing of yours by default. Pass --file <path> to
-  evaluate it in that file's scope, which also ships the directory's other
-  files, so the snippet can use your own page objects and helpers.
+  Files the snippet imports travel with it, along with everything they import,
+  so \`await import("./pages/login.ts")\` can use your own page objects and
+  helpers. The runner places the snippet in \`src/\`, so its relative imports
+  resolve from there: \`./pages/login.ts\` is \`src/pages/login.ts\`, and
+  \`./src/pages/login.ts\` is not found, so exec stops before sending anything.
+  Only a literal path is followed; an import built from a variable travels
+  nothing.
+
+  Pass --file <path> to send a file the snippet reaches some other way, like an
+  import built from a variable. That file and everything it imports travel too,
+  not the rest of its directory. The snippet still runs as its own file in
+  \`src/\`, not inside that file: it uses the file by importing it, and sees only
+  what the file exports.
 
 Failures:
   A playwright runner has a page to evaluate against as soon as it launches. On
