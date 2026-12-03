@@ -40,6 +40,17 @@ async function readCode(
 }
 
 /**
+ * A runner that has not run a flow has no run setup to start the snippet's run
+ * from, and the runner reports that as a bare input validation error the snippet
+ * never caused. Only a flow run clears it, so the caller is told that instead.
+ */
+function needsARun(errorMessage: string | undefined): errorMessage is string {
+  return (
+    errorMessage !== undefined && /\binputValidationError\b/.test(errorMessage)
+  );
+}
+
+/**
  * Evaluates a snippet against whatever the runner's browser is showing.
  *
  * The contract answers whether the snippet ran, never what it evaluated to, so
@@ -105,12 +116,18 @@ export async function handleRunnerExec(
         error: interactiveRunnerMessages.snippetStopped,
         exitCode: exitCodes.testFailure,
       };
-    case "error":
+    case "error": {
+      const { errorMessage } = result.value;
+      if (needsARun(errorMessage)) {
+        return {
+          error: interactiveRunnerMessages.snippetNeedsARun(errorMessage),
+          exitCode: exitCodes.invalidArgs,
+        };
+      }
       return {
-        error: interactiveRunnerMessages.snippetErrored(
-          result.value.errorMessage,
-        ),
+        error: interactiveRunnerMessages.snippetErrored(errorMessage),
         exitCode: exitCodes.testFailure,
       };
+    }
   }
 }

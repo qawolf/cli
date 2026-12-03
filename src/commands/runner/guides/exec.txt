@@ -15,4 +15,4 @@ Pass --file <path> to send a file the snippet reaches some other way, like an im
 
 # Failures
 
-A playwright runner has a page to evaluate against as soon as it launches. On a 4 the message says the snippet could not be evaluated, but a lost answer looks the same from outside, so treat a 4 from a snippet that changes something as "may have run" rather than "did not run", and check its effect before running it again. With no runner named at all, exec launches one and says so on stderr.
+A playwright runner has a page to evaluate against as soon as it launches, but a snippet runs inside a run, and a runner starts that run from the last flow it ran. Until a flow has run on it since it launched or relaunched, on any platform, exec fails with a 2 that says so: run one with `qawolf runner run <flow>` first, where a --lines range is enough. On a 4 the message says the snippet could not be evaluated, but a lost answer looks the same from outside, so treat a 4 from a snippet that changes something as "may have run" rather than "did not run", and check its effect before running it again. With no runner named at all, exec launches one and says so on stderr.
