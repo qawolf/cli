@@ -1,5 +1,12 @@
 # @qawolf/cli
 
+## 2.22.1
+
+### Patch Changes
+
+- 512feb5: `runner act keypress --keys` accepts Playwright-style chords such as `Control+A`, pressing them as the same keys as `--keys Control A`, instead of sending the chord as one key the runner refuses.
+- 6aa1196: The `qawolf runner exec` help now says that with `--file`, on a runner that supports it, a name the snippet uses without importing it resolves to what that file imports, in its import order, the way it would in lines selected from that file. Where two sent files export the same name, importing the one meant works on every runner.
+
 ## 2.22.0
 
 ### Minor Changes
