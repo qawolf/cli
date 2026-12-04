@@ -896,8 +896,9 @@ Usage: qawolf runner exec [options] <file>
 Evaluate a snippet against a runner's live page. Use - to read the snippet from stdin
 
 Options:
-  --file <path>        File to send with the snippet, with everything it imports. The snippet
-                       reaches it by importing it, not by running in its scope
+  --file <path>        File to send with the snippet, with everything it imports. Where the runner
+                       supports it, a name the snippet uses without importing it resolves to what
+                       that file imports
   --runner <id>        Runner to target. Defaults to QAWOLF_RUNNER_ID, then this directory's stored
                        runner
   -h, --help           display help for command
@@ -942,8 +943,15 @@ Scope:
   Pass --file <path> to send a file the snippet reaches some other way, like an
   import built from a variable. That file and everything it imports travel too,
   not the rest of its directory. The snippet still runs as its own file in
-  `src/`, not inside that file: it uses the file by importing it, and sees only
-  what the file exports.
+  `src/`, not inside that file. On a runner that supports it, a name the snippet
+  uses without importing it resolves the way it would in lines selected from
+  that file: from what the file imports, in the order it imports them, so a bare
+  `LoginPage.open(page)` calls the `LoginPage` the file imports, even when
+  another file it imports exports a different one. On a runner that does not,
+  the name can come from another sent file that exports it, so when two files
+  export the same name, import the one you mean: `const { LoginPage } = await
+  import("./pages/login.ts")`. Anything the file declares itself, the snippet
+  uses by importing the file.
 
 Failures:
   A playwright runner has a page to evaluate against as soon as it launches. On
