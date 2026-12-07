@@ -105,6 +105,25 @@ describe("handleBuildUpload failures", () => {
     expect(callPublicApi).not.toHaveBeenCalled();
   });
 
+  it("refuses --app-id for a file that is not an .msi before anything is sent", async () => {
+    const { callPublicApi, ctx } = makeAuthCtx();
+    const deps = makeDeps();
+
+    const result = await handleBuildUpload(
+      ctx,
+      { ...baseOptions, appId: "figma" },
+      deps,
+    );
+
+    expect(result).toEqual({
+      error:
+        "--app-id names a Windows .msi build only. dist/app-release.apk is not an .msi: QA Wolf reads its app ID from the file.",
+      exitCode: exitCodes.invalidArgs,
+    });
+    expect(deps.putFile).not.toHaveBeenCalled();
+    expect(callPublicApi).not.toHaveBeenCalled();
+  });
+
   it("says how to finish the build when it is uploaded but not created", async () => {
     const { callPublicApi, ctx } = makeAuthCtx();
     callPublicApi.mockResolvedValueOnce(requested).mockResolvedValueOnce({
@@ -115,7 +134,7 @@ describe("handleBuildUpload failures", () => {
     const result = await handleBuildUpload(ctx, baseOptions, makeDeps());
 
     expect(result).toEqual({
-      error: `The file is uploaded as build ${buildId}, but the build could not be created: QA Wolf API request failed (HTTP 503). If the cause was temporary, finish it with qawolf build create --build-id ${buildId} and the same environment, branch, commit and workspace flags.`,
+      error: `The file is uploaded as build ${buildId}, but the build could not be created: QA Wolf API request failed (HTTP 503). If the cause was temporary, finish it with qawolf build create --build-id ${buildId} and the same app ID, environment, branch, commit and workspace flags.`,
     });
   });
 

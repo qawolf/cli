@@ -57,6 +57,17 @@ export async function handleBuildUpload(
 ): Promise<CommandResult> {
   const flags = parseCreateFlags(options);
   if (!flags.ok) return invalid(flags.error);
+  // build.create refuses an app ID for any other file, but only after the
+  // whole file is uploaded.
+  if (
+    options.appId !== undefined &&
+    !options.filePath.toLowerCase().endsWith(".msi")
+  ) {
+    return {
+      error: buildMessages.appIdNeedsMsi(options.filePath),
+      exitCode: exitCodes.invalidArgs,
+    };
+  }
 
   const file = await deps.openFile(options.filePath);
   if (file === undefined) {
