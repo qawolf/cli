@@ -61,6 +61,25 @@ describe("handleBuildUpload", () => {
     });
   });
 
+  it("names a Windows .msi build with --app-id", async () => {
+    const { callPublicApi, ctx } = makeAuthCtx();
+    callPublicApi
+      .mockResolvedValueOnce(requested)
+      .mockResolvedValueOnce(created);
+
+    const result = await handleBuildUpload(
+      ctx,
+      { ...baseOptions, appId: "figma", filePath: "dist/Figma.MSI" },
+      makeDeps(new Blob(["msi bytes"])),
+    );
+
+    expect(result).toBeUndefined();
+    expect(callPublicApi.mock.calls[1]?.[1]).toEqual({
+      appId: "figma",
+      buildId,
+    });
+  });
+
   it("puts the build on the environment, branch and commit it was given", async () => {
     const { callPublicApi, ctx } = makeAuthCtx();
     callPublicApi
