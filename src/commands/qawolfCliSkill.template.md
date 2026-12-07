@@ -51,6 +51,10 @@ the target, ask instead of guessing. Do not default to the newest environment.
 listed name is enough to reference `process.env.NAME` in flow code; do not ask
 for its value merely because the CLI does not return it.
 
+Save a password, API key, token or one-time-code seed with
+`qawolf environment setVariable --secret`; keep emails, usernames and URLs
+readable.
+
 ## Interactive runners cost money
 
 An interactive runner is a live pod holding a browser, and it is billed while it

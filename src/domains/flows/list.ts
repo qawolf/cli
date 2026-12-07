@@ -123,6 +123,7 @@ export async function flowsList(
     name: it.name,
     target: it.target ?? "",
     env: it.env,
+    readiness: undefined,
     tags: it.tags,
     file: it.file,
   }));

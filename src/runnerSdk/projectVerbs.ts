@@ -28,7 +28,10 @@ export function createProjectVerbs({ deps, platformClient }: SdkContext) {
       source,
     }: EvaluateSnippetRequest): Promise<SdkResult<EvaluatedSnippet>> {
       const resolved = await resolveSnippetScope(
-        scope === "no-imports" ? undefined : scope.filePath,
+        {
+          code: source,
+          contextFile: scope === "no-imports" ? undefined : scope.filePath,
+        },
         deps,
       );
       if (!resolved.ok) return { error: resolved.error, ok: false };

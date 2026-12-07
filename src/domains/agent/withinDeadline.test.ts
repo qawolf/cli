@@ -63,7 +63,9 @@ describe("holdWithinDeadline", () => {
     expect(plan?.requestOptions.timeoutMs).toBeGreaterThan(
       maxAgentWaitSeconds * 1_000,
     );
-    expect(plan?.requestOptions.canRetry?.()).toBe(false);
+    expect(
+      plan?.requestOptions.canRetry?.({ kind: "timeout", timeoutMs: 60_000 }),
+    ).toBe(false);
   });
 
   it("retries a dropped connection with little time left, holding only for what remains", async () => {

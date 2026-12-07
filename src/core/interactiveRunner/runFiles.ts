@@ -77,9 +77,9 @@ function largestFiles(files: RunFiles): { byteLength: number; path: string }[] {
 
 function checkPresenceAndSize(
   files: RunFiles,
-  requiredPath: string,
+  requiredPath: string | undefined,
 ): RunFilesCheck {
-  if (!Object.hasOwn(files, requiredPath)) {
+  if (requiredPath !== undefined && !Object.hasOwn(files, requiredPath)) {
     return { path: requiredPath, type: "missing-file" };
   }
   const byteLength = runFilesByteLength(files);
@@ -118,10 +118,10 @@ export function checkRunFiles(
   return { type: "ok" };
 }
 
-/** The files a snippet's scope travels as, which need no `package.json`. */
+/** A snippet's files need no `package.json`, nor a file when none is named. */
 export function checkSnippetFiles(
   files: RunFiles,
-  contextFilePath: string,
+  contextFilePath: string | undefined,
 ): RunFilesCheck {
   return checkPresenceAndSize(files, contextFilePath);
 }

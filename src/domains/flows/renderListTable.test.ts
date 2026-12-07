@@ -7,6 +7,7 @@ const row = (over: Partial<FlowsListRow> = {}): FlowsListRow => ({
   target: "Web - Chrome",
   file: "src/flows/login.flow.ts",
   env: undefined,
+  readiness: undefined,
   tags: undefined,
   ...over,
 });
@@ -62,6 +63,48 @@ describe("renderListTable", () => {
     expect(short?.indexOf("Web - Chrome")).toBeGreaterThan(
       "A much longer flow name".length,
     );
+  });
+});
+
+describe("renderListTable readiness column", () => {
+  // Without --include-drafts every flow is active, so the column says nothing.
+  it("omits the readiness column when no flow is a draft", () => {
+    const out = renderListTable(
+      [row({ readiness: "active" }), row({ readiness: undefined })],
+      false,
+    );
+    expect(headerOf(out)).not.toContain("readiness");
+  });
+
+  it("adds the readiness column and labels each flow when one is a draft", () => {
+    const out = renderListTable(
+      [
+        row({ name: "Login", readiness: "active" }),
+        row({ name: "Checkout", readiness: "draft" }),
+      ],
+      false,
+    );
+    const lines = out.split("\n");
+    expect(lines[0]?.split(/\s{2,}/)).toEqual([
+      "name",
+      "target",
+      "readiness",
+      "file",
+    ]);
+    expect(lines[1]).toMatch(/^Login\s+Web - Chrome\s+active\s+/);
+    expect(lines[2]).toMatch(/^Checkout\s+Web - Chrome\s+draft\s+/);
+  });
+
+  it("places readiness between target and tags", () => {
+    const out = renderListTable(
+      [row({ readiness: "draft", tags: ["auth"] })],
+      false,
+    );
+    const header = headerOf(out);
+    expect(header.indexOf("readiness")).toBeGreaterThan(
+      header.indexOf("target"),
+    );
+    expect(header.indexOf("tags")).toBeGreaterThan(header.indexOf("readiness"));
   });
 });
 

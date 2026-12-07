@@ -203,7 +203,7 @@ Every documented field of the `run.get` response. `[]` marks an array, so
 - `builds[].environmentId` — The environment whose runs install the build while it is the newest one there for its app and platform. Absent: only a run created with the build installs it.
 - `builds[].fileName` — The uploaded file's name.
 - `builds[].id` — The id of the build, from build.requestUpload.
-- `builds[].platform` — One of android, ios, linux; newer servers may add values, so ignore any you don't know. The OS the build runs on, read from its file type. `linux` builds are Electron apps that Electron flows launch.
+- `builds[].platform` — One of android, ios, linux, mac, windows; newer servers may add values, so ignore any you don't know. The OS the build runs on, read from its file type. `linux` builds are Electron apps that Electron flows launch; `mac` and `windows` builds are desktop apps for macOS and Windows flows.
 - `builds[].sizeBytes` — The file's size in bytes.
 - `builds[].version` — versionName (Android), CFBundleShortVersionString (iOS) or package version (Linux), when the file has one.
 - `builds[].url` — Absolute URL of the team's Builds page.
@@ -215,7 +215,7 @@ Every documented field of the `run.get` response. `[]` marks an array, so
 - `buildVersions[].observed` — What attempts installed, one entry per build or version.
 - `buildVersions[].observed[].attempts` — How many attempts reported it.
 - `buildVersions[].observed[].buildId` — Absent when the file is not one of the team's builds.
-- `buildVersions[].platform` — One of android, ios, linux; newer servers may add values, so ignore any you don't know. The OS the build runs on, read from its file type. `linux` builds are Electron apps that Electron flows launch.
+- `buildVersions[].platform` — One of android, ios, linux, mac, windows; newer servers may add values, so ignore any you don't know. The OS the build runs on, read from its file type. `linux` builds are Electron apps that Electron flows launch; `mac` and `windows` builds are desktop apps for macOS and Windows flows.
 - `buildVersions[].unreportedAttempts` — Finished attempts that reported no installed app, such as web attempts or attempts on an older Flows SDK.
 - `buildVersions[].warnings` — Why the installed apps may not be what the run should test.
 - `flows` — The run's flows, ordered alphabetically by name. Only the flows matching flowStatuses when the request set it.
@@ -239,7 +239,7 @@ Every documented field of the `run.get` response. `[]` marks an array, so
 - `flows[].failure.optedOutOfInvestigation.by` — One of: user, system
 - `flows[].flowId` — The id of the flow.
 - `flows[].status` — One of: failed, queued, running, passed, canceled
-- `runAlertNotifications` — Where QA Wolf sent this run's alert, oldest first. Empty when it was not sent anywhere. Lists only destinations your team can see: your own Slack's channels, and QA Wolf's channels shared through Slack Connect. A destination QA Wolf could not check with Slack just now is left out, so if an entry you expect is missing, ask again later.
+- `runAlertNotifications` — Where QA Wolf sent this run's alert, oldest first. Empty when it was not sent anywhere. Lists only destinations your team can see: your own Slack's channels, and QA Wolf's channels shared through Slack Connect. QA Wolf goes by who could see the channel when the alert was sent. For older alerts it doesn't know that, so it checks with Slack when you ask and leaves out a destination it could not check: if an entry you expect is missing, ask again later.
 - `runAlertNotifications[].destination` — Where on the channel the alert went.
 - `runAlertNotifications[].destination.channelId` — The Slack channel's id.
 - `runAlertNotifications[].destination.workspaceId` — The Slack workspace the channel is in (Slack's team id), not a QA Wolf workspace.

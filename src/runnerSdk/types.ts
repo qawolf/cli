@@ -43,6 +43,24 @@ export type LinesLocation = "entry-point" | { filePath: string };
 
 export type RunEnvironment = "ambient" | { id: string };
 
+/**
+ * Which file travels with a snippet beyond the ones it imports. Under either,
+ * the project files the snippet imports by a literal path travel too, resolved
+ * from `src/`, where the runner places it.
+ *
+ * - `"no-imports"` names no extra file. Despite the name, the snippet's own
+ *   imports still travel; nothing is sent only when it imports none of the
+ *   project.
+ * - `{ filePath }` also sends that file and everything it imports, for a file
+ *   the snippet reaches some other way, like an import built from a variable.
+ *   Where the runner supports it, a name the snippet uses without importing
+ *   it resolves to what that file imports, in its import order, as in lines
+ *   selected from that file. Elsewhere it can come from another sent file
+ *   that exports the same name; importing the one meant, as in
+ *   `await import("./pages/login.ts")`, works on every runner.
+ *
+ * Neither runs the snippet inside a file. It runs as its own file in `src/`.
+ */
 export type SnippetScope = "no-imports" | { filePath: string };
 
 export type HighlightRequest = "clear" | { selector: string };

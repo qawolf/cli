@@ -112,6 +112,13 @@ describe("checkSnippetFiles", () => {
     if (check.type !== "too-large") return;
     expect(check.maxByteLength).toBe(maxRunFilesByteLength);
   });
+
+  // A snippet's own imports travel even when no file is named.
+  it("holds files with no scope file to the size cap alone", () => {
+    expect(checkSnippetFiles(flow, undefined)).toEqual({ type: "ok" });
+    const huge = { "big.ts": "a".repeat(maxRunFilesByteLength) };
+    expect(checkSnippetFiles(huge, undefined).type).toBe("too-large");
+  });
 });
 
 describe("toCollectedPath", () => {
