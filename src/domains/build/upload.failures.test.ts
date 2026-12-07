@@ -105,6 +105,25 @@ describe("handleBuildUpload failures", () => {
     expect(callPublicApi).not.toHaveBeenCalled();
   });
 
+  it("refuses --app-id for a file that is not an .msi before anything is sent", async () => {
+    const { callPublicApi, ctx } = makeAuthCtx();
+    const deps = makeDeps();
+
+    const result = await handleBuildUpload(
+      ctx,
+      { ...baseOptions, appId: "figma" },
+      deps,
+    );
+
+    expect(result).toEqual({
+      error:
+        "--app-id names a Windows .msi build only. dist/app-release.apk is not an .msi: QA Wolf reads its app ID from the file.",
+      exitCode: exitCodes.invalidArgs,
+    });
+    expect(deps.putFile).not.toHaveBeenCalled();
+    expect(callPublicApi).not.toHaveBeenCalled();
+  });
+
   it("says how to finish the build when it is uploaded but not created", async () => {
     const { callPublicApi, ctx } = makeAuthCtx();
     callPublicApi.mockResolvedValueOnce(requested).mockResolvedValueOnce({
