@@ -50,6 +50,15 @@ function parseJsonPath(
 }
 
 /**
+ * Splits a Playwright-style chord such as `Control+A` into its keys, the shape
+ * the runner presses. Only a `+` with a key on each side joins two keys, so `+`
+ * on its own and `Shift++` still name the plus key.
+ */
+function splitChord(key: string): string[] {
+  return key.split(/(?<=.)\+(?=.)/u);
+}
+
+/**
  * Assembles one raw action from what the command line supplied, and puts it to
  * the published schema.
  *
@@ -82,6 +91,7 @@ export function buildRunnerAction(
     (flags.scrollX === undefined) !== (flags.scrollY === undefined);
   const scrollX = flags.scrollX ?? (scrollsOneWay ? "0" : undefined);
   const scrollY = flags.scrollY ?? (scrollsOneWay ? "0" : undefined);
+  const keys = flags.keys?.flatMap(splitChord);
 
   const candidate = {
     type,
@@ -90,7 +100,7 @@ export function buildRunnerAction(
       ? {}
       : { duration_ms: toNumber(flags.durationMs) }),
     ...(from === undefined ? {} : { from: from.value }),
-    ...(flags.keys === undefined ? {} : { keys: flags.keys }),
+    ...(keys === undefined ? {} : { keys }),
     ...(parsedPath === undefined ? {} : { path: parsedPath.value }),
     ...(scrollX === undefined ? {} : { scroll_x: toNumber(scrollX) }),
     ...(scrollY === undefined ? {} : { scroll_y: toNumber(scrollY) }),

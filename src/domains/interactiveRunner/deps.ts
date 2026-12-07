@@ -26,7 +26,10 @@ import { readStdin } from "~/shell/stdin.js";
  * input it chose and a sleep that does not wait.
  */
 export type InteractiveRunnerDeps = {
-  collectRunFiles: (roots: readonly string[]) => Promise<CollectedRunFiles>;
+  collectRunFiles: (
+    roots: readonly string[],
+    virtualRoots?: Readonly<Record<string, string>>,
+  ) => Promise<CollectedRunFiles>;
   cwd: string;
   env: Record<string, string | undefined>;
   makeRunnerId: () => string;
@@ -48,8 +51,13 @@ export function makeInteractiveRunnerDeps(options: {
   fs: Fs;
 }): InteractiveRunnerDeps {
   return {
-    collectRunFiles: (roots) =>
-      collectRunFiles({ cwd: options.cwd, fs: options.fs, roots }),
+    collectRunFiles: (roots, virtualRoots) =>
+      collectRunFiles({
+        cwd: options.cwd,
+        fs: options.fs,
+        roots,
+        ...(virtualRoots === undefined ? {} : { virtualRoots }),
+      }),
     cwd: options.cwd,
     env: options.env,
     makeRunnerId,

@@ -698,7 +698,7 @@ Options:
   --button <button>      click: left (default), right, wheel, back or forward
   --duration-ms <ms>     swipe: how long it takes, up to 10000. Slow scrolls, fast flings
   --from <x,y>           swipe: the point it starts at
-  --keys <keys...>       keypress: modifiers and the key, e.g. Control a
+  --keys <keys...>       keypress: modifiers and the key, e.g. Control a (Control+a also works)
   --path <json>          drag: JSON array of points to drag through
   --runner <id>          Runner to target. Defaults to QAWOLF_RUNNER_ID, then this directory's
                          stored runner
@@ -896,8 +896,9 @@ Usage: qawolf runner exec [options] <file>
 Evaluate a snippet against a runner's live page. Use - to read the snippet from stdin
 
 Options:
-  --file <path>        File whose scope the snippet is evaluated in; it and the directory's other
-                       files travel with it
+  --file <path>        File to send with the snippet, with everything it imports. Where the runner
+                       supports it, a name the snippet uses without importing it resolves to what
+                       that file imports
   --runner <id>        Runner to target. Defaults to QAWOLF_RUNNER_ID, then this directory's stored
                        runner
   -h, --help           display help for command
@@ -931,9 +932,26 @@ Getting a value back:
   variable` is one call and the value, where exec is two calls and a marker.
 
 Scope:
-  The snippet imports nothing of yours by default. Pass --file <path> to
-  evaluate it in that file's scope, which also ships the directory's other
-  files, so the snippet can use your own page objects and helpers.
+  Files the snippet imports travel with it, along with everything they import,
+  so `await import("./pages/login.ts")` can use your own page objects and
+  helpers. The runner places the snippet in `src/`, so its relative imports
+  resolve from there: `./pages/login.ts` is `src/pages/login.ts`, and
+  `./src/pages/login.ts` is not found, so exec stops before sending anything.
+  Only a literal path is followed; an import built from a variable travels
+  nothing.
+
+  Pass --file <path> to send a file the snippet reaches some other way, like an
+  import built from a variable. That file and everything it imports travel too,
+  not the rest of its directory. The snippet still runs as its own file in
+  `src/`, not inside that file. On a runner that supports it, a name the snippet
+  uses without importing it resolves the way it would in lines selected from
+  that file: from what the file imports, in the order it imports them, so a bare
+  `LoginPage.open(page)` calls the `LoginPage` the file imports, even when
+  another file it imports exports a different one. On a runner that does not,
+  the name can come from another sent file that exports it, so when two files
+  export the same name, import the one you mean: `const { LoginPage } = await
+  import("./pages/login.ts")`. Anything the file declares itself, the snippet
+  uses by importing the file.
 
 Failures:
   A playwright runner has a page to evaluate against as soon as it launches. On

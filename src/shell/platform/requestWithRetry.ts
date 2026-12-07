@@ -58,7 +58,7 @@ type RequestWithRetryArgs<T> = {
   // Override for sleep (tests pass a no-op). Pass undefined for production
   // callers; the helper supplies the real implementation.
   sleep: ((ms: number) => Promise<void>) | undefined;
-  canRetry?: (() => boolean) | undefined;
+  canRetry?: ((err: WireError) => boolean) | undefined;
 };
 
 // Retries `call` on the failures `retryable` allows; HTTP/parse errors are
@@ -75,7 +75,11 @@ export async function requestWithRetry<T>(
 
     const backoff = args.backoffMs[attempt];
     const retryable = (args.retryable ?? isTransient)(result.error);
-    if (backoff === undefined || !retryable || args.canRetry?.() === false) {
+    if (
+      backoff === undefined ||
+      !retryable ||
+      args.canRetry?.(result.error) === false
+    ) {
       // Only an HTTP status proves the server answered without acting on a
       // lost request. A reached deadline says nothing about whether the server
       // acted; an unparseable reply is the server answering, so the request

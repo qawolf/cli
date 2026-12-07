@@ -80,7 +80,7 @@ export function registerRunnerInteractCommands(
     .option("--from <x,y>", "swipe: the point it starts at")
     .option(
       "--keys <keys...>",
-      "keypress: modifiers and the key, e.g. Control a",
+      "keypress: modifiers and the key, e.g. Control a (Control+a also works)",
     )
     .option("--path <json>", "drag: JSON array of points to drag through")
     .option("--runner <id>", runnerFlagDescription)
