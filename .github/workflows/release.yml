@@ -57,7 +57,7 @@ jobs:
     name: Version PR
     needs: mode
     if: needs.mode.outputs.has_changesets == 'true'
-    # The qa-wolf-ops credentials are environment secrets. This environment
+    # The main CI App credentials are environment secrets. This environment
     # holds a copy with no reviewers, so the job reads them without a prompt.
     environment: release-version
     runs-on: ubuntu-latest
@@ -82,12 +82,12 @@ jobs:
 
       # GITHUB_TOKEN can't create PRs under org policy, and PRs it opens don't
       # trigger CI; the App token does both.
-      - name: Generate qa-wolf-ops token
+      - name: Generate main CI App token
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ secrets.QA_WOLF_OPS_CLIENT_ID }}
-          private-key: ${{ secrets.QA_WOLF_OPS_PRIVATE_KEY }}
+          client-id: ${{ secrets.CI_MAIN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_MAIN_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
 
@@ -130,12 +130,12 @@ jobs:
 
       # The App token creates the GitHub Release, so release-binaries picks it
       # up: a release created by GITHUB_TOKEN triggers no workflow.
-      - name: Generate qa-wolf-ops token
+      - name: Generate main CI App token
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ secrets.QA_WOLF_OPS_CLIENT_ID }}
-          private-key: ${{ secrets.QA_WOLF_OPS_PRIVATE_KEY }}
+          client-id: ${{ secrets.CI_MAIN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_MAIN_APP_PRIVATE_KEY }}
           permission-contents: write
 
       - name: Publish to npm
