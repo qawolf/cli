@@ -53,7 +53,10 @@ export function defaultFlags(): FlowsRunFlags {
 }
 
 type DepsOverrides = {
-  metaByFile?: Record<string, { name?: string; target?: string }>;
+  metaByFile?: Record<
+    string,
+    { name?: string; target?: string; targets?: readonly string[] }
+  >;
   installError?: Error;
   runResults?: FlowRunResult[];
   nowSequence?: readonly number[];
@@ -77,6 +80,7 @@ export function makeDeps(overrides: DepsOverrides = {}): FlowsRunDeps {
       Promise.resolve({
         name: metaByFile[file]?.name,
         target: metaByFile[file]?.target,
+        ...(metaByFile[file]?.targets && { targets: metaByFile[file].targets }),
       }),
     ),
     installBrowsers: mock<FlowsRunDeps["installBrowsers"]>(() =>

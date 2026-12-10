@@ -87,3 +87,7 @@ export type AndroidResolvedFlow = {
 };
 
 export type ResolvedFlow = WebResolvedFlow | AndroidResolvedFlow;
+
+export function countSkipped(skippedByType: Map<string, number>, type: string) {
+  skippedByType.set(type, (skippedByType.get(type) ?? 0) + 1);
+}

@@ -23,6 +23,9 @@ export function resolveAvdName(targetInput: AndroidFlowTargetInput): string {
       : targetInput;
 
   if (typeof raw !== "string") {
+    if (!("meta" in raw)) {
+      throw new Error("runAndroidFlow: a target list can't run locally");
+    }
     const { deviceModel, androidVersion } = raw.meta;
     return makeAvdName(deviceModel, androidVersion);
   }

@@ -10,6 +10,7 @@ import { buildRunOptions } from "./runHelpers.js";
 import { executeFlows } from "./dispatchFlows.js";
 import { noMatchResult } from "./noMatch.js";
 import {
+  countSkipped,
   type AndroidResolvedFlow,
   type FlowsRunDeps,
   type FlowsRunFlags,
@@ -30,6 +31,7 @@ export async function flowsRun(
     async (file) => ({ file, ...(await deps.peekFlowMeta(file)) }),
     flowBatchSize,
   )) {
+    if (meta.targets) countSkipped(skippedByType, "Target list");
     if (!meta.target) continue;
     const classified = classifyTarget(meta.target);
     if (classified.kind === "web") {
@@ -51,7 +53,7 @@ export async function flowsRun(
       return { error: "unrecognized flow target", exitCode: 2 };
     } else {
       const typeName = classified.kind === "ios" ? "iOS" : meta.target;
-      skippedByType.set(typeName, (skippedByType.get(typeName) ?? 0) + 1);
+      countSkipped(skippedByType, typeName);
     }
   }
 
