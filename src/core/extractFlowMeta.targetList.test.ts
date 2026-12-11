@@ -22,6 +22,12 @@ describe("extractFlowMeta — a list of targets", () => {
     ).toEqual(["macOS - Any Mac (Latest)", "Windows 11 - Desktop"]);
   });
 
+  it("should read a list with one entry as that target", () => {
+    expect(
+      extractFlowMeta(`flow("Login", { target: ["Web - Firefox"] }, x)`),
+    ).toEqual({ name: "Login", target: "Web - Firefox" });
+  });
+
   it("should read no list when an entry is not a string literal", () => {
     expect(
       extractFlowMeta(

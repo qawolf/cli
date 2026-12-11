@@ -17,10 +17,17 @@ type ParseArg = Parameters<typeof parseExecutionTarget>[0];
 
 export function resolveAvdName(targetInput: AndroidFlowTargetInput): string {
   // Unwrap option-wrapped targets: { target, launch? } → AndroidFlowTarget
-  const raw =
+  const unwrapped =
     typeof targetInput === "object" && "target" in targetInput
       ? targetInput.target
       : targetInput;
+  // A list with one entry is the same as that target alone.
+  const raw =
+    typeof unwrapped !== "string" &&
+    !("meta" in unwrapped) &&
+    unwrapped.length === 1
+      ? unwrapped[0]
+      : unwrapped;
 
   if (typeof raw !== "string") {
     if (!("meta" in raw)) {
