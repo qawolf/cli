@@ -1,5 +1,19 @@
 # @qawolf/cli
 
+## 2.23.0
+
+### Minor Changes
+
+- 6824f52: `qawolf build upload` takes `--app-id` to name a Windows `.msi` build, whose app ID is otherwise its ProductName, such as "Figma (Machine - MSI)". Flows start it with `launch({ app: { id } })`. It needs `@qawolf/api-contracts` 0.157.0.
+- a7bef21: `qawolf build upload` uploads a Mac app build, a `.zip` of the `.app`, such as electron-builder's `-mac.zip`. It needs `@qawolf/api-contracts` with the `mac` platform.
+- cacdb29: Local runs use `@qawolf/flows` 0.5.0, `@qawolf/flow-targets` 2.2.0, `@qawolf/testkit` 2.0.1 and Playwright 1.64.1, the versions QA Wolf runs flows with. `qawolf init` writes `@qawolf/flows` 0.5.0, so flows that import `@qawolf/flows/desktop` or list several targets type-check locally. `qawolf flows run` still runs only web and Android flows with one target: it now warns "Target list flow skipped" for a flow with a target list instead of skipping it without a word.
+
+### Patch Changes
+
+- 5e74c4c: `qawolf runner exec` now adds a hint to `The snippet threw: Error: inputValidationError.` when the runner's history shows no flow run since it launched or relaunched: a runner in that state answers this way when it cannot start the snippet's run, and running a flow with `qawolf runner run` clears it.
+- 512feb5: `runner act keypress --keys` accepts Playwright-style chords such as `Control+A`, pressing them as the same keys as `--keys Control A`, instead of sending the chord as one key the runner refuses.
+- 6aa1196: The `qawolf runner exec` help now says that with `--file`, on a runner that supports it, a name the snippet uses without importing it resolves to what that file imports, in its import order, the way it would in lines selected from that file. Where two sent files export the same name, importing the one meant works on every runner.
+
 ## 2.22.0
 
 ### Minor Changes
