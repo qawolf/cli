@@ -10,7 +10,7 @@
         "@oxc-node/core": "0.1.0",
         "@qawolf/api-contracts": "0.166.0",
         "@qawolf/emails": "1.1.1",
-        "@qawolf/flow-targets": "2.0.0",
+        "@qawolf/flow-targets": "2.2.0",
         "commander": "14.0.3",
         "env-paths": "4.0.0",
         "picomatch": "4.0.4",
@@ -23,8 +23,8 @@
       },
       "devDependencies": {
         "@changesets/cli": "2.31.0",
-        "@qawolf/flows": "0.3.0",
-        "@qawolf/testkit": "1.2.1",
+        "@qawolf/flows": "0.5.0",
+        "@qawolf/testkit": "2.0.1",
         "@tsconfig/bun": "1.0.10",
         "@tsconfig/strictest": "2.0.8",
         "@types/bun": "1.4.1",
@@ -38,7 +38,7 @@
         "oxfmt": "0.54.0",
         "oxlint": "1.69.0",
         "oxlint-tsgolint": "0.23.0",
-        "playwright": "1.62.0",
+        "playwright": "1.64.1",
         "webdriverio": "9.27.1",
       },
     },
@@ -466,15 +466,15 @@
 
     "@qawolf/emails": ["@qawolf/emails@1.1.1", "", { "dependencies": { "@paralleldrive/cuid2": "^2.3.1", "@qawolf/emailer-types": "^1.1.0", "msw": "^2.12.14", "node-html-parser": "^6.1.13", "p-retry": "^6.2.1", "superjson": "^2.2.6", "tslib": "^2.5.3", "zod": "^4.1.11" } }, "sha512-0dveoW7Thk4UCLqIbDARiG+NswiN32se4bVMg8HCC1Kg/YBpCPrE0prthQ/6MIn9YiL9z4JD8vN3vO2Nn5zQJg=="],
 
-    "@qawolf/flow-targets": ["@qawolf/flow-targets@2.0.0", "", { "dependencies": { "tslib": "^2.5.3", "zod": "^4.1.13" } }, "sha512-nOVWpR9KxJsuOQdpARIyYws9g0J2DILn7FMNUh9J4Zcsj106ENnQ5iB5UGoDUPHq78pt7WYLQb915P7E6hTgFQ=="],
+    "@qawolf/flow-targets": ["@qawolf/flow-targets@2.2.0", "", { "dependencies": { "tslib": "^2.5.3", "zod": "^4.6.6" } }, "sha512-7Jmkj4a6cU46+jtBfesXtQxYGyx3cXqq6Fh58TUXDTPxsVcqXe2Plj4Lrhu0bi0Iq1zh77EcV+Q/bh11gKI2eA=="],
 
-    "@qawolf/flows": ["@qawolf/flows@0.3.0", "", { "dependencies": { "@qawolf/flow-targets": "^2.0.0", "@qawolf/run-globals-android": "^1.0.0", "@qawolf/run-globals-ios": "^0.0.19", "expect": "29.7.0", "pixelmatch": "^5.3.0", "pngjs": "^6.0.0", "tslib": "^2.5.3", "zod": "^4.1.11" }, "peerDependencies": { "expect-webdriverio": "5.6.5", "playwright": "1.62.0" }, "optionalPeers": ["expect-webdriverio", "playwright"] }, "sha512-lrGoqeQKxECJLGbw2RkrKL5WCmKe96OVOk2VJoChyatKLEJIdZwWlu9V6AjzVxnkMkxsyYBLSXhXWlYMqaQcgg=="],
+    "@qawolf/flows": ["@qawolf/flows@0.5.0", "", { "dependencies": { "@qawolf/flow-targets": "^2.2.0", "@qawolf/run-globals-android": "^1.0.0", "@qawolf/run-globals-ios": "^0.0.20", "expect": "29.7.0", "pixelmatch": "^5.3.0", "pngjs": "^6.0.0", "tslib": "^2.5.3", "zod": "^4.6.6" }, "peerDependencies": { "expect-webdriverio": "5.6.5", "playwright": "1.64.1" }, "optionalPeers": ["expect-webdriverio", "playwright"] }, "sha512-+jWjqeak2kViX4H+TDVvmrbmAV+SxF93xhb57twwxFIGycrTPoafUlEMPyjqRPYHMATthmx4qX9u6lnmYKEpig=="],
 
     "@qawolf/run-globals-android": ["@qawolf/run-globals-android@1.2.0", "", { "dependencies": { "execa": "^9.3.1", "ms": "^3.0.0-canary.202508261828", "tslib": "^2.5.3", "zod": "^4.1.11" } }, "sha512-XO5zgKobS3u/EA2H6FEUjyoAY/+W6Q4roLKgQV9ZDa+r1BVop2hPcUIG/6h8A2HtiizUkR3EIhiTq5S6FQlm5w=="],
 
-    "@qawolf/run-globals-ios": ["@qawolf/run-globals-ios@0.0.19", "", { "dependencies": { "plist": "^3.1.0", "zod": "^4.1.11" }, "peerDependencies": { "webdriver": "^8.0.0 || ^9.0.0", "webdriverio": "^8.0.0 || ^9.0.0" } }, "sha512-N4bWgAMfoc/JVIW9wNgWHWkDeZ3evfJ1xG9Y/DPHExsHa8aAYNIoFkckzH2LUoQPLf0CLQyNxxa3rOBFA6QgwQ=="],
+    "@qawolf/run-globals-ios": ["@qawolf/run-globals-ios@0.0.20", "", { "dependencies": { "plist": "^3.1.0", "zod": "^4.1.11" }, "peerDependencies": { "webdriver": "^8.0.0 || ^9.0.0", "webdriverio": "^8.0.0 || ^9.0.0" } }, "sha512-kj65Z8gvmmdIPjRt+uJMGo2TWpwFvcm00Rx/X7HmT4X/S1XQPCcWyuWi/r2hFwqQTbuapUgGXdgIBJAIWkWb9Q=="],
 
-    "@qawolf/testkit": ["@qawolf/testkit@1.2.1", "", { "dependencies": { "jsqr": "^1.4.0", "otpauth": "9.3.6", "pngjs": "^6.0.0", "tslib": "^2.5.3", "zod": "^4.1.11" }, "peerDependencies": { "playwright": "1.58.2" } }, "sha512-8Wai6ti5qSq8fgBHa5Q2kyTH7MZYObs1oFM0f8R2baYk6TBAhxIGPZRjT5IBjNx5pB1klHd43Lr7Fj3ge6brcw=="],
+    "@qawolf/testkit": ["@qawolf/testkit@2.0.1", "", { "dependencies": { "jsqr": "^1.4.0", "otpauth": "9.3.6", "pngjs": "^6.0.0", "tslib": "^2.5.3", "zod": "^4.6.6" }, "peerDependencies": { "playwright": "1.64.1" } }, "sha512-CnWDwLLxArUffkojwQ1pM83kxTximtwAj/xmkglAEjBN7ecLroQBYZlrgkihdq8ImqGf0MYfbhRzBbrR4Kb2XA=="],
 
     "@rvf/set-get": ["@rvf/set-get@7.0.3", "", {}, "sha512-Ky2uOJ5WpgqVev4W+dNlOIJ2R9b6heHD4PHx7NGI98XanfeH8Pl/m5wE0aZU3d/nD79iOUlZHBn0uxJU/DJF7g=="],
 
@@ -894,8 +894,6 @@
 
     "fs-extra": ["fs-extra@7.0.1", "", { "dependencies": { "graceful-fs": "^4.1.2", "jsonfile": "^4.0.0", "universalify": "^0.1.0" } }, "sha512-YJDaCJZEnBmcbw13fvdAM9AwNOJwOzrE4pqMqBq5nFiEqXUqHwlK4B+3pUw6JNvfSPtX05xFHtYy/1ni01eGCw=="],
 
-    "fsevents": ["fsevents@2.3.2", "", { "os": "darwin" }, "sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA=="],
-
     "ftp-response-parser": ["ftp-response-parser@1.0.1", "", { "dependencies": { "readable-stream": "^1.0.31" } }, "sha512-++Ahlo2hs/IC7UVQzjcSAfeUpCwTTzs4uvG5XfGnsinIFkWUYF4xWwPd5qZuK8MJrmUIxFMuHcfqaosCDjvIWw=="],
 
     "function-bind": ["function-bind@1.1.2", "", {}, "sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA=="],
@@ -1258,9 +1256,9 @@
 
     "pixelmatch": ["pixelmatch@5.3.0", "", { "dependencies": { "pngjs": "^6.0.0" }, "bin": { "pixelmatch": "bin/pixelmatch" } }, "sha512-o8mkY4E/+LNUf6LzX96ht6k6CEDi65k9G2rjMtBe9Oo+VPKSvl+0GKHuH/AlG+GA5LPG/i5hrekkxUc3s2HU+Q=="],
 
-    "playwright": ["playwright@1.62.0", "", { "dependencies": { "playwright-core": "1.62.0" }, "optionalDependencies": { "fsevents": "2.3.2" }, "bin": { "playwright": "cli.js" } }, "sha512-Z14dG305dgaLu6foB1TXQagFiW8JfSUIUaUuPaKQ6NtBPKF1P/qXcqfh6c6K/icPqdy37JmjbiBXf6JNg6Sylw=="],
+    "playwright": ["playwright@1.64.1", "", { "dependencies": { "playwright-core": "1.64.1" }, "bin": { "playwright": "cli.js" } }, "sha512-HCrVhHr5QQuwYoswEUGTb7gGp522yflbv/ST8nF4sFWGuLjQCt17Q/EubpGGSNKYn1tsTCPZxqHhHCfVURu7UA=="],
 
-    "playwright-core": ["playwright-core@1.62.0", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-nsNRyq0r2zsG8AcRHWknc9QRA5XCueC7gWMrs+Gx2tlZn9hcl8zudfh00lhJPY1DE7NmZ6bDsT9g2yey8mXljA=="],
+    "playwright-core": ["playwright-core@1.64.1", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-BC4s8y6SEVA6Q1rSxZTto8hI1KUI3xXlHGZgvGqP4IqPdI/a6FX9H29IDNz7vKo9l21b6LfYosScPL6M3xxyDQ=="],
 
     "plist": ["plist@3.1.1", "", { "dependencies": { "@xmldom/xmldom": "^0.9.10", "base64-js": "^1.5.1", "xmlbuilder": "^15.1.1" } }, "sha512-ZIfcLJC+7E7FBFnDxm9MPmt7D+DidyQ26lewieO75AdhA2ayMtsJSES0iWzqJQbcVRSrTufQoy0DR94xHue0oA=="],
 

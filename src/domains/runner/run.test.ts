@@ -106,6 +106,24 @@ describe("flowsRun pre-flight", () => {
     },
   );
 
+  it("warns about a target list flow and exits 2 when nothing else runs", async () => {
+    const ctx = makeCtx();
+    const deps = makeDeps({
+      metaByFile: { "/a": { targets: ["Web - Chrome", "Web - Firefox"] } },
+    });
+
+    const result = await flowsRun(ctx, ["/a"], defaultFlags(), deps);
+
+    expect(result).toEqual({
+      error: runnerMessages.noRunnableFlows,
+      exitCode: 2,
+    });
+    expect(ctx.ui.warn).toHaveBeenCalledWith(
+      runnerMessages.flowsSkipped("Target list", 1),
+    );
+    expect(deps.installBrowsers).not.toHaveBeenCalled();
+  });
+
   it("exits 0 when every flow is skipped under --allow-no-match", async () => {
     const ctx = makeCtx();
     const deps = makeDeps({ metaByFile: { "/a": { target: "iOS - iPad" } } });
