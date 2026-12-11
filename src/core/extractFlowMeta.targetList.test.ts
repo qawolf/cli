@@ -28,6 +28,14 @@ describe("extractFlowMeta — a list of targets", () => {
     ).toEqual({ name: "Login", target: "Web - Firefox" });
   });
 
+  it("should read past a commented-out entry", () => {
+    expect(
+      extractFlowMeta(
+        `flow("Login", {\n  target: [\n    "Web - Firefox",\n    // "Web - Chrome",\n    /* "Web - Safari", */\n  ],\n}, x)`,
+      ),
+    ).toEqual({ name: "Login", target: "Web - Firefox" });
+  });
+
   it("should read no list when an entry is not a string literal", () => {
     expect(
       extractFlowMeta(

@@ -1,8 +1,10 @@
 import { readStringLiteral } from "~/core/stringLiteral.js";
 
+// Whitespace and comments, so a commented-out entry is skipped.
+const gap = String.raw`(?:\s|//[^\n]*|/\*[\s\S]*?\*/)*`;
 // Sticky, so each is a check at one position rather than a search.
-const listGapRe = /\s*/y;
-const listSeparatorRe = /\s*,\s*/y;
+const listGapRe = new RegExp(gap, "y");
+const listSeparatorRe = new RegExp(`${gap},${gap}`, "y");
 
 /**
  * Reads the array of string literals opening at `start`. Undefined when any
