@@ -115,6 +115,18 @@ describe("runWebFlow", () => {
     expect(chromium).not.toHaveBeenCalled();
   });
 
+  it("should fail a flow whose target list has several entries", async () => {
+    const result = await runWebFlow({
+      deps: makeWebDeps(),
+      options: baseOptions,
+      flowPath: fixturePath("targetListMany"),
+    });
+
+    expect(result.passed).toBe(false);
+    const cause = (result.error as Error & { cause?: unknown })?.cause;
+    expect((cause as Error).message).toContain("can't run locally");
+  });
+
   it("should configure the default runtime target again after a target list flow", async () => {
     await runWebFlow({
       deps: makeWebDeps(),

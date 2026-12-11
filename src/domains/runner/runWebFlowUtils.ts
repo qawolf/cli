@@ -34,7 +34,7 @@ export const unsupportedWebDepNames = [
 /**
  * @qawolf/flows runs a target list on the runtime target, not on the flow's
  * own. A list with one entry is the same as that target alone, so this makes
- * the entry the runtime target. A longer list is left as is.
+ * the entry the runtime target. A longer list does not run locally.
  */
 export async function initTargetListRuntime(
   flowPath: string,
@@ -45,8 +45,10 @@ export async function initTargetListRuntime(
   const input = exported.target;
   const target =
     typeof input === "object" && "target" in input ? input.target : input;
-  if (typeof target === "string" || "meta" in target || target.length !== 1)
-    return;
+  if (typeof target === "string" || "meta" in target) return;
+  if (target.length !== 1) {
+    throw new Error("runWebFlow: a target list can't run locally");
+  }
   await initFlowRuntime(flowPath, {
     ...options,
     target: parseExecutionTarget(target[0]),
