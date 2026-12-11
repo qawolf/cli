@@ -1,7 +1,10 @@
 import { readStringLiteral } from "~/core/stringLiteral.js";
 
-// Whitespace and comments, so a commented-out entry is skipped.
-const gap = String.raw`(?:\s|//[^\n]*|/\*[\s\S]*?\*/)*`;
+// Whitespace and whole comments, so a commented-out entry is skipped. A
+// comment runs to its line's end or its first close, so a `,` in it is no
+// separator.
+const comment = String.raw`//[^\n\r\u2028\u2029]*(?![^\n\r\u2028\u2029])|/\*(?:[^*]|\*(?!/))*\*/`;
+const gap = `(?:\\s|${comment})*`;
 // Sticky, so each is a check at one position rather than a search.
 const listGapRe = new RegExp(gap, "y");
 const listSeparatorRe = new RegExp(`${gap},${gap}`, "y");

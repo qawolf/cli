@@ -36,6 +36,14 @@ describe("extractFlowMeta — a list of targets", () => {
     ).toEqual({ name: "Login", target: "Web - Firefox" });
   });
 
+  it("should not read a comma inside a comment as a separator", () => {
+    expect(
+      extractFlowMeta(
+        `flow("Login", {\n  target: ["Web - Firefox" // preferred, stable\n  ],\n}, x)`,
+      ),
+    ).toEqual({ name: "Login", target: "Web - Firefox" });
+  });
+
   it("should read no list when an entry is not a string literal", () => {
     expect(
       extractFlowMeta(
