@@ -47,7 +47,9 @@ export async function initTargetListRuntime(
     typeof input === "object" && "target" in input ? input.target : input;
   if (typeof target === "string" || "meta" in target) return;
   if (target.length !== 1) {
-    throw new Error("runWebFlow: a target list can't run locally");
+    throw new Error(
+      "runWebFlow: a target list with several entries can't run locally",
+    );
   }
   await initFlowRuntime(flowPath, {
     ...options,
