@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, mock } from "bun:test";
+import { defaultWebPreset, parseExecutionTarget } from "@qawolf/flow-targets";
+import { platform } from "@qawolf/flows";
 import {
   makeBrowser,
   makeContext,
@@ -89,6 +91,55 @@ describe("runWebFlow", () => {
     expect(launchMock).toHaveBeenCalledWith(
       expect.objectContaining({ headless: true, slowMo: 0 }),
     );
+  });
+
+  it("should launch the browser of a target list's one entry", async () => {
+    const ctx = makeContext([makePage()]);
+    const chromium = mock(async () => makeBrowser(ctx));
+    const firefox = mock(async () => makeBrowser(ctx));
+    const launchPersistentContext = async () => ctx;
+    const deps = makeWebDeps({
+      chromium: { launch: chromium, launchPersistentContext },
+      firefox: { launch: firefox, launchPersistentContext },
+      webkit: makeDep(makeBrowser(ctx), ctx),
+    });
+
+    const result = await runWebFlow({
+      deps,
+      options: baseOptions,
+      flowPath: fixturePath("targetList"),
+    });
+
+    expect(result.passed).toBe(true);
+    expect(firefox).toHaveBeenCalledTimes(1);
+    expect(chromium).not.toHaveBeenCalled();
+  });
+
+  it("should fail a flow whose target list has several entries", async () => {
+    const result = await runWebFlow({
+      deps: makeWebDeps(),
+      options: baseOptions,
+      flowPath: fixturePath("targetListMany"),
+    });
+
+    expect(result.passed).toBe(false);
+    const cause = (result.error as Error & { cause?: unknown })?.cause;
+    expect((cause as Error).message).toContain("can't run locally");
+  });
+
+  it("should configure the default runtime target again after a target list flow", async () => {
+    await runWebFlow({
+      deps: makeWebDeps(),
+      options: baseOptions,
+      flowPath: fixturePath("targetList"),
+    });
+    await runWebFlow({
+      deps: makeWebDeps(),
+      options: baseOptions,
+      flowPath: fixturePath("pass"),
+    });
+
+    expect(platform.target).toEqual(parseExecutionTarget(defaultWebPreset));
   });
 
   it("should close all open contexts and browsers on cleanup", async () => {
