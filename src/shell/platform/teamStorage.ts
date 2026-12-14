@@ -1,6 +1,7 @@
 import type { TrpcClient } from "./createTrpcClient.js";
 import { describeRequestError } from "./describeErrors.js";
 import { type PlatformResult, requestWithRetry } from "./requestWithRetry.js";
+import { excludePrefixes } from "./teamStorageAssetPath.js";
 import {
   type TeamStorageFile,
   teamStorageListResponseSchema,
@@ -12,7 +13,6 @@ type Deps = {
 };
 
 const requestBackoffMs = [500, 1500] as const;
-const excludePrefixes = ["_screenshots_/"];
 
 export async function listTeamStorageFiles(
   trpc: TrpcClient,

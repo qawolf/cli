@@ -4,7 +4,7 @@ import type { TrpcClient, WireResult } from "./createTrpcClient.js";
 import { listTeamStorageFiles } from "./teamStorage.js";
 
 describe("listTeamStorageFiles", () => {
-  it("requests subsequent pages with the returned page token", async () => {
+  it("excludes screenshots, runner recordings and media edits on every page", async () => {
     const calls: unknown[] = [];
     const responses: WireResult<unknown>[] = [
       {
@@ -68,11 +68,16 @@ describe("listTeamStorageFiles", () => {
         },
       ],
     });
+    const excludePrefixes = [
+      "_screenshots_/",
+      "_runnerRecordings_/",
+      "_mediaEdits_/",
+    ];
     expect(calls).toEqual([
-      { teamId: "team_123", excludePrefixes: ["_screenshots_/"] },
+      { teamId: "team_123", excludePrefixes },
       {
         teamId: "team_123",
-        excludePrefixes: ["_screenshots_/"],
+        excludePrefixes,
         pageToken: "page-2",
       },
     ]);
