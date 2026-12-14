@@ -7,7 +7,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import { createPlatformClient } from "./createPlatformClient.js";
@@ -61,13 +61,14 @@ describe("PlatformClient.syncTeamStorageAssets reuse", () => {
     await writeFile(join(assetsDir, "root.txt"), "root");
     await mkdir(join(assetsDir, "nested"), { recursive: true });
     await writeFile(join(assetsDir, "nested", "data.csv"), "nested");
-    // Earlier versions also wrote each file's etag, which file.list lacks.
+    // Earlier versions also wrote each file's etag, which file.list lacks,
+    // and keyed it by its local path.
     await writeFile(
       `${assetsDir}.manifest.json`,
       JSON.stringify({
         files: files.map(({ path, size, updatedAt }) => ({
           etag: `${path}-v1`,
-          path,
+          path: normalize(path),
           size,
           updatedAt,
         })),
