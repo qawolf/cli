@@ -35,39 +35,60 @@ type WriteAssetSnapshotArgs = {
   tmpAssets: string;
 };
 
+// Each read URL is signed just before its download, so a URL never expires
+// while it waits behind slower files.
+const concurrency = 4;
+
 export async function writeAssetSnapshot(
   args: WriteAssetSnapshotArgs,
 ): Promise<number> {
-  let downloadedCount = 0;
-  const total = args.safeFiles.filter(
-    ({ relativePath }) => !args.reusable.has(relativePath),
-  ).length;
-  await args.deps.fs.mkdir(args.tmpAssets, { recursive: true });
-
-  for (const { file, relativePath } of args.safeFiles) {
-    const dest = join(args.tmpAssets, relativePath);
-    await args.deps.fs.mkdir(dirname(dest), { recursive: true });
-    if (args.reusable.has(relativePath)) {
-      await args.deps.fs.copyFile(join(args.assetsAbs, relativePath), dest);
+  const { deps } = args;
+  await deps.fs.mkdir(args.tmpAssets, { recursive: true });
+  const downloads: ReusableAssetFile[] = [];
+  for (const asset of args.safeFiles) {
+    if (!args.reusable.has(asset.relativePath)) {
+      downloads.push(asset);
       continue;
     }
+    const dest = join(args.tmpAssets, asset.relativePath);
+    await deps.fs.mkdir(dirname(dest), { recursive: true });
+    await deps.fs.copyFile(join(args.assetsAbs, asset.relativePath), dest);
+  }
 
-    args.deps.onProgress?.({ current: downloadedCount + 1, total });
-    const url = await args.deps.readUrl(file.path);
+  let downloadedCount = 0;
+  let next = 0;
+  let failure: Error | undefined;
+  const download = async ({ file, relativePath }: ReusableAssetFile) => {
+    const dest = join(args.tmpAssets, relativePath);
+    await deps.fs.mkdir(dirname(dest), { recursive: true });
+    const url = await deps.readUrl(file.path);
     if (!url.ok) {
       throw new Error(describeTeamStorageReadUrlError(file.path, url.error));
     }
     const result = await fetchSignedUrl(
       { url: url.value, dest },
-      { fetch: args.deps.fetch, fs: args.deps.fs },
+      { fetch: deps.fetch, fs: deps.fs },
     );
     if (!result.ok) {
       throw new Error(
         describeTeamStorageDownloadError(file.path, result.error),
       );
     }
-    downloadedCount++;
-  }
-
+  };
+  // After a failure no new download starts; the ones in flight finish.
+  const worker = async () => {
+    while (failure === undefined && next < downloads.length) {
+      const asset = downloads[next++]!;
+      deps.onProgress?.({ current: next, total: downloads.length });
+      try {
+        await download(asset);
+        downloadedCount++;
+      } catch (error) {
+        failure ??= error instanceof Error ? error : new Error(String(error));
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: concurrency }, worker));
+  if (failure !== undefined) throw failure;
   return downloadedCount;
 }

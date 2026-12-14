@@ -108,6 +108,34 @@ describe("PlatformClient.syncTeamStorageAssets reuse", () => {
     );
   });
 
+  it("starts no new download after one fails", async () => {
+    const files = ["a", "b", "c", "d", "e", "f"].map((name) => ({
+      path: `${name}.txt`,
+      readUrl: `https://storage.example.com/${name}`,
+      size: 1,
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    }));
+    const fetch = makeTeamStorageFetch(files, {
+      body: assetBody,
+      unsigned: ["a.txt"],
+    });
+
+    const result = await createPlatformClient("qawolf_key", {
+      baseUrl: "https://test.qawolf.com",
+      fetch: fetch.fetch,
+      sleep: async () => {},
+    }).syncTeamStorageAssets(assetsDir);
+
+    expect(result.ok).toBe(false);
+    // Four download at a time: the three beside a.txt finish, e and f never start.
+    expect(fetch.signedPaths.toSorted()).toEqual([
+      "a.txt",
+      "b.txt",
+      "c.txt",
+      "d.txt",
+    ]);
+  });
+
   it("downloads only files uploaded again while pruning stale paths", async () => {
     const files = teamStorageFiles();
     await createPlatformClient("qawolf_key", {
