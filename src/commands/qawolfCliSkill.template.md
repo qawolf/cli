@@ -251,6 +251,21 @@ environment on purpose.
 If the upload succeeds but creating the build fails, do not upload again.
 Finish it with `qawolf build create --build-id <id>` and the same flags.
 
+## Team storage files: the `file` group
+
+Flows read files from team storage at `TEAM_STORAGE_DIR`.
+`qawolf file upload <paths...>` uploads files and folders there in one step.
+Use it instead of `file requestUpload` and a PUT whenever the files are on this
+machine. A file keeps its name. A folder keeps its name and the paths of the
+files in it. `--folder <folder>` puts them under that folder; without it they go
+to the top of team storage. The same path replaces the stored file.
+
+`qawolf file list` lists the stored files, page by page with `--cursor`.
+`qawolf file delete` deletes files by `--file-paths`, or a whole `--folder`. A
+delete can't be undone, so confirm with the user first. A folder delete removes
+up to 1000 files per call: run it again while `more` is true. Folders QA Wolf
+keeps for its own data are hidden, and uploads and deletes there are refused.
+
 ## Driving a browser: the `runner` group
 
 The `runner` commands drive a live cloud browser: `launch` one, `screenshot` to

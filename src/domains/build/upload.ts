@@ -8,6 +8,7 @@ import type {
 } from "~/shell/commandContext.js";
 import { exitCodes } from "~/shell/exit.js";
 import type { WireResult } from "~/shell/platform/createTrpcClient.js";
+import { describePutFailure } from "~/shell/platform/describePutFailure.js";
 import {
   failureFields,
   type PlatformFailure,
@@ -16,7 +17,6 @@ import {
 import { uploadFileName } from "./uploadFileName.js";
 import {
   type BuildUploadOptions,
-  describePutFailure,
   parseCreateFlags,
   requestUploadFields,
 } from "./uploadInput.js";

@@ -112,6 +112,10 @@ describe("--help output", () => {
     expect(helpFor("build", "upload")).toMatchSnapshot();
   });
 
+  it("qawolf file upload", () => {
+    expect(helpFor("file", "upload")).toMatchSnapshot();
+  });
+
   it("qawolf runner run", () => {
     expect(helpFor("runner", "run")).toMatchSnapshot();
   });
