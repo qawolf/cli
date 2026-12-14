@@ -49,17 +49,18 @@ const handWrittenContractNames: readonly string[] = [
   "runner.terminate",
 ];
 
-const deprecatedContractNames: readonly string[] = ["automate"];
-
+// Slack contracts act in a customer's Slack as QA Wolf, which the public CLI
+// must not expose (WIZ-13480).
 const notInPublicCliContractNames: readonly string[] = [
   "attempt.getScreenshot",
-  "slack.post",
+  "slack.editMessage",
+  "slack.listChannels",
+  "slack.postMessage",
 ];
 
 /** Every contract the generator passes over. */
 export const skippedContractNames: ReadonlySet<string> = new Set([
   ...handWrittenContractNames,
-  ...deprecatedContractNames,
   ...notInPublicCliContractNames,
 ]);
 

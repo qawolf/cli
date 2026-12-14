@@ -1,4 +1,5 @@
 import { describe, expect, it, mock } from "bun:test";
+import { join } from "node:path";
 
 import { makeAuthCtx } from "~/shell/commandContext.testUtils.js";
 import { exitCodes } from "~/shell/exit.js";
@@ -122,6 +123,24 @@ describe("handleFileUpload", () => {
     expect(callPublicApi).not.toHaveBeenCalled();
   });
 
+  it("sends nothing when one file cannot be read", async () => {
+    const { callPublicApi, ctx } = await setUp();
+    const deps = makeDeps();
+    deps.openFile = (path) =>
+      Promise.resolve(path === "/work/it.csv" ? undefined : new Blob([path]));
+    await ctx.fs.writeFile("/work/it.csv", "q");
+
+    const result = await handleFileUpload(
+      ctx,
+      options(["/work/journeys.csv", "/work/it.csv"]),
+      deps,
+    );
+
+    expect(result).toMatchObject({ exitCode: exitCodes.invalidArgs });
+    expect(result?.error).toContain("/work/it.csv");
+    expect(callPublicApi).not.toHaveBeenCalled();
+  });
+
   it("starts no new upload after one fails, and says how many made it", async () => {
     const { callPublicApi, ctx } = await setUp();
     for (const name of ["a", "b", "c", "d", "e", "f"]) {
@@ -148,11 +167,10 @@ describe("handleFileUpload", () => {
       makeDeps(),
     );
 
-    // The first batch of four finishes; the rest never start.
+    // The four uploads in flight finish; the rest never start.
     expect(callPublicApi).toHaveBeenCalledTimes(4);
     expect(result).toEqual({
-      error:
-        "Uploaded 3 of 8 files, then /work/fixtures/b.csv failed: A folder QA Wolf keeps for its own data is refused. Run the same command again: it replaces the files already uploaded.",
+      error: `Uploaded 3 of 8 files, then ${join("/work/fixtures", "b.csv")} failed: A folder QA Wolf keeps for its own data is refused. Run the same command again: it replaces the files already uploaded.`,
       exitCode: exitCodes.auth,
     });
   });

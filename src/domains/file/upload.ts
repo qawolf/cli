@@ -58,9 +58,7 @@ export async function handleFileUpload(
   const planned: Planned[] = [];
   for (const upload of collected.value) {
     const parsed = requestInput(upload.filePath, options.workspaceId);
-    if (parsed.success) {
-      planned.push({ ...upload, input: parsed.data });
-    } else {
+    if (!parsed.success) {
       return {
         error: fileMessages.invalidTarget(
           upload.localPath,
@@ -70,20 +68,24 @@ export async function handleFileUpload(
         exitCode: exitCodes.invalidArgs,
       };
     }
+    // The blob reads lazily, so opening every file up front only checks it
+    // can be read.
+    const file = await deps.openFile(upload.localPath);
+    if (file === undefined) {
+      return {
+        error: fileMessages.unreadable(upload.localPath),
+        exitCode: exitCodes.invalidArgs,
+      };
+    }
+    planned.push({ ...upload, file, input: parsed.data });
   }
 
   const uploaded: UploadedFile[] = [];
   let failed: Extract<Outcome, { ok: false }> | undefined;
-  for (
-    let i = 0;
-    i < planned.length && failed === undefined;
-    i += concurrency
-  ) {
-    const batch = planned.slice(i, i + concurrency);
-    const outcomes = await Promise.all(
-      batch.map((upload) => uploadOne(ctx, upload, deps)),
-    );
-    for (const outcome of outcomes) {
+  let next = 0;
+  const worker = async () => {
+    while (failed === undefined && next < planned.length) {
+      const outcome = await uploadOne(ctx, planned[next++]!, deps);
       if (outcome.ok) {
         uploaded.push(outcome.file);
         ctx.ui.step(
@@ -94,7 +96,8 @@ export async function handleFileUpload(
         failed ??= outcome;
       }
     }
-  }
+  };
+  await Promise.all(Array.from({ length: concurrency }, worker));
 
   if (failed !== undefined) {
     return {

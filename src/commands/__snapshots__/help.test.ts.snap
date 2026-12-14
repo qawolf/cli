@@ -49,7 +49,6 @@ Commands:
   report                       QA Wolf public API report commands
   run                          Trigger and manage QA Wolf runs on the platform
   skill                        QA Wolf public API skill commands
-  slack                        QA Wolf public API slack commands
   tag                          QA Wolf public API tag commands
   team                         QA Wolf public API team commands
   trigger                      QA Wolf public API trigger commands

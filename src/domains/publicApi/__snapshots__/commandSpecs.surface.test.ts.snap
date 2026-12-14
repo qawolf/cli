@@ -711,26 +711,6 @@ exports[`generated command surface matches the flags generated from the installe
     "--name <value> (string, required)",
   ],
   "skill list": [],
-  "slack editMessage": [
-    "--blocks <value> (string)",
-    "--channel-id <value> (string, required)",
-    "--message-id <value> (string, required)",
-    "--text <value> (string, required)",
-    "--workspace-id <value> (string)",
-  ],
-  "slack listChannels": [
-    "--workspace-id <value> (string)",
-  ],
-  "slack postMessage": [
-    "--also-send-to-channel (boolean)",
-    "--blocks <value> (string)",
-    "--channel-id <value> (string, required)",
-    "--files <values...> (string-array)",
-    "--new-id <value> (string, required)",
-    "--text <value> (string, required)",
-    "--thread-id <value> (string)",
-    "--workspace-id <value> (string)",
-  ],
   "tag create": [
     "--name <value> (string, required)",
     "--workspace-id <value> (string)",

@@ -1,7 +1,6 @@
 import { publicContractsV1 } from "@qawolf/api-contracts/v1";
 import type { z } from "zod";
 
-import { fileMessages } from "~/core/messages/index.js";
 import type { AuthCommandContext } from "~/shell/commandContext.js";
 import { exitCodes } from "~/shell/exit.js";
 import type { WireResult } from "~/shell/platform/createTrpcClient.js";
@@ -21,6 +20,7 @@ export type FileUploadDeps = {
 export type UploadedFile = { filePath: string; size: number };
 
 export type Planned = PlannedUpload & {
+  file: Blob;
   input: z.output<typeof publicContractsV1.file.requestUpload.input>;
 };
 
@@ -40,13 +40,7 @@ export async function uploadOne(
     ok: false,
     reason,
   });
-  const file = await deps.openFile(upload.localPath);
-  if (file === undefined) {
-    return failure(
-      fileMessages.unreadable(upload.localPath),
-      exitCodes.invalidArgs,
-    );
-  }
+  const { file } = upload;
   const requested = await ctx.platformClient.callPublicApi(
     publicContractsV1.file.requestUpload,
     upload.input,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { join } from "node:path";
 
 import { makeMemoryFs } from "~/shell/fs.testUtils.js";
 
@@ -48,14 +49,17 @@ describe("collectUploads", () => {
     expect(result).toEqual({
       ok: true,
       value: [
-        { filePath: "data/fixtures/.env", localPath: "/work/fixtures/.env" },
+        {
+          filePath: "data/fixtures/.env",
+          localPath: join("/work/fixtures", ".env"),
+        },
         {
           filePath: "data/fixtures/audio/voice.wav",
-          localPath: "/work/fixtures/audio/voice.wav",
+          localPath: join("/work/fixtures", "audio", "voice.wav"),
         },
         {
           filePath: "data/fixtures/users.csv",
-          localPath: "/work/fixtures/users.csv",
+          localPath: join("/work/fixtures", "users.csv"),
         },
       ],
     });
@@ -82,7 +86,7 @@ describe("collectUploads", () => {
       value: [
         {
           filePath: "audio/voice.wav",
-          localPath: "/work/fixtures/audio/voice.wav",
+          localPath: join("/work/fixtures", "audio", "voice.wav"),
         },
       ],
     });
