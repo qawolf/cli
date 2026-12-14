@@ -125,3 +125,10 @@ export function describeTeamStorageDownloadError(
   }
   return `The team-storage download for ${path} was malformed. Please run \`qawolf flows pull\` again.`;
 }
+
+export function describeTeamStorageReadUrlError(
+  path: string,
+  reason: string,
+): string {
+  return `Could not get a download link for the team-storage asset ${path}: ${reason}`;
+}

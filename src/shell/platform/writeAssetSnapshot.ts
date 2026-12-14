@@ -1,8 +1,12 @@
 import { dirname, join } from "node:path";
 
 import type { Fs } from "~/shell/fs.js";
-import { describeTeamStorageDownloadError } from "./describeErrors.js";
+import {
+  describeTeamStorageDownloadError,
+  describeTeamStorageReadUrlError,
+} from "./describeErrors.js";
 import { fetchSignedUrl } from "./fetchSignedUrl.js";
+import type { PlatformResult } from "./requestWithRetry.js";
 import type { ReusableAssetFile } from "./teamStorageAssetReuse.js";
 
 /**
@@ -15,12 +19,16 @@ export type TeamStorageAssetProgress = {
   total: number;
 };
 
+/** Signs a read URL for one file, just before it downloads. */
+export type ReadUrl = (path: string) => Promise<PlatformResult<string>>;
+
 type WriteAssetSnapshotArgs = {
   assetsAbs: string;
   deps: {
     fetch: typeof globalThis.fetch;
     fs: Fs;
     onProgress?: ((progress: TeamStorageAssetProgress) => void) | undefined;
+    readUrl: ReadUrl;
   };
   reusable: ReadonlySet<string>;
   safeFiles: readonly ReusableAssetFile[];
@@ -45,8 +53,12 @@ export async function writeAssetSnapshot(
     }
 
     args.deps.onProgress?.({ current: downloadedCount + 1, total });
+    const url = await args.deps.readUrl(file.path);
+    if (!url.ok) {
+      throw new Error(describeTeamStorageReadUrlError(file.path, url.error));
+    }
     const result = await fetchSignedUrl(
-      { url: file.signedUrl, dest },
+      { url: url.value, dest },
       { fetch: args.deps.fetch, fs: args.deps.fs },
     );
     if (!result.ok) {

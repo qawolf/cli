@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from "bun:test";
-import superjson from "superjson";
 
 import { makeMemoryFs } from "~/shell/fs.testUtils.js";
 import type { Fs } from "~/shell/fs.js";
 import { createPlatformClient } from "./createPlatformClient.js";
-import type { TeamStorageFile } from "./types.js";
+import {
+  makeTeamStorageFetch,
+  type StoredFile,
+} from "./teamStorage.testUtils.js";
 
 let fs: Fs;
 const assetsDir = "/assets";
@@ -19,12 +21,12 @@ describe("PlatformClient.syncTeamStorageAssets", () => {
     const fakeFetch = makeFetch([
       {
         path: "root.txt",
-        signedUrl: "https://storage.example.com/root",
+        readUrl: "https://storage.example.com/root",
         size: 4,
       },
       {
         path: "nested/data.csv",
-        signedUrl: "https://storage.example.com/nested",
+        readUrl: "https://storage.example.com/nested",
         size: 6,
       },
     ]);
@@ -47,12 +49,12 @@ describe("PlatformClient.syncTeamStorageAssets", () => {
     const fakeFetch = makeFetch([
       {
         path: "root.txt",
-        signedUrl: "https://storage.example.com/root",
+        readUrl: "https://storage.example.com/root",
         size: 4,
       },
       {
         path: "nested/data.csv",
-        signedUrl: "https://storage.example.com/nested",
+        readUrl: "https://storage.example.com/nested",
         size: 6,
       },
     ]);
@@ -76,7 +78,7 @@ describe("PlatformClient.syncTeamStorageAssets", () => {
     const fakeFetch = makeFetch([
       {
         path: "root.txt",
-        signedUrl: "https://storage.example.com/root",
+        readUrl: "https://storage.example.com/root",
         size: 4,
       },
     ]);
@@ -101,7 +103,7 @@ describe("PlatformClient.syncTeamStorageAssets", () => {
     const fakeFetch = makeFetch([
       {
         path: "root.txt",
-        signedUrl: "https://storage.example.com/root",
+        readUrl: "https://storage.example.com/root",
         size: 4,
       },
     ]);
@@ -121,11 +123,11 @@ describe("PlatformClient.syncTeamStorageAssets", () => {
     expect(await fs.readFile("/assets/root.txt")).toBe("root");
   });
 
-  it("skips unsupported paths without fetching their signed urls", async () => {
+  it("skips unsupported paths without signing or fetching them", async () => {
     const fakeFetch = makeFetch([
       {
         path: "_screenshots_/expected.png",
-        signedUrl: "https://storage.example.com/screenshot",
+        readUrl: "https://storage.example.com/screenshot",
         size: 1,
       },
       ...[
@@ -135,42 +137,42 @@ describe("PlatformClient.syncTeamStorageAssets", () => {
         "nested/_mediaedits_/clip.mp4",
       ].map((path) => ({
         path,
-        signedUrl: `https://storage.example.com/${path}`,
+        readUrl: `https://storage.example.com/${path}`,
         size: 10,
       })),
       {
         path: "vpn/client.ovpn",
-        signedUrl: "https://storage.example.com/ovpn",
+        readUrl: "https://storage.example.com/ovpn",
         size: 1,
       },
       {
         path: "C:/Windows/system32/config",
-        signedUrl: "https://storage.example.com/windows",
+        readUrl: "https://storage.example.com/windows",
         size: 1,
       },
       {
         path: "folders/",
-        signedUrl: "https://storage.example.com/folder",
+        readUrl: "https://storage.example.com/folder",
         size: 0,
       },
       {
         path: "../escape.txt",
-        signedUrl: "https://storage.example.com/escape",
+        readUrl: "https://storage.example.com/escape",
         size: 1,
       },
       {
         path: "ovpn/readme.txt",
-        signedUrl: "https://storage.example.com/ovpn-readme",
+        readUrl: "https://storage.example.com/ovpn-readme",
         size: 6,
       },
       {
         path: "bad\0name.txt",
-        signedUrl: "https://storage.example.com/null-byte",
+        readUrl: "https://storage.example.com/null-byte",
         size: 1,
       },
       {
         path: "safe.txt",
-        signedUrl: "https://storage.example.com/safe",
+        readUrl: "https://storage.example.com/safe",
         size: 4,
       },
     ]);
@@ -185,56 +187,19 @@ describe("PlatformClient.syncTeamStorageAssets", () => {
       ok: true,
       value: { downloadedCount: 1, reusedCount: 0, skippedCount: 11 },
     });
+    expect(fakeFetch.signedPaths).toEqual(["safe.txt"]);
     expect(fakeFetch.assetUrls).toEqual(["https://storage.example.com/safe"]);
     expect(await fs.readFile("/assets/safe.txt")).toBe("safe");
   });
 });
 
-function makeFetch(files: TeamStorageFile[]): {
-  assetUrls: string[];
-  fetch: typeof globalThis.fetch;
-} {
-  const assetUrls: string[] = [];
-  const fetch = async (input: string | URL | Request): Promise<Response> => {
-    const url =
-      typeof input === "string"
-        ? input
-        : input instanceof URL
-          ? input.toString()
-          : input.url;
+const updatedAt = "2026-01-01T00:00:00.000Z";
 
-    if (url.includes("/api/v0/identity")) {
-      return json({
-        team: {
-          createdAt: "2024-01-01T00:00:00.000Z",
-          id: "team_123",
-          name: "Test Team",
-        },
-      });
-    }
-
-    if (url.includes("/api/trpc/team.listStorageFiles")) {
-      return json({
-        result: {
-          data: superjson.serialize({
-            files,
-            nextPageToken: undefined,
-          }),
-        },
-      });
-    }
-
-    assetUrls.push(url);
-    return new Response(assetBody(url));
-  };
-
-  return { assetUrls, fetch: fetch as unknown as typeof globalThis.fetch };
-}
-
-function json(body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    headers: { "content-type": "application/json" },
-  });
+function makeFetch(files: Omit<StoredFile, "updatedAt">[]) {
+  return makeTeamStorageFetch(
+    files.map((file) => ({ ...file, updatedAt })),
+    { body: assetBody },
+  );
 }
 
 function assetBody(url: string): string {

@@ -28,19 +28,9 @@ export const flowsBundleResponseSchema = z.object({
 });
 export type FlowsBundleResponse = z.infer<typeof flowsBundleResponseSchema>;
 
-export const teamStorageFileSchema = z.object({
-  etag: z.string().optional(),
-  path: z.string(),
-  signedUrl: z.url(),
-  size: z.number(),
-  updatedAt: z.union([z.string(), z.date()]).optional(),
-});
-export type TeamStorageFile = z.infer<typeof teamStorageFileSchema>;
-
-export const teamStorageListResponseSchema = z.object({
-  files: z.array(teamStorageFileSchema),
-  nextPageToken: z.string().optional(),
-});
-export type TeamStorageListResponse = z.infer<
-  typeof teamStorageListResponseSchema
->;
+/** A file in team storage, as `file.list` answers it. */
+export type TeamStorageFile = {
+  path: string;
+  size: number;
+  updatedAt: string;
+};

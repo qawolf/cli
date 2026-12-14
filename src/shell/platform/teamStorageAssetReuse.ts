@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import type { Fs } from "~/shell/fs.js";
+import type { AssetManifestEntry } from "./teamStorageAssetManifest.js";
 import type { TeamStorageFile } from "./types.js";
 
 export type ReusableAssetFile = {
@@ -11,7 +12,7 @@ export type ReusableAssetFile = {
 export async function reusableAssetPaths(
   assetsAbs: string,
   safeFiles: readonly ReusableAssetFile[],
-  manifest: Map<string, { etag?: string | undefined }>,
+  manifest: Map<string, AssetManifestEntry>,
   fs: Fs,
 ): Promise<Set<string>> {
   const reusable = new Set<string>();
@@ -27,11 +28,18 @@ async function canReuseAsset(
   assetsAbs: string,
   relativePath: string,
   file: TeamStorageFile,
-  manifest: Map<string, { etag?: string | undefined }>,
+  manifest: Map<string, AssetManifestEntry>,
   fs: Fs,
 ): Promise<boolean> {
-  if (file.etag === undefined) return false;
+  // Storage sets a new upload time on every write, so the same size and upload
+  // time mean the same file. Manifests from before file.list carry them too.
   const previous = manifest.get(relativePath);
-  if (previous?.etag !== file.etag) return false;
+  if (previous?.updatedAt === undefined) return false;
+  if (
+    previous.size !== file.size ||
+    Date.parse(previous.updatedAt) !== Date.parse(file.updatedAt)
+  ) {
+    return false;
+  }
   return fs.pathExists(join(assetsAbs, relativePath));
 }

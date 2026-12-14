@@ -89,13 +89,20 @@ export function createPlatformClient(
 
   const identityMethods = createIdentityMethods(apiKey, deps, requestBackoffMs);
 
+  const callPublicApi = makeCallPublicApiMethod(trpc, deps, requestBackoffMs);
+
   return {
     ...identityMethods,
-    ...createTeamStorageMethods(trpc, deps, fs, identityMethods.getIdentity),
+    ...createTeamStorageMethods(
+      callPublicApi,
+      deps,
+      fs,
+      identityMethods.getIdentity,
+    ),
 
     getFlowsBundleUrl: getFlowsBundleUrlImpl,
 
-    callPublicApi: makeCallPublicApiMethod(trpc, deps, requestBackoffMs),
+    callPublicApi,
 
     async getEnvironmentWithVariables(envId) {
       const result = await requestWithRetry({

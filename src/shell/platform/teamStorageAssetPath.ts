@@ -5,7 +5,6 @@ const excludedDirectories = [
   "_runnerRecordings_",
   "_mediaEdits_",
 ];
-export const excludePrefixes = excludedDirectories.map((name) => `${name}/`);
 const excludedSegments = new Set(
   excludedDirectories.map((name) => name.toLowerCase()),
 );

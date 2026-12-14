@@ -9,10 +9,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import superjson from "superjson";
 
 import { createPlatformClient } from "./createPlatformClient.js";
-import type { TeamStorageFile } from "./types.js";
+import {
+  makeTeamStorageFetch,
+  type StoredFile,
+} from "./teamStorage.testUtils.js";
 
 let workDir = "";
 let assetsDir = "";
@@ -27,8 +29,8 @@ afterEach(async () => {
   await rm(workDir, { recursive: true, force: true });
 });
 
-describe("PlatformClient.syncTeamStorageAssets etag reuse", () => {
-  it("keeps matching assets in place when etags are unchanged", async () => {
+describe("PlatformClient.syncTeamStorageAssets reuse", () => {
+  it("keeps assets in place, unsigned, when size and upload time are unchanged", async () => {
     const files = teamStorageFiles();
     const firstFetch = makeFetch(files);
     await createPlatformClient("qawolf_key", {
@@ -47,13 +49,66 @@ describe("PlatformClient.syncTeamStorageAssets etag reuse", () => {
       ok: true,
       value: { downloadedCount: 0, reusedCount: 2, skippedCount: 0 },
     });
+    expect(secondFetch.signedPaths).toEqual([]);
     expect(secondFetch.assetUrls).toEqual([]);
     expect((await stat(join(assetsDir, "root.txt"))).mtimeMs).toBe(
       rootStat.mtimeMs,
     );
   });
 
-  it("downloads only changed etags while pruning stale paths", async () => {
+  it("reuses assets that a CLI before file.list pulled", async () => {
+    const files = teamStorageFiles();
+    await writeFile(join(assetsDir, "root.txt"), "root");
+    await mkdir(join(assetsDir, "nested"), { recursive: true });
+    await writeFile(join(assetsDir, "nested", "data.csv"), "nested");
+    // Earlier versions also wrote each file's etag, which file.list lacks.
+    await writeFile(
+      `${assetsDir}.manifest.json`,
+      JSON.stringify({
+        files: files.map(({ path, size, updatedAt }) => ({
+          etag: `${path}-v1`,
+          path,
+          size,
+          updatedAt,
+        })),
+        version: 1,
+      }),
+    );
+    const fetch = makeFetch(files, { failAssetFetches: true });
+
+    const result = await createPlatformClient("qawolf_key", {
+      baseUrl: "https://test.qawolf.com",
+      fetch: fetch.fetch,
+    }).syncTeamStorageAssets(assetsDir);
+
+    expect(result).toEqual({
+      ok: true,
+      value: { downloadedCount: 0, reusedCount: 2, skippedCount: 0 },
+    });
+    expect(fetch.signedPaths).toEqual([]);
+  });
+
+  it("fails the sync when a file cannot be signed", async () => {
+    const files = teamStorageFiles();
+    const fetch = makeTeamStorageFetch(files, {
+      body: assetBody,
+      unsigned: ["root.txt"],
+    });
+
+    const result = await createPlatformClient("qawolf_key", {
+      baseUrl: "https://test.qawolf.com",
+      fetch: fetch.fetch,
+      sleep: async () => {},
+    }).syncTeamStorageAssets(assetsDir);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error("expected a failure");
+    expect(result.error).toStartWith(
+      "Could not get a download link for the team-storage asset root.txt:",
+    );
+  });
+
+  it("downloads only files uploaded again while pruning stale paths", async () => {
     const files = teamStorageFiles();
     await createPlatformClient("qawolf_key", {
       baseUrl: "https://test.qawolf.com",
@@ -64,9 +119,9 @@ describe("PlatformClient.syncTeamStorageAssets etag reuse", () => {
       file.path === "root.txt"
         ? {
             ...file,
-            etag: "root-v2",
-            signedUrl: "https://storage.example.com/root-v2",
+            readUrl: "https://storage.example.com/root-v2",
             size: 7,
+            updatedAt: "2026-02-01T00:00:00.000Z",
           }
         : file,
     );
@@ -86,6 +141,7 @@ describe("PlatformClient.syncTeamStorageAssets etag reuse", () => {
     });
     // Progress counts only real downloads; the reused file is not in the total.
     expect(progress).toEqual([{ current: 1, total: 1 }]);
+    expect(fetch.signedPaths).toEqual(["root.txt"]);
     expect(fetch.assetUrls).toEqual(["https://storage.example.com/root-v2"]);
     expect(await readFile(join(assetsDir, "root.txt"), "utf8")).toBe("root-v2");
     expect(await readFile(join(assetsDir, "nested", "data.csv"), "utf8")).toBe(
@@ -95,19 +151,17 @@ describe("PlatformClient.syncTeamStorageAssets etag reuse", () => {
   });
 });
 
-function teamStorageFiles(): TeamStorageFile[] {
+function teamStorageFiles(): StoredFile[] {
   return [
     {
-      etag: "root-v1",
       path: "root.txt",
-      signedUrl: "https://storage.example.com/root",
+      readUrl: "https://storage.example.com/root",
       size: 4,
       updatedAt: "2026-01-01T00:00:00.000Z",
     },
     {
-      etag: "nested-v1",
       path: "nested/data.csv",
-      signedUrl: "https://storage.example.com/nested",
+      readUrl: "https://storage.example.com/nested",
       size: 6,
       updatedAt: "2026-01-01T00:00:00.000Z",
     },
@@ -115,50 +169,10 @@ function teamStorageFiles(): TeamStorageFile[] {
 }
 
 function makeFetch(
-  files: TeamStorageFile[],
+  files: StoredFile[],
   opts: { failAssetFetches?: boolean } = {},
-): { assetUrls: string[]; fetch: typeof globalThis.fetch } {
-  const assetUrls: string[] = [];
-  const fetch = async (input: string | URL | Request): Promise<Response> => {
-    const url =
-      typeof input === "string"
-        ? input
-        : input instanceof URL
-          ? input.toString()
-          : input.url;
-
-    if (url.includes("/api/v0/identity")) {
-      return json({
-        team: {
-          createdAt: "2024-01-01T00:00:00.000Z",
-          id: "team_123",
-          name: "Test Team",
-        },
-      });
-    }
-
-    if (url.includes("/api/trpc/team.listStorageFiles")) {
-      return json({
-        result: {
-          data: superjson.serialize({ files, nextPageToken: undefined }),
-        },
-      });
-    }
-
-    assetUrls.push(url);
-    if (opts.failAssetFetches === true) {
-      return new Response("unexpected", { status: 500 });
-    }
-    return new Response(assetBody(url));
-  };
-
-  return { assetUrls, fetch: fetch as unknown as typeof globalThis.fetch };
-}
-
-function json(body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    headers: { "content-type": "application/json" },
-  });
+) {
+  return makeTeamStorageFetch(files, { ...opts, body: assetBody });
 }
 
 function assetBody(url: string): string {

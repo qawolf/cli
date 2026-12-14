@@ -1,85 +1,106 @@
 import { describe, expect, it } from "bun:test";
 
-import type { TrpcClient, WireResult } from "./createTrpcClient.js";
-import { listTeamStorageFiles } from "./teamStorage.js";
+import { makeCallPublicApiMock } from "./createPlatformClient.testUtils.js";
+import {
+  listTeamStorageFiles,
+  requestTeamStorageReadUrl,
+} from "./teamStorage.js";
 
 describe("listTeamStorageFiles", () => {
-  it("excludes screenshots, runner recordings and media edits on every page", async () => {
-    const calls: unknown[] = [];
-    const responses: WireResult<unknown>[] = [
-      {
+  it("reads every page of file.list in the team's workspace", async () => {
+    const callPublicApi = makeCallPublicApiMock()
+      .mockResolvedValueOnce({
         ok: true,
-        data: {
+        value: {
           files: [
             {
-              path: "one.txt",
-              signedUrl: "https://storage.example.com/one",
+              filePath: "one.txt",
               size: 1,
+              updatedAt: "2026-12-01T00:00:00.000Z",
             },
           ],
-          nextPageToken: "page-2",
+          nextCursor: "page-2",
         },
-      },
-      {
+      })
+      .mockResolvedValueOnce({
         ok: true,
-        data: {
+        value: {
           files: [
             {
-              path: "two.txt",
-              signedUrl: "https://storage.example.com/two",
+              filePath: "fixtures/two.txt",
               size: 2,
+              updatedAt: "2026-12-02T00:00:00.000Z",
             },
           ],
         },
-      },
-    ];
-    const trpc: TrpcClient = {
-      query: async (_path, input, schema) => {
-        calls.push(input);
-        const response = responses.shift();
-        if (response === undefined) throw new Error("unexpected request");
-        if (!response.ok) return response;
-        const parsed = schema.parse(response.data);
-        return { ok: true, data: parsed };
-      },
-      mutation: async () => {
-        throw new Error("unexpected mutation");
-      },
-    };
+      });
 
-    const result = await listTeamStorageFiles(
-      trpc,
-      { teamId: "team_123" },
-      { baseUrl: "https://app.qawolf.com" },
-    );
+    const result = await listTeamStorageFiles(callPublicApi, {
+      teamId: "team_123",
+    });
 
     expect(result).toEqual({
       ok: true,
       value: [
+        { path: "one.txt", size: 1, updatedAt: "2026-12-01T00:00:00.000Z" },
         {
-          path: "one.txt",
-          signedUrl: "https://storage.example.com/one",
-          size: 1,
-        },
-        {
-          path: "two.txt",
-          signedUrl: "https://storage.example.com/two",
+          path: "fixtures/two.txt",
           size: 2,
+          updatedAt: "2026-12-02T00:00:00.000Z",
         },
       ],
     });
-    const excludePrefixes = [
-      "_screenshots_/",
-      "_runnerRecordings_/",
-      "_mediaEdits_/",
-    ];
-    expect(calls).toEqual([
-      { teamId: "team_123", excludePrefixes },
-      {
-        teamId: "team_123",
-        excludePrefixes,
-        pageToken: "page-2",
-      },
+    expect(callPublicApi.mock.calls.map(([contract]) => contract.name)).toEqual(
+      ["file.list", "file.list"],
+    );
+    expect(callPublicApi.mock.calls.map(([, input]) => input)).toEqual([
+      { limit: 1000, workspaceId: "team_123" },
+      { cursor: "page-2", limit: 1000, workspaceId: "team_123" },
     ]);
+  });
+
+  it("stops at the first page that fails", async () => {
+    const callPublicApi = makeCallPublicApiMock().mockResolvedValue({
+      error: "QA Wolf API rejected the file.list request (HTTP 403).",
+      ok: false,
+    });
+
+    const result = await listTeamStorageFiles(callPublicApi, {
+      teamId: "team_123",
+    });
+
+    expect(result).toEqual({
+      error: "QA Wolf API rejected the file.list request (HTTP 403).",
+      ok: false,
+    });
+  });
+});
+
+describe("requestTeamStorageReadUrl", () => {
+  it("signs a read URL for the file in the team's workspace", async () => {
+    const callPublicApi = makeCallPublicApiMock().mockResolvedValue({
+      ok: true,
+      value: {
+        expiresAt: "2026-12-14T13:00:00.000Z",
+        filePath: "fixtures/two.txt",
+        path: "fixtures/two.txt",
+        readUrl: "https://storage.example.com/two?sig=1",
+      },
+    });
+
+    const result = await requestTeamStorageReadUrl(callPublicApi, {
+      path: "fixtures/two.txt",
+      teamId: "team_123",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      value: "https://storage.example.com/two?sig=1",
+    });
+    expect(callPublicApi.mock.calls[0]?.[0].name).toBe("file.requestDownload");
+    expect(callPublicApi.mock.calls[0]?.[1]).toEqual({
+      filePath: "fixtures/two.txt",
+      workspaceId: "team_123",
+    });
   });
 });
