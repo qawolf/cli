@@ -1,5 +1,15 @@
 import { isAbsolute, normalize, sep } from "node:path";
 
+const excludedDirectories = [
+  "_screenshots_",
+  "_runnerRecordings_",
+  "_mediaEdits_",
+];
+export const excludePrefixes = excludedDirectories.map((name) => `${name}/`);
+const excludedSegments = new Set(
+  excludedDirectories.map((name) => name.toLowerCase()),
+);
+
 export function safeAssetPath(path: string): string | undefined {
   if (
     !path ||
@@ -28,7 +38,7 @@ function isUnsafeSegment(segment: string): boolean {
     segment === "" ||
     segment === "." ||
     segment === ".." ||
-    normalized === "_screenshots_" ||
+    excludedSegments.has(normalized) ||
     normalized === "screenshots" ||
     normalized === "ovpn" ||
     normalized.endsWith(".ovpn")

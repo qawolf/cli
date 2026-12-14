@@ -128,6 +128,16 @@ describe("PlatformClient.syncTeamStorageAssets", () => {
         signedUrl: "https://storage.example.com/screenshot",
         size: 1,
       },
+      ...[
+        "_runnerRecordings_/session.mp4",
+        "_mediaEdits_/clip.mp4",
+        "nested/_RUNNERRECORDINGS_/session.mp4",
+        "nested/_mediaedits_/clip.mp4",
+      ].map((path) => ({
+        path,
+        signedUrl: `https://storage.example.com/${path}`,
+        size: 10,
+      })),
       {
         path: "vpn/client.ovpn",
         signedUrl: "https://storage.example.com/ovpn",
@@ -173,7 +183,7 @@ describe("PlatformClient.syncTeamStorageAssets", () => {
 
     expect(result).toEqual({
       ok: true,
-      value: { downloadedCount: 1, reusedCount: 0, skippedCount: 7 },
+      value: { downloadedCount: 1, reusedCount: 0, skippedCount: 11 },
     });
     expect(fakeFetch.assetUrls).toEqual(["https://storage.example.com/safe"]);
     expect(await fs.readFile("/assets/safe.txt")).toBe("safe");
