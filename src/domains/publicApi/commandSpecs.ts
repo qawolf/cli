@@ -5,6 +5,8 @@ import type {
 
 import { buildFlagSpecs, type FlagSpec } from "~/core/publicApi/flagSpecs.js";
 
+import { flagName } from "./flagValues.js";
+
 // Router-shaped tree of public API contracts, mirroring the (unexported)
 // router type in @qawolf/api-contracts.
 export type ContractTree = {
@@ -28,10 +30,38 @@ function isContract(
   return "name" in value && typeof value.name === "string";
 }
 
+function withClearFlag(flag: FlagSpec): FlagSpec {
+  const name = flagName(flag);
+  if (flag.kind === "boolean") {
+    return {
+      ...flag,
+      clearFlag: {
+        flag: name.replace(/^--/, "--no-"),
+        optionKey: flag.optionKey,
+        description: `Send false for ${name}.`,
+      },
+    };
+  }
+  if (flag.kind === "string-array") {
+    const clearName = name.replace(/^--/, "--clear-");
+    return {
+      ...flag,
+      clearFlag: {
+        flag: clearName,
+        optionKey: `clear${flag.optionKey.slice(0, 1).toUpperCase()}${flag.optionKey.slice(1)}`,
+        description: `Send an empty list for ${name}.`,
+      },
+    };
+  }
+  throw new Error(
+    `Flag ${name} is ${flag.kind}; only boolean and list flags can be cleared.`,
+  );
+}
+
 function buildSpec(
   contract: AnyPublicApiContract,
   path: string[],
-  negatedFlagPaths: ReadonlySet<string> | undefined,
+  options: BuildOptions,
 ): CommandSpec {
   const dottedPath = path.join(".");
   if (contract.name !== dottedPath) {
@@ -52,11 +82,15 @@ function buildSpec(
     trpcPath: `public.${contract.name}`,
     kind: contract.kind,
     description: contract.description,
-    flags: flags.flags.map((flag) =>
-      negatedFlagPaths?.has([...path, ...flag.path].join("."))
-        ? { ...flag, flag: flag.flag.replace(/^--/, "--no-") }
-        : flag,
-    ),
+    flags: flags.flags.map((flag) => {
+      const flagPath = [...path, ...flag.path].join(".");
+      if (options.negatedFlagPaths?.has(flagPath)) {
+        return { ...flag, flag: flag.flag.replace(/^--/, "--no-") };
+      }
+      return options.clearableFlagPaths?.has(flagPath)
+        ? withClearFlag(flag)
+        : flag;
+    }),
     contract,
   };
 }
@@ -66,6 +100,7 @@ type BuildOptions = {
   // so a hand-written contract never has to be expressible as generated flags.
   skipContractNames?: ReadonlySet<string>;
   negatedFlagPaths?: ReadonlySet<string>;
+  clearableFlagPaths?: ReadonlySet<string>;
 };
 
 export function buildCommandSpecs(
@@ -78,7 +113,7 @@ export function buildCommandSpecs(
       const childPath = [...path, key];
       if (!isContract(value)) return walk(value, childPath);
       if (skip?.has(childPath.join("."))) return [];
-      return [buildSpec(value, childPath, options.negatedFlagPaths)];
+      return [buildSpec(value, childPath, options)];
     });
   return walk(tree, []);
 }

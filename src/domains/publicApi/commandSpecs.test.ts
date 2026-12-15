@@ -3,7 +3,11 @@ import { publicContractsV1 } from "@qawolf/api-contracts/v1";
 import { z } from "zod";
 
 import { buildCommandSpecs } from "./commandSpecs.js";
-import { negatedFlagPaths, skippedContractNames } from "./skippedContracts.js";
+import {
+  clearableFlagPaths,
+  negatedFlagPaths,
+  skippedContractNames,
+} from "./skippedContracts.js";
 import { standInAnnotationJustifications } from "./contract.fixtures.js";
 
 describe("buildCommandSpecs", () => {
@@ -96,6 +100,20 @@ describe("buildCommandSpecs", () => {
     );
 
     expect(stale).toEqual([]);
+  });
+
+  it("names only flags the installed contracts generate in clearableFlagPaths", () => {
+    const specs = buildCommandSpecs(publicContractsV1, {
+      skipContractNames: skippedContractNames,
+      clearableFlagPaths,
+    });
+    const cleared = specs.flatMap((spec) =>
+      spec.flags
+        .filter((flag) => flag.clearFlag !== undefined)
+        .map((flag) => [...spec.commandPath, ...flag.path].join(".")),
+    );
+
+    expect(cleared.sort()).toEqual([...clearableFlagPaths].sort());
   });
 
   it("throws when a contract name does not match its position in the tree", () => {

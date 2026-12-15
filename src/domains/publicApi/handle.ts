@@ -55,6 +55,14 @@ export function assembleInput(
 ): AssembledInput {
   const input: Record<string, unknown> = {};
   for (const flag of flags) {
+    if (
+      flag.kind === "string-array" &&
+      flag.clearFlag !== undefined &&
+      options[flag.clearFlag.optionKey] === true
+    ) {
+      setAtPath(input, flag.path, []);
+      continue;
+    }
     const value = options[flag.optionKey];
     if (value === undefined) continue;
     if (flag.kind === "key-value-record") {
