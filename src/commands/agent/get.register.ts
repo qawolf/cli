@@ -14,8 +14,7 @@ import {
 
 const getExamples = `
 Examples:
-  $ qawolf agent get
-  $ qawolf agent get --follow
+  $ qawolf agent get <sessionId>
   $ qawolf agent get <sessionId> --follow
   $ qawolf agent get --session <sessionId>
   $ qawolf --json agent get --sessions <id1> <id2> --follow --timeout 120`;
@@ -68,7 +67,7 @@ export function registerAgentGetCommand(
             timeout: opts.timeout,
             workspaceId: opts.workspaceId,
           },
-          agentDeps(ctx),
+          agentDeps(),
         ),
       )(opts, command),
     );

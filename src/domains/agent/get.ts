@@ -105,7 +105,7 @@ export async function handleAgentGet(
     return { error: given.error, exitCode: exitCodes.invalidArgs };
   }
 
-  const sessionId = await resolveSessionId(given.sessionId, deps);
+  const sessionId = resolveSessionId(given.sessionId, deps);
   if (sessionId === undefined) {
     return { error: agentMessages.noSession, exitCode: exitCodes.invalidArgs };
   }

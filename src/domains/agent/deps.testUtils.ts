@@ -2,16 +2,12 @@ import { mock } from "bun:test";
 import type { AnyPublicApiContract } from "@qawolf/api-contracts/v1";
 
 import type { AgentSessionStatus } from "~/core/agent/session.js";
-import { makeMemoryFs } from "~/shell/fs.testUtils.js";
-import { makeAgentSessionStore } from "~/shell/agent/sessionStore.js";
 import { makeAuthCtx as makeShellAuthCtx } from "~/shell/commandContext.testUtils.js";
 import type { PlatformClient } from "~/shell/platform/createPlatformClient.js";
 import type { RequestOptions } from "~/shell/platform/createTrpcClient.js";
 import type { PlatformResult } from "~/shell/platform/requestWithRetry.js";
 
 import type { AgentDeps } from "./deps.js";
-
-export const testCwd = "/workspace";
 
 type HeldCall<Input> = (
   input: Input,
@@ -128,7 +124,6 @@ export function makeTestDeps(overrides: Partial<AgentDeps> = {}): AgentDeps {
     env: {},
     now: () => 0,
     sleep: async () => {},
-    store: makeAgentSessionStore({ cwd: testCwd, fs: makeMemoryFs() }),
     ...overrides,
   };
 }

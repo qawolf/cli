@@ -44,34 +44,9 @@ describe("handleAgentSend", () => {
     });
   });
 
-  it("remembers the session, so a later follow needs no id typed back at it", async () => {
+  it("opens a new session rather than continuing the one the environment names", async () => {
     const { callPublicApi, ctx } = makeAuthCtx();
-    const deps = makeTestDeps();
-    callPublicApi.mockResolvedValue(started);
-
-    await handleAgentSend(ctx, base, deps);
-
-    expect(await deps.store.readLastSessionId()).toBe("sess_1");
-  });
-
-  it("says so when the session could not be remembered, and how to name it later", async () => {
-    const { callPublicApi, ctx, warnings } = makeAuthCtx();
-    const deps = makeTestDeps();
-    deps.store.rememberSession = async () => {
-      throw Error("EACCES");
-    };
-    callPublicApi.mockResolvedValue(started);
-
-    const result = await handleAgentSend(ctx, base, deps);
-
-    expect(result).toBeUndefined();
-    expect(warnings()[0]).toContain("--session sess_1");
-  });
-
-  it("opens a new session rather than continuing the last one", async () => {
-    const { callPublicApi, ctx } = makeAuthCtx();
-    const deps = makeTestDeps();
-    await deps.store.rememberSession("sess_old");
+    const deps = makeTestDeps({ env: { QAWOLF_SESSION_ID: "sess_old" } });
     callPublicApi.mockResolvedValue(started);
 
     await handleAgentSend(ctx, base, deps);

@@ -1,5 +1,4 @@
 import { sessionGivenTwice } from "~/core/messages/index.js";
-import { resolveIdFrom } from "~/core/resolveId.js";
 
 import type { AgentDeps } from "./deps.js";
 
@@ -22,16 +21,9 @@ export function chooseGivenSessionId(given: {
   return { ok: true, sessionId: argument ?? flag };
 }
 
-/** The session a command means: given, else the environment, else the last one this workspace started. */
-export const resolveSessionId = async (
+/** The session a command means: given, else the environment. */
+export const resolveSessionId = (
   session: string | undefined,
   deps: AgentDeps,
-): Promise<string | undefined> =>
-  (
-    await resolveIdFrom({
-      env: deps.env,
-      environmentVariable: sessionIdEnvironmentVariable,
-      given: session,
-      readStored: deps.store.readLastSessionId,
-    })
-  )?.id;
+): string | undefined =>
+  session ?? (deps.env[sessionIdEnvironmentVariable]?.trim() || undefined);

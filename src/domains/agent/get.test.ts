@@ -53,7 +53,7 @@ describe("handleAgentGet", () => {
     expect(transcripts()[0]?.body).toContain("- staging");
   });
 
-  it("falls back to the environment, then to the session this directory started", async () => {
+  it("falls back to the environment when no session is given", async () => {
     const { callPublicApi, ctx } = makeAuthCtx();
     const deps = makeTestDeps({ env: { QAWOLF_SESSION_ID: "sess_env" } });
     callPublicApi.mockResolvedValue(session({ status: "working" }));
@@ -62,20 +62,6 @@ describe("handleAgentGet", () => {
 
     expect(callPublicApi.mock.calls[0]?.[1]).toEqual({
       sessionId: "sess_env",
-      waitSeconds: 0,
-    });
-  });
-
-  it("reads the session this directory last started when nothing else names one", async () => {
-    const { callPublicApi, ctx } = makeAuthCtx();
-    const deps = makeTestDeps();
-    await deps.store.rememberSession("sess_stored");
-    callPublicApi.mockResolvedValue(session({ status: "working" }));
-
-    await handleAgentGet(ctx, base, deps);
-
-    expect(callPublicApi.mock.calls[0]?.[1]).toEqual({
-      sessionId: "sess_stored",
       waitSeconds: 0,
     });
   });
