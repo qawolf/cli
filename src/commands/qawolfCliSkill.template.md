@@ -175,7 +175,7 @@ back up:
 
 ```bash
 qawolf agent send "<your answer>" --session <sessionId>
-qawolf agent get --follow
+qawolf agent get <sessionId> --follow
 ```
 
 In `--agent` or `--json` mode a follow ends with one JSON line holding the whole
@@ -183,9 +183,8 @@ session: `sessionId`, `status`, `url` and `replies`. It is the same object a
 plain `qawolf agent get` answers with. Read the final `status` from that line;
 the exit code alone does not tell a blocked session from a completed one.
 
-`agent send` remembers the session it started, so a later `agent get --follow`
-in the same directory needs no id. `--session <id>` or `QAWOLF_SESSION_ID`
-override that.
+`agent send` prints the id of the session it started. Pass that id to every later
+`agent get`, or set `QAWOLF_SESSION_ID`.
 
 Every session has a `url`, which the CLI prints when it starts or attaches.
 A session opens in whichever workspace the credential is pointed at, which is not

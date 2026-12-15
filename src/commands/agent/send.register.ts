@@ -83,7 +83,7 @@ export function registerAgentSendCommand(
             timeout: opts.timeout,
             workspaceId: opts.workspaceId,
           },
-          agentDeps(ctx),
+          agentDeps(),
         ),
       )(opts, command),
     );

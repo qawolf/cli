@@ -33,11 +33,10 @@ export type AgentSendOptions = {
 // an empty or oversize message gets field-level feedback rather than a server
 // error.
 //
-// The session is the flag alone, never the environment variable or the stored
-// session that `agent get` falls back to: a bare `agent send` opens a new
-// session, and silently attaching it to the last one would put unrelated work
-// in one conversation on the strength of a variable left set from an earlier
-// task.
+// The session is the flag alone, never the environment variable that `agent
+// get` falls back to: a bare `agent send` opens a new session, and attaching it
+// to a variable left set from an earlier task would put unrelated work in one
+// conversation.
 function parseInput(
   options: AgentSendOptions & { parentSessionId: string | undefined },
 ) {
@@ -70,10 +69,6 @@ function resolveParentSessionId(options: {
 
 /**
  * Asks QA Wolf to do a piece of work, and optionally stays to watch it.
- *
- * The session id is remembered here whether or not the follow was asked for, so
- * that a caller who fired the work off and walked away can pick it up later
- * with a bare `qawolf agent get --follow`.
  */
 export async function handleAgentSend(
   ctx: AuthCommandContext,
@@ -126,9 +121,6 @@ export async function handleAgentSend(
     sent.value,
     agentMessages.started(sent.value.sessionId, sent.value.url),
   );
-  await deps.store.rememberSession(sent.value.sessionId).catch(() => {
-    ctx.ui.warn(agentMessages.sessionNotRemembered(sent.value.sessionId));
-  });
   if (!options.follow) return undefined;
 
   return followSession(

@@ -40,11 +40,7 @@ export const agentMessages = {
   }) =>
     `Stopped following ${options.sessionIds.length} sessions after ${formatSeconds(options.seconds * 1000)}. No session completed or asked a question. Continue with qawolf agent get --sessions ${options.sessionIds.join(" ")} --follow, or pass --timeout to wait longer.`,
   noSession:
-    "No session named. Pass --session, set QAWOLF_SESSION_ID, or start one with qawolf agent send.",
-  // The send succeeded; only the convenience was lost. Said so, because a later
-  // bare `agent get` would otherwise read the previous session, or none.
-  sessionNotRemembered: (sessionId: string) =>
-    `The session id could not be saved to .qawolf/agent.json, so pass --session ${sessionId} to pick it up later.`,
+    "No session named. Pass --session with the id qawolf agent send printed, or set QAWOLF_SESSION_ID.",
   sessionCancelled: (url: string) =>
     `The session was cancelled before it finished. Read how far it got at ${url}.`,
   sessionCompleted: "QA Wolf finished the work.",
