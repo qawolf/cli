@@ -218,6 +218,14 @@ Every documented field of the `run.get` response. `[]` marks an array, so
 - `buildVersions[].platform` — One of android, ios, linux, mac, windows; newer servers may add values, so ignore any you don't know. The OS the build runs on, read from its file type. `linux` builds are Electron apps that Electron flows launch; `mac` and `windows` builds are desktop apps for macOS and Windows flows.
 - `buildVersions[].unreportedAttempts` — Finished attempts that reported no installed app, such as web attempts or attempts on an older Flows SDK.
 - `buildVersions[].warnings` — Why the installed apps may not be what the run should test.
+- `deployment` — The deployment linked to this run. Absent when no deployment is linked to the run, such as a scheduled run, which may still have tested a deployed version.
+- `deployment.commitSha` — The sha of the deployed commit.
+- `deployment.environmentVariables` — The environment variable overrides that the deployer reported, from the deployment's latest report. A later deployment.reportStatus for the same deployment can replace them, and a run started by hand may have used its own variables instead. A deployer often puts the version or build number of the release here; prefer a version the run observed itself, such as buildVersions or siteVersions. Absent when the report set none.
+- `deployment.environmentVariables.secretNames` — Override names whose values are withheld, sorted: every name that is secret in an environment of the deployment's team, and every other name that is neither a current variable of the deployment's environment nor one of VERSION, TAG, COMMIT_SHA and RELEASE_KIND.
+- `deployment.environmentVariables.variables` — The overrides that are not secret, sorted by name.
+- `deployment.environmentVariables.variables[].value` — The override value. Handle as a secret.
+- `deployment.id` — The deployment. deployment.find lists it with the rest of its details.
+- `deployment.service` — Which application was deployed, as the deployer named it. Absent when the deployer named none.
 - `flows` — The run's flows, ordered alphabetically by name. Only the flows matching flowStatuses when the request set it.
 - `flows[].attempts` — The flow's finished execution attempts, oldest first, including manual Wolf Browser attempts. Present once at least one attempt has finished, so a flow that passed after retries also lists its failed attempts. Artifact URLs appear only on attempts that reached a verdict, and on a manual attempt only when its Wolf Browser run kept them. They stay valid for at least a day (call run.get again for fresh ones), and can return 404 when the attempt did not produce that artifact.
 - `flows[].attempts[].logsUrl` — Signed URL for the attempt's execution logs.
@@ -235,6 +243,7 @@ Every documented field of the `run.get` response. `[]` marks an array, so
 - `flows[].failure.diagnosis` — QA Wolf's investigation verdict for the failure: `bug` means the application is broken, `maintenance` means the test needed an update and the failure does not indicate an application problem. Absent until the investigation reaches a verdict, and absent when the flow was opted out of investigation. Pass issueId to issue.get for details.
 - `flows[].failure.diagnosis.issueId` — The id of the issue.
 - `flows[].failure.diagnosis.type` — One of: bug, maintenance
+- `flows[].failure.diagnosis.url` — Absolute URL of the bug report or blocker page. Older Apex versions leave it out.
 - `flows[].failure.optedOutOfInvestigation` — Present when the failure was marked "do not investigate" (DNI): it will get no bug or maintenance verdict.
 - `flows[].failure.optedOutOfInvestigation.by` — One of: user, system
 - `flows[].flowId` — The id of the flow.

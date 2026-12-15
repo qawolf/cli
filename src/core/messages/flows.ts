@@ -19,6 +19,7 @@ export const flowsMessages = {
       "--remote requires an environment. Pass --env <env> or set QAWOLF_ENVIRONMENT.",
     aiTaskIdRequiresRemote: "--ai-task-id requires --remote",
     draftsRequireRemote: "--include-drafts requires --remote",
+    teamRequiresRemote: "--team requires --remote",
   },
   selectors: {
     tagsNotCached:

@@ -9,12 +9,14 @@ import {
 } from "~/domains/publicApi/commandSpecs.js";
 import { handlePublicApiCommand } from "~/domains/publicApi/handle.js";
 import {
+  clearableFlagPaths,
   negatedFlagPaths,
   skippedContractNames,
 } from "~/domains/publicApi/skippedContracts.js";
 import { declareCommandKind } from "~/commands/commandKind.js";
 import type { SignalRegistry } from "~/shell/signals/createSignalRegistry.js";
 
+import { addClearOption, withoutNegatedDefaults } from "./clearOptions.js";
 import { commandExamples } from "./commandExamples.js";
 import {
   optionEnvironmentVariable,
@@ -90,6 +92,7 @@ function registerSpec(
     } else {
       command.option(flag.flag, flag.description);
     }
+    addClearOption(command, flag);
   }
 
   command.action((options: Record<string, unknown>, leaf: Command) =>
@@ -110,27 +113,6 @@ function registerSpec(
   );
 }
 
-// Commander gives a lone `--no-<flag>` the default `true`; a flag the caller
-// left out sends nothing, as it did before the flag existed.
-function withoutNegatedDefaults(
-  spec: CommandSpec,
-  command: Command,
-  options: Record<string, unknown>,
-): Record<string, unknown> {
-  const defaulted = new Set(
-    spec.flags
-      .filter(
-        (flag) =>
-          flag.flag.startsWith("--no-") &&
-          command.getOptionValueSource(flag.optionKey) === "default",
-      )
-      .map((flag) => flag.optionKey),
-  );
-  return Object.fromEntries(
-    Object.entries(options).filter(([key]) => !defaulted.has(key)),
-  );
-}
-
 // Registers one CLI command per public API contract. Adding a contract to
 // @qawolf/api-contracts and updating the dependency is all it takes for a
 // new `qawolf <namespace> <action>` command to exist.
@@ -142,6 +124,7 @@ export function registerPublicApiCommands(
   const specs = buildCommandSpecs(options.contracts ?? publicContractsV1, {
     skipContractNames: skippedContractNames,
     negatedFlagPaths,
+    clearableFlagPaths,
   });
   for (const spec of specs) {
     registerSpec(program, signals, spec, options.authDeps);

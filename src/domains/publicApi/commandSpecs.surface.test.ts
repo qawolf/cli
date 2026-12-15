@@ -2,7 +2,11 @@ import { describe, expect, it } from "bun:test";
 import { publicContractsV1 } from "@qawolf/api-contracts/v1";
 
 import { buildCommandSpecs } from "./commandSpecs.js";
-import { negatedFlagPaths, skippedContractNames } from "./skippedContracts.js";
+import {
+  clearableFlagPaths,
+  negatedFlagPaths,
+  skippedContractNames,
+} from "./skippedContracts.js";
 
 // Every generated command's flags, built from the installed contracts. A
 // contract update that changes any flag, such as a field turning from
@@ -12,6 +16,7 @@ describe("generated command surface", () => {
     const specs = buildCommandSpecs(publicContractsV1, {
       skipContractNames: skippedContractNames,
       negatedFlagPaths,
+      clearableFlagPaths,
     });
 
     const surface = Object.fromEntries(
@@ -19,7 +24,7 @@ describe("generated command surface", () => {
         spec.commandPath.join(" "),
         spec.flags.map(
           (flag) =>
-            `${flag.flag} (${flag.kind}${flag.required ? ", required" : ""})`,
+            `${flag.flag}${flag.clearFlag ? ` | ${flag.clearFlag.flag}` : ""} (${flag.kind}${flag.required ? ", required" : ""})`,
         ),
       ]),
     );

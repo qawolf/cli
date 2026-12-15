@@ -22,6 +22,9 @@ export type FlagSpec = {
   description: string;
   required: boolean;
   kind: FlagKind;
+  // A second flag that sends `false` or `[]`, for a field whose omission
+  // keeps what is saved. A boolean's is `--no-<flag>` under the same key.
+  clearFlag?: { flag: string; optionKey: string; description: string };
 };
 
 export type FlagSpecsResult =

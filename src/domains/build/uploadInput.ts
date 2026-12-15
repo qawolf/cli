@@ -1,10 +1,6 @@
 import { publicContractsV1 } from "@qawolf/api-contracts/v1";
 import type { z } from "zod";
 
-import { describeFetchCause } from "~/core/fetchCause.js";
-import { buildMessages } from "~/core/messages/index.js";
-import type { WireError } from "~/shell/platform/createTrpcClient.js";
-
 export type BuildUploadOptions = {
   appId: string | undefined;
   branch: string | undefined;
@@ -32,36 +28,6 @@ function environmentSelector(options: BuildUploadOptions) {
     name: options.environmentName,
   });
   return Object.keys(environment).length === 0 ? {} : { environment };
-}
-
-const storageReasonMaxLength = 200;
-
-// GCS and S3 answer with XML that names the cause, such as ExpiredToken or
-// SignatureDoesNotMatch.
-function storageReason(body: string): string | undefined {
-  const code = /<Code>([^<]+)<\/Code>/.exec(body)?.[1];
-  const message = /<Message>([^<]+)<\/Message>/.exec(body)?.[1];
-  const reason =
-    code === undefined
-      ? body.replace(/\s+/g, " ").trim()
-      : [code, message].filter((part) => part !== undefined).join(": ");
-  if (reason.length === 0) return undefined;
-  return reason.length > storageReasonMaxLength
-    ? `${reason.slice(0, storageReasonMaxLength)}…`
-    : reason;
-}
-
-export function describePutFailure(error: WireError): string {
-  if (error.kind === "http")
-    return buildMessages.storageRefused(
-      error.status,
-      storageReason(error.body),
-    );
-  if (error.kind === "timeout")
-    return buildMessages.storageTimedOut(error.timeoutMs);
-  return buildMessages.storageUnreachable(
-    error.kind === "network" ? describeFetchCause(error.cause) : undefined,
-  );
 }
 
 type CreateInput = z.output<typeof publicContractsV1.build.create.input>;

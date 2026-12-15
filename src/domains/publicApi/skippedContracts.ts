@@ -49,17 +49,18 @@ const handWrittenContractNames: readonly string[] = [
   "runner.terminate",
 ];
 
-const deprecatedContractNames: readonly string[] = ["automate"];
-
+// Slack contracts act in a customer's Slack as QA Wolf, which the public CLI
+// must not expose (WIZ-13480).
 const notInPublicCliContractNames: readonly string[] = [
   "attempt.getScreenshot",
-  "slack.post",
+  "slack.editMessage",
+  "slack.listChannels",
+  "slack.postMessage",
 ];
 
 /** Every contract the generator passes over. */
 export const skippedContractNames: ReadonlySet<string> = new Set([
   ...handWrittenContractNames,
-  ...deprecatedContractNames,
   ...notInPublicCliContractNames,
 ]);
 
@@ -68,4 +69,14 @@ export const skippedContractNames: ReadonlySet<string> = new Set([
 // when given and nothing when left out.
 export const negatedFlagPaths: ReadonlySet<string> = new Set([
   "run.create.investigateFailures",
+]);
+
+// An optional field whose omission keeps what is saved, so `false` or an empty
+// list is a change of its own. A boolean also takes `--no-<flag>`; a list
+// also takes `--clear-<flag>`, which sends `[]`.
+export const clearableFlagPaths: ReadonlySet<string> = new Set([
+  "issueTracker.chooseJiraNewIssueDefaults.labels",
+  "issueTracker.chooseLinearNewIssueDefaults.environmentLabels.labelIds",
+  "issueTracker.chooseLinearNewIssueDefaults.labelIds",
+  "team.update.isDefault",
 ]);
