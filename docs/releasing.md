@@ -6,9 +6,7 @@ We publish each version to two registries. Our clients install from npmjs. Our i
 
 ## Prerequisites
 
-Before the first publish:
-
-- `NPM_TOKEN` must be set as a GitHub Actions secret (Settings → Secrets → Actions → New repository secret).
+Publishing to npmjs uses **npm trusted publishing (OIDC)** — no `NPM_TOKEN` secret is needed. The `@qawolf/cli` package on npmjs must list this repository as a GitHub Actions trusted publisher (owner `qawolf`, repository `cli`, workflow `release.yml`, environment `Release`).
 
 The publish to GitHub Packages needs no secret. It uses the built-in `GITHUB_TOKEN` of the workflow. That token can write the packages of this repository.
 
@@ -29,7 +27,7 @@ PRs that do not affect the published package (CI config, internal tooling, docs)
 1. One or more PRs with changeset files merge to `main`.
 2. The [Release workflow](../.github/workflows/release.yml) finds the pending changesets. Its `Version PR` job creates or updates a **"Version Packages"** PR. That PR bumps the `package.json` version and updates `CHANGELOG.md`. The job needs no approval.
 3. Review the Version Packages PR and merge it when ready to ship.
-4. The workflow runs again and starts its `Publish` job. That job waits for approval of the `release` environment. To approve it, go to Actions → the run → "Review deployments". The job then builds the package and runs:
+4. The workflow runs again and starts its `Publish` job. That job waits for approval of the `Release` environment. To approve it, go to Actions → the run → "Review deployments". The job then builds the package and runs:
 
    ```bash
    bunx changeset publish

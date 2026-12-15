@@ -102,7 +102,7 @@ jobs:
     name: Publish
     needs: mode
     if: needs.mode.outputs.needs_publish == 'true'
-    environment: release
+    environment: Release
     runs-on: ubuntu-latest
     # Two publish runs would race on pushing the same tag.
     concurrency:
@@ -110,7 +110,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
-      id-token: write # OIDC for npm provenance
+      id-token: write # OIDC for npm trusted publishing and provenance
     outputs:
       published: ${{ steps.changesets.outputs.published }}
       tag: ${{ steps.tag.outputs.tag }}
@@ -123,6 +123,11 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
+
+      # npm trusted publishing (OIDC) requires npm >= 11.5.1; Node 24.14.1 ships npm 11.11.0.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24.14.1"
 
       - run: bun install --frozen-lockfile
 
@@ -145,7 +150,6 @@ jobs:
           publish: bunx changeset publish
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
 
       - name: Resolve release tag
