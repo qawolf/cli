@@ -1,5 +1,11 @@
 # @qawolf/cli
 
+## 2.24.0
+
+### Minor Changes
+
+- 03bbb22: `qawolf agent send` no longer writes `.qawolf/agent.json`. `qawolf agent get` now needs a session: pass its ID, or set `QAWOLF_SESSION_ID`. Before, a bare `agent get` read the last session started from the directory, which was the wrong one when several were running.
+
 ## 2.23.0
 
 ### Minor Changes
