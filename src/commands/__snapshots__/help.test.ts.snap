@@ -324,6 +324,9 @@ Options:
   --tag <name>             Only list flows carrying this tag; repeat for
                            several. Without --remote, matches against tags
                            cached by the last pull (default: [])
+  --team <teamId>          Only list flows this team owns, by id from \`qawolf
+                           team list\`, or "none" for flows no team owns; repeat
+                           for several (requires --remote) (default: [])
   --ai-task-id <aiTaskId>  List the flows on this AI task's branch, including
                            drafts, instead of the ones in the environment
                            (requires --remote) (env: QAWOLF_AI_TASK_ID)
@@ -338,6 +341,7 @@ Examples:
   $ qawolf flows list --remote --env staging --tag auth --tag smoke
   $ qawolf flows list "**/checkout/**" --remote --env staging --include-drafts
   $ qawolf flows list --remote --env staging --ai-task-id ait_123
+  $ qawolf flows list --remote --env staging --team team_123
 "
 `;
 

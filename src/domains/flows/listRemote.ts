@@ -20,6 +20,7 @@ type RemoteListItem = {
   readiness: "draft" | "active";
   tags: readonly string[];
   target: string;
+  team?: { name: string; teamId: string };
   url: string;
 };
 
@@ -28,6 +29,8 @@ export type FlowsListRemoteOptions = {
   readonly includeDrafts: boolean;
   readonly aiTaskId: string | undefined;
   readonly tags: readonly string[];
+  // Team ids from `qawolf team list`, or "none" for flows no team owns.
+  readonly teamIds?: readonly string[] | undefined;
 };
 
 export async function flowsListRemote(
@@ -41,6 +44,7 @@ export async function flowsListRemote(
       aiTaskId: options.aiTaskId,
       environmentId: options.env,
       includeDrafts: options.includeDrafts,
+      teamIds: options.teamIds?.length ? [...options.teamIds] : undefined,
     },
   );
   if (!result.ok) return failureFields(result);
@@ -58,6 +62,7 @@ export async function flowsListRemote(
         typeof f.executionTarget === "string"
           ? f.executionTarget
           : JSON.stringify(f.executionTarget),
+      ...(f.team && { team: { name: f.team.name, teamId: f.team.teamId } }),
       url: f.url,
     }));
 

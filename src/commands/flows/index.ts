@@ -22,7 +22,8 @@ Examples:
   $ qawolf flows list --env staging --tag auth
   $ qawolf flows list --remote --env staging --tag auth --tag smoke
   $ qawolf flows list "**/checkout/**" --remote --env staging --include-drafts
-  $ qawolf flows list --remote --env staging --ai-task-id ait_123`;
+  $ qawolf flows list --remote --env staging --ai-task-id ait_123
+  $ qawolf flows list --remote --env staging --team team_123`;
 
 type FlowsListOptions = {
   readonly remote: boolean;
@@ -30,6 +31,7 @@ type FlowsListOptions = {
   readonly includeDrafts: boolean;
   readonly aiTaskId: string | undefined;
   readonly tag: string[];
+  readonly team: string[];
 };
 
 type Deps = {
@@ -76,6 +78,12 @@ export function registerFlowsCommand(
       collectValue,
       [],
     )
+    .option(
+      "--team <teamId>",
+      'Only list flows this team owns, by id from `qawolf team list`, or "none" for flows no team owns; repeat for several (requires --remote)',
+      collectValue,
+      [],
+    )
     .addOption(
       new Option(
         "--ai-task-id <aiTaskId>",
@@ -103,6 +111,7 @@ export function registerFlowsCommand(
                 includeDrafts: opts.includeDrafts,
                 aiTaskId: opts.aiTaskId,
                 tags,
+                teamIds: opts.team,
               }),
           )(opts, command);
         }
@@ -119,6 +128,11 @@ export function registerFlowsCommand(
         if (opts.includeDrafts) {
           return withContext(signals, async () => ({
             error: flowsMessages.list.draftsRequireRemote,
+          }))(opts, command);
+        }
+        if (opts.team.length > 0) {
+          return withContext(signals, async () => ({
+            error: flowsMessages.list.teamRequiresRemote,
           }))(opts, command);
         }
         // Without --remote the tags come from the pull cache, so this works
