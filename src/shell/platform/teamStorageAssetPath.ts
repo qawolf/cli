@@ -5,7 +5,6 @@ const excludedDirectories = [
   "_runnerRecordings_",
   "_mediaEdits_",
 ];
-export const excludePrefixes = excludedDirectories.map((name) => `${name}/`);
 const excludedSegments = new Set(
   excludedDirectories.map((name) => name.toLowerCase()),
 );
@@ -15,7 +14,7 @@ export function safeAssetPath(path: string): string | undefined {
     !path ||
     path.endsWith("/") ||
     path.includes("\\") ||
-    path.includes("\0") ||
+    /\p{Cc}/u.test(path) ||
     path.includes(":") ||
     isAbsolute(path)
   ) {

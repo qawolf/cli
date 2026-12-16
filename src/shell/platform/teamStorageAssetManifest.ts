@@ -9,7 +9,6 @@ const assetManifestSchema = z.object({
   version: z.literal(1),
   files: z.array(
     z.object({
-      etag: z.string().optional(),
       path: z.string(),
       size: z.number(),
       updatedAt: z.string().optional(),
@@ -58,17 +57,12 @@ export async function writeAssetManifest(
   const manifest = {
     version: 1,
     files: files.map((file) => ({
-      etag: file.etag,
       path: file.path,
       size: file.size,
-      updatedAt: serializeDate(file.updatedAt),
+      updatedAt: file.updatedAt,
     })),
   };
   const path = assetManifestPath(assetsAbs);
   await fs.mkdir(dirname(path), { recursive: true });
   await fs.writeFile(path, `${JSON.stringify(manifest, undefined, 2)}\n`);
-}
-
-function serializeDate(value: Date | string | undefined): string | undefined {
-  return value instanceof Date ? value.toISOString() : value;
 }

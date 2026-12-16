@@ -21,7 +21,7 @@ function trpcWrapped(value: unknown) {
   return { result: { data: superjson.serialize(value) } };
 }
 
-const emptyFileList = trpcWrapped({ files: [], nextPageToken: undefined });
+const emptyFileList = trpcWrapped({ files: [] });
 
 // The mock records `RequestInfo | URL`; every call here passes a string URL,
 // so narrow once at this boundary rather than at each assertion.
@@ -60,7 +60,7 @@ describe("listTeamStorageFiles", () => {
 
     expect(result.ok).toBe(true);
     const urls = requestedUrls(fetchMock);
-    expect(urls[0]).toContain("team.listStorageFiles");
+    expect(urls[0]).toContain("public.file.list");
     expect(decodeURIComponent(urls[0] ?? "")).toContain(
       "team-from-environment",
     );
@@ -87,7 +87,7 @@ describe("listTeamStorageFiles", () => {
 
     expect(result.ok).toBe(true);
     const urls = requestedUrls(fetchMock);
-    expect(urls[0]).toContain("team.listStorageFiles");
+    expect(urls[0]).toContain("public.file.list");
     expect(decodeURIComponent(urls[0] ?? "")).toContain(
       "goer6sm4opv6to8ys1jc6ojaotea",
     );
@@ -113,7 +113,7 @@ describe("listTeamStorageFiles", () => {
 
     expect(result.ok).toBe(true);
     const storageUrl = requestedUrls(fetchMock).find((u) =>
-      u.includes("team.listStorageFiles"),
+      u.includes("public.file.list"),
     );
     expect(decodeURIComponent(storageUrl ?? "")).toContain("team-from-key");
   });

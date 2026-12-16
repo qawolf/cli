@@ -10,7 +10,7 @@ export const testSignedUrl = "https://gcs.example.com/bundle.tar.gz?sig=abc";
 const testExpiresAt = "2099-12-31T00:00:00.000Z";
 const flowsBundlePath = "gitwolf.getFlowsBundleUrl";
 const envVarsPath = "environment.getEnvironmentWithVariables";
-const teamStoragePath = "team.listStorageFiles";
+const teamStoragePath = "public.file.list";
 export const testEnvVars: Record<string, string> = {
   BASE_URL: "https://example.com",
   PASSWORD: "p@ss\"w'd",
@@ -130,10 +130,7 @@ export function makeFakeFetch(
     if (url.includes(`/api/trpc/${teamStoragePath}`)) {
       const body = {
         result: {
-          data: superjson.serialize({
-            files: [],
-            nextPageToken: undefined,
-          }),
+          data: superjson.serialize({ files: [] }),
         },
       };
       return new Response(JSON.stringify(body), {

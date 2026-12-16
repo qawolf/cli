@@ -18,6 +18,7 @@ import {
 } from "./teamStorageAssetReuse.js";
 import type { TeamStorageFile } from "./types.js";
 import {
+  type ReadUrl,
   writeAssetSnapshot,
   type TeamStorageAssetProgress,
 } from "./writeAssetSnapshot.js";
@@ -37,11 +38,12 @@ type DownloadTeamStorageAssetsDeps = {
   fetch: typeof globalThis.fetch;
   fs?: Fs | undefined;
   onProgress?: ((progress: TeamStorageAssetProgress) => void) | undefined;
+  readUrl: ReadUrl;
 };
 
 export async function downloadTeamStorageAssets(
   args: DownloadTeamStorageAssetsArgs,
-  deps: DownloadTeamStorageAssetsDeps = { fetch: globalThis.fetch },
+  deps: DownloadTeamStorageAssetsDeps,
 ): Promise<PlatformResult<SyncTeamStorageAssetsResult>> {
   try {
     return {
@@ -88,7 +90,12 @@ async function writeTeamStorageAssets(
   try {
     const downloadedCount = await writeAssetSnapshot({
       assetsAbs: args.assetsAbs,
-      deps: { fetch: deps.fetch, fs, onProgress: deps.onProgress },
+      deps: {
+        fetch: deps.fetch,
+        fs,
+        onProgress: deps.onProgress,
+        readUrl: deps.readUrl,
+      },
       reusable,
       safeFiles,
       tmpAssets,
