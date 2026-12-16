@@ -1,5 +1,18 @@
 # @qawolf/cli
 
+## 2.25.0
+
+### Minor Changes
+
+- 7ffc114: Adds `qawolf team update --no-is-default` and `--clear-label-ids`, `--clear-environment-labels-label-ids` and `--clear-labels` on `qawolf issueTracker chooseLinearNewIssueDefaults` and `chooseJiraNewIssueDefaults`, so a saved default team or label list can be removed. Adds `qawolf flows list --remote --team <teamId>` to list a team's flows; the JSON output now shows the team that owns each flow.
+- a08ae5d: Adds `qawolf file upload <paths...> [--folder <folder>]`, which uploads files and folders into team storage in one step. A folder keeps its name and the paths of its files. Updates `@qawolf/api-contracts` to 0.218.0, which adds the generated `qawolf file list` and `qawolf file delete`.
+
+  The same update removes `qawolf suggestion find`, `suggestion get`, `suggestion decide`, `promotion askQuestion` and `promotion reportDecision`, which the QA Wolf API no longer serves.
+
+### Patch Changes
+
+- 56d374b: `qawolf flows pull` now lists team storage with the public `file.list` and downloads 4 files at a time, signing each with `file.requestDownload` just before it starts. A file whose size and upload time are unchanged is reused without a download, also from a pull by an earlier version. The pull no longer copies QA Wolf's own folders `_ai_`, `_recordingEdits_`, `_sessionRunArtifacts_`, `feature-map` and `loops`, and skips files whose names hold control characters.
+
 ## 2.24.0
 
 ### Minor Changes
