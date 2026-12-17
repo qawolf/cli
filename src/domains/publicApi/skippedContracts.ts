@@ -78,5 +78,12 @@ export const clearableFlagPaths: ReadonlySet<string> = new Set([
   "issueTracker.chooseJiraNewIssueDefaults.labels",
   "issueTracker.chooseLinearNewIssueDefaults.environmentLabels.labelIds",
   "issueTracker.chooseLinearNewIssueDefaults.labelIds",
+  "loop.update.action.investigateFailures",
+  "loop.update.action.skills",
+  "loop.update.isPaused",
+  "loop.update.skipDrafts",
   "team.update.isDefault",
+  "trigger.update.action.investigateFailures",
+  "trigger.update.action.skills",
+  "trigger.update.isPaused",
 ]);

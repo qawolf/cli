@@ -1,40 +1,12 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
-import { Command } from "commander";
+import { afterEach, describe, expect, it } from "bun:test";
 import { publicContractsV1 } from "@qawolf/api-contracts/v1";
 
 import {
-  makeCallPublicApiMock,
-  makeMockPlatformClient,
-} from "~/shell/platform/createPlatformClient.testUtils.js";
-import { createSignalRegistry } from "~/shell/signals/createSignalRegistry.js";
+  resetPublicApiCommandMocks,
+  runPublicApiCommand as run,
+} from "./runPublicApiCommand.testUtils.js";
 
-import { registerPublicApiCommands } from "./index.js";
-
-afterEach(() => {
-  mock.restore();
-  process.exitCode = undefined;
-});
-
-async function run(argv: string[]) {
-  const callPublicApi = makeCallPublicApiMock().mockResolvedValue({
-    ok: true,
-    value: {},
-  });
-  const program = new Command().name("qawolf").exitOverride();
-  program.configureOutput({ writeErr: () => {}, writeOut: () => {} });
-  registerPublicApiCommands(program, createSignalRegistry(), {
-    authDeps: {
-      requireApiKey: async () => ({
-        key: "qawolf_key",
-        source: "env",
-        workspaceId: undefined,
-      }),
-      createPlatform: () => makeMockPlatformClient({ callPublicApi }),
-    },
-  });
-  await program.parseAsync(argv, { from: "user" });
-  return callPublicApi;
-}
+afterEach(resetPublicApiCommandMocks);
 
 const teamUpdate = ["team", "update", "--team-id", "team-id", "--name", "QA"];
 
