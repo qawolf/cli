@@ -47,7 +47,7 @@ const loopUpdateInput = {
 };
 
 describe("loop update clear flags", () => {
-  it("sends nothing when the flags are left out", async () => {
+  it("sends only the contract defaults when the flags are left out", async () => {
     const call = await run(loopUpdate);
 
     expect(call).toHaveBeenCalledWith(
@@ -107,7 +107,7 @@ const triggerUpdateInput = {
 };
 
 describe("trigger update clear flags", () => {
-  it("sends nothing when the flags are left out", async () => {
+  it("sends only the contract defaults when the flags are left out", async () => {
     const call = await run(triggerUpdate);
 
     expect(call).toHaveBeenCalledWith(
@@ -128,6 +128,42 @@ describe("trigger update clear flags", () => {
       ...triggerUpdateInput,
       action: { ...smartSmokeAction, investigateFailures: false, skills: [] },
       isPaused: false,
+    });
+  });
+});
+
+describe("create clear flags", () => {
+  it("sends false for loop create --no-skip-drafts and --no-action-investigate-failures", async () => {
+    const [, , , , ...configuration] = loopUpdate;
+    const call = await run([
+      "loop",
+      "create",
+      ...configuration,
+      "--no-skip-drafts",
+      "--no-action-investigate-failures",
+    ]);
+    const { loopId: _, ...created } = loopUpdateInput;
+
+    expect(call).toHaveBeenCalledWith(publicContractsV1.loop.create, {
+      ...created,
+      action: { ...smartSmokeAction, investigateFailures: false },
+      skipDrafts: false,
+    });
+  });
+
+  it("sends false for trigger create --no-action-investigate-failures", async () => {
+    const [, , , , ...configuration] = triggerUpdate;
+    const call = await run([
+      "trigger",
+      "create",
+      ...configuration,
+      "--no-action-investigate-failures",
+    ]);
+    const { triggerId: _, ...created } = triggerUpdateInput;
+
+    expect(call).toHaveBeenCalledWith(publicContractsV1.trigger.create, {
+      ...created,
+      action: { ...smartSmokeAction, investigateFailures: false },
     });
   });
 });

@@ -134,6 +134,22 @@ describe("a trigger written with --is-paused", () => {
     expect(server.calledPaths()).toEqual(["trigger.update", "trigger.pause"]);
   });
 
+  it("fails an update that asked to resume when the server left it paused", async () => {
+    const { result, ui } = run(
+      {
+        "trigger.update": () =>
+          reportedTrigger({ isPaused: true, pausedReason: "no-owner" }),
+      },
+      { ...scheduleOptions, isPaused: false, triggerId: "trg-1" },
+      "update",
+    );
+
+    expect((await result)?.error).toBe(
+      "qawolf trigger update saved loop trg-1, but it is still paused: it runs AI and no person owns it.",
+    );
+    expect(ui.output).not.toHaveBeenCalled();
+  });
+
   it("leaves a trigger written without --is-paused alone", async () => {
     const { result, server } = run(
       { "trigger.create": () => reportedTrigger({ isPaused: false }) },
