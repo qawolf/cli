@@ -141,7 +141,7 @@ describe("handleBuildUpload", () => {
 
     expect(result?.exitCode).toBe(exitCodes.invalidArgs);
     expect(result?.error).toContain(
-      ".apk, .aab, .ipa, .deb, .rpm, .msi or Mac .zip",
+      ".apk, .aab, .ipa, .AppImage, .deb, .rpm, .msi or Mac .zip",
     );
     expect(callPublicApi).not.toHaveBeenCalled();
   });
