@@ -9,13 +9,16 @@ export function trpcReply(value: unknown): Response {
   );
 }
 
-export function reportedTrigger(fields: { isPaused: boolean }): Response {
+export function reportedTrigger(fields: {
+  isPaused: boolean;
+  pausedReason?: "no-owner" | "owner-left-team";
+}): Response {
   return trpcReply({
     trigger: {
       configuration: { actionCount: 1, kind: "advanced", whenCount: 1 },
       createdAt: "2026-11-13T09:00:00.000Z",
       id: "trg-1",
-      isPaused: fields.isPaused,
+      ...fields,
       name: "Nightly smoke",
       updatedAt: "2026-11-13T09:00:00.000Z",
       url: "https://app.qawolf.com/loops/trg-1",

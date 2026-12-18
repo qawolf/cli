@@ -71,12 +71,22 @@ export const negatedFlagPaths: ReadonlySet<string> = new Set([
   "run.create.investigateFailures",
 ]);
 
-// An optional field whose omission keeps what is saved, so `false` or an empty
-// list is a change of its own. A boolean also takes `--no-<flag>`; a list
-// also takes `--clear-<flag>`, which sends `[]`.
+// An optional field whose omission keeps what is saved or defaults to `true`,
+// so `false` or an empty list is a change of its own. A boolean also takes
+// `--no-<flag>`; a list also takes `--clear-<flag>`, which sends `[]`.
 export const clearableFlagPaths: ReadonlySet<string> = new Set([
   "issueTracker.chooseJiraNewIssueDefaults.labels",
   "issueTracker.chooseLinearNewIssueDefaults.environmentLabels.labelIds",
   "issueTracker.chooseLinearNewIssueDefaults.labelIds",
+  "loop.create.action.investigateFailures",
+  "loop.create.skipDrafts",
+  "loop.update.action.investigateFailures",
+  "loop.update.action.skills",
+  "loop.update.isPaused",
+  "loop.update.skipDrafts",
   "team.update.isDefault",
+  "trigger.create.action.investigateFailures",
+  "trigger.update.action.investigateFailures",
+  "trigger.update.action.skills",
+  "trigger.update.isPaused",
 ]);

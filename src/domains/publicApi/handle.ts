@@ -18,6 +18,7 @@ import {
 import { heldRequestOptions } from "./heldRequest.js";
 import { readJsonFlagSources } from "./jsonFlagSources.js";
 import { enforceRequestedPause } from "./requestedPause.js";
+import { confirmRequestedResume } from "./requestedResume.js";
 
 type AssembledInput =
   | { ok: true; input: Record<string, unknown> }
@@ -130,13 +131,10 @@ export async function handlePublicApiCommand(
     : await ctx.platformClient.callPublicApi(spec.contract, parsed.data);
   if (!result.ok) return failureFields(result);
 
-  const unconfirmedPause = await enforceRequestedPause(
-    ctx,
-    spec,
-    parsed.data,
-    result.value,
-  );
-  if (unconfirmedPause) return unconfirmedPause;
+  const unconfirmedPauseState =
+    (await enforceRequestedPause(ctx, spec, parsed.data, result.value)) ??
+    confirmRequestedResume(spec, parsed.data, result.value);
+  if (unconfirmedPauseState) return unconfirmedPauseState;
 
   ctx.ui.output(result.value, renderHuman(result.value));
   return undefined;
