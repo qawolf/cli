@@ -162,8 +162,8 @@ to filter `flow.list` or `issue.find` by `teamIds`, use
 | `qawolf build get` | read | Get a build: its app, platform, version and environment. Deleted builds are returned too. |
 | `qawolf build list` | read | List the workspace's undeleted builds, newest first. With latestOnly, list what the environment's next run installs. |
 | `qawolf build requestDownload` | read | Get a URL to download a build's file. Deleted builds can be downloaded while their file exists. Answers 404 when the file has expired. |
-| `qawolf build requestUpload` | write | Get a URL to upload an app build: an .apk, .aab or .ipa, a Linux Electron app as a .deb or .rpm, a Windows app as an .msi, or a Mac app as a .zip of its .app, up to 1 GB by default. PUT the file there with uploadHeaders, then call build.create with the buildId. |
-| `qawolf build upload` | write | Upload an app file (.apk, .aab, .ipa, a Linux Electron .deb or .rpm, a Windows .msi, or a Mac .zip of the .app, up to 1 GB by default) and create a build from it. Runs build requestUpload, the PUT and build create in one step |
+| `qawolf build requestUpload` | write | Get a URL to upload an app build: an .apk, .aab or .ipa, a Linux Electron app as an AppImage, .deb or .rpm, a Windows app as an .msi, or a Mac app as a .zip of its .app, up to 1 GB by default. PUT the file there with uploadHeaders, then call build.create with the buildId. |
+| `qawolf build upload` | write | Upload an app file (.apk, .aab, .ipa, a Linux Electron .AppImage, .deb or .rpm, a Windows .msi, or a Mac .zip of the .app, up to 1 GB by default) and create a build from it. Runs build requestUpload, the PUT and build create in one step |
 | `qawolf codeHostIntegration find` | read | List the workspace's code host integrations (GitHub or GitLab). A connected integration lets QA Wolf read repositories and receive the code host's webhooks. codeHostIntegration.listRepositories pages the repositories each integration covers. |
 | `qawolf codeHostIntegration findForRepository` | read | Check whether QA Wolf can read a repository through the workspace's code host integrations, and what it can access: the repository's code and its pull requests. A CI job calls this before reporting a deployment to decide which changes to include. Not covered means QA Wolf only knows the changes the report includes; settingsUrl is where a workspace admin connects the code host. |
 | `qawolf codeHostIntegration listRepositories` | read | List the repositories the workspace's code host integrations cover, alphabetical by full name. The list reflects the last sync from the code host; codeHostIntegration.find lists the integrations themselves. |
@@ -430,8 +430,10 @@ take ownership.
 ## Uploading an app build: `build upload`
 
 `qawolf build upload <file>` uploads an `.apk`, `.aab`, `.ipa`, a Linux
-Electron `.deb` or `.rpm`, a Windows `.msi`, or a Mac `.zip` of the `.app`, and creates a build from it in one step. Use it instead of `build requestUpload`, a PUT and
-`build create` whenever the file is on this machine.
+Electron `.AppImage`, `.deb` or `.rpm`, a Windows `.msi`, or a Mac `.zip` of the `.app`, and creates a build from it in one step. Use it instead of `build requestUpload`, a PUT and
+`build create` whenever the file is on this machine. An `.AppImage`'s app ID
+is its root `.desktop` file name without `.desktop`: flows name the build by the app ID
+the command prints.
 
 Without an environment flag, the build belongs to no environment: only a run
 created with it installs it. `--environment-id <id>` or

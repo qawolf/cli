@@ -246,8 +246,10 @@ take ownership.
 ## Uploading an app build: `build upload`
 
 `qawolf build upload <file>` uploads an `.apk`, `.aab`, `.ipa`, a Linux
-Electron `.deb` or `.rpm`, a Windows `.msi`, or a Mac `.zip` of the `.app`, and creates a build from it in one step. Use it instead of `build requestUpload`, a PUT and
-`build create` whenever the file is on this machine.
+Electron `.AppImage`, `.deb` or `.rpm`, a Windows `.msi`, or a Mac `.zip` of the `.app`, and creates a build from it in one step. Use it instead of `build requestUpload`, a PUT and
+`build create` whenever the file is on this machine. An `.AppImage`'s app ID
+is its root `.desktop` file name without `.desktop`: flows name the build by the app ID
+the command prints.
 
 Without an environment flag, the build belongs to no environment: only a run
 created with it installs it. `--environment-id <id>` or
