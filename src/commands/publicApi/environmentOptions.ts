@@ -41,7 +41,7 @@ const exclusiveOptions = new Map<string, { keep: string; drop: string }>([
  * An explicit flag outranks a variable. Two explicit flags are left as typed:
  * the contract then reports the contradiction the caller asked for.
  */
-export function withoutExclusiveConflict(
+function withoutExclusiveConflict(
   spec: CommandSpec,
   command: Command,
   options: Record<string, unknown>,
@@ -61,3 +61,52 @@ export function withoutExclusiveConflict(
     Object.entries(options).filter(([key]) => key !== dropped),
   );
 }
+
+// Loops are the new name for triggers, with the same configuration.
+const triggerContracts = new Set([
+  "public.loop.create",
+  "public.loop.update",
+  "public.trigger.create",
+  "public.trigger.update",
+]);
+
+/**
+ * Drops an ambient QAWOLF_ENVIRONMENT from a trigger that refuses
+ * environmentId, as the server does for an agent: a deployment trigger scopes
+ * by environmentIds or environmentPattern, and a startAgent issue trigger runs
+ * in no environment. An explicit --environment-id is left for the contract to
+ * refuse.
+ */
+function withoutRefusedEnvironment(
+  spec: CommandSpec,
+  command: Command,
+  options: Record<string, unknown>,
+): Record<string, unknown> {
+  const refuses =
+    options["kind"] === "deployment" ||
+    (options["kind"] === "issue" && options["actionKind"] === "startAgent");
+  if (
+    !triggerContracts.has(spec.trpcPath) ||
+    !refuses ||
+    command.getOptionValueSource("environmentId") !== "env"
+  ) {
+    return options;
+  }
+  const { environmentId: _, ...rest } = options;
+  return rest;
+}
+
+/**
+ * Drops the ambient values a contract would refuse, so a pod's exported
+ * variables never fail a command the caller typed correctly.
+ */
+export const withoutRefusedAmbientValues = (
+  spec: CommandSpec,
+  command: Command,
+  options: Record<string, unknown>,
+): Record<string, unknown> =>
+  withoutRefusedEnvironment(
+    spec,
+    command,
+    withoutExclusiveConflict(spec, command, options),
+  );
