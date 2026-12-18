@@ -1,5 +1,12 @@
 # @qawolf/cli
 
+## 2.26.0
+
+### Minor Changes
+
+- d953338: `qawolf build upload` now uploads a Linux Electron `.AppImage`. Its app ID is the file name of the root `.desktop` file inside it, without `.desktop`.
+- 4a64195: Adds `--no-is-paused`, `--no-action-investigate-failures` and `--clear-action-skills` to `qawolf loop update` and `qawolf trigger update`, `--no-skip-drafts` to `qawolf loop update` and `loop create`, and `--no-action-investigate-failures` to `qawolf loop create` and `trigger create`. An update can now resume a paused loop, stop failure investigation, remove a smart smoke action's skills, or include draft pull requests. When an update asks to resume and the loop stays paused because no person owns its AI, the command now fails and points to `qawolf loop takeOwnership`.
+
 ## 2.25.0
 
 ### Minor Changes
