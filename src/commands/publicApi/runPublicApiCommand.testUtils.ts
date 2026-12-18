@@ -9,9 +9,29 @@ import { createSignalRegistry } from "~/shell/signals/createSignalRegistry.js";
 
 import { registerPublicApiCommands } from "./index.js";
 
+// Generated commands read QAWOLF_ENVIRONMENT as environmentId, so a value in
+// the developer's shell would change what the command sends.
+async function withoutShellEnvironment<T>(run: () => Promise<T>): Promise<T> {
+  const environment = process.env["QAWOLF_ENVIRONMENT"];
+  delete process.env["QAWOLF_ENVIRONMENT"];
+  try {
+    return await run();
+  } finally {
+    if (environment !== undefined) {
+      process.env["QAWOLF_ENVIRONMENT"] = environment;
+    }
+  }
+}
+
 // Runs a generated command against a mock platform and returns the mock, so a
 // test can assert the input it was called with.
-export async function runPublicApiCommand(
+export function runPublicApiCommand(
+  argv: string[],
+): Promise<ReturnType<typeof makeCallPublicApiMock>> {
+  return withoutShellEnvironment(() => runWithMockPlatform(argv));
+}
+
+async function runWithMockPlatform(
   argv: string[],
 ): Promise<ReturnType<typeof makeCallPublicApiMock>> {
   const callPublicApi = makeCallPublicApiMock().mockResolvedValue({

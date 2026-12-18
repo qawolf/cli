@@ -49,9 +49,10 @@ describe("confirmRequestedResume", () => {
       { loop: { id: "loop-1", isPaused: true } },
     );
 
-    expect(outcome?.error).toBe(
-      "qawolf loop update saved loop loop-1, but it is still paused.",
-    );
+    expect(outcome).toEqual({
+      error: "qawolf loop update saved loop loop-1, but it is still paused.",
+      errorBody: "Check why with qawolf loop get --loop-id loop-1",
+    });
   });
 
   it.each<[string, CommandSpec, unknown, unknown]>([
