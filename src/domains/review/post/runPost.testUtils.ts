@@ -1,0 +1,105 @@
+import type { AnswerResult, ReviewResult } from "~/core/review/result.js";
+import { makeCtx } from "~/shell/commandContext.testUtils.js";
+
+import { connectDeps } from "./connectDeps.testUtils.js";
+import { type FakePullRequest, headSha } from "./pullRequest.testUtils.js";
+import { handleReviewPost } from "./index.js";
+
+/** What starts the workflow by hand, or from the merge queue's own run of it. */
+export const dispatchOf = (inputs: Record<string, string> = {}) => ({
+  inputs: { "pull-request": "12", ...inputs },
+});
+
+/** Someone replies to the first finding. Answers what starts the run for it. */
+export function replyTo(pull: FakePullRequest, body: string, login = "casey") {
+  const [thread] = pull.threads;
+  const id = 5000 + (thread?.replies.length ?? 0);
+  thread?.replies.push({ body, id, login });
+  return { payload: dispatchOf({ "comment-id": String(id) }) };
+}
+
+/** Someone ticks the box in the summary. */
+export function tickFixAll(pull: FakePullRequest, login = "casey") {
+  const [summary] = pull.comments;
+  if (summary === undefined) throw new Error("There is no summary.");
+  summary.body = summary.body.replace("- [ ]", "- [x]");
+  const { body, id } = summary;
+  return {
+    event: "issue_comment",
+    payload: {
+      action: "edited",
+      comment: { body, id, user: { login: "qa-wolf[bot]", type: "Bot" } },
+      issue: { number: 12, pull_request: {} },
+      sender: { login, type: "User" },
+    },
+  };
+}
+
+/** Runs job 2 as GitHub would, and answers what it printed and what it wrote. */
+export async function runPost(
+  pull: FakePullRequest,
+  result: AnswerResult | ReviewResult | string | undefined,
+  options: {
+    approve?: boolean;
+    event?: string;
+    fix?: boolean;
+    payload?: unknown;
+    reviewed?: string;
+    withApp?: boolean;
+    withWorkflowToken?: boolean;
+  } = {},
+) {
+  const {
+    approve = true,
+    event = "workflow_dispatch",
+    fix = true,
+    reviewed = headSha,
+    withApp = true,
+    withWorkflowToken = true,
+  } = options;
+  const ctx = makeCtx();
+  await ctx.fs.writeFile(
+    "/event.json",
+    JSON.stringify(options.payload ?? dispatchOf()),
+  );
+  if (result !== undefined)
+    await ctx.fs.writeFile(
+      "/result.json",
+      typeof result === "string" ? result : JSON.stringify(result),
+    );
+  const {
+    deps,
+    lines,
+    writes: allWrites,
+  } = connectDeps(pull, {
+    event,
+    withApp,
+    withWorkflowToken,
+  });
+  const answer = await handleReviewPost(
+    ctx,
+    { approve, fix, headSha: reviewed, resultFile: "/result.json" },
+    deps,
+  );
+  const writes = allWrites().filter(
+    ({ body, path }) =>
+      path !== "/graphql" || JSON.stringify(body).includes("mutation"),
+  );
+  return { answer, log: lines.join("\n"), writes };
+}
+
+/** A comment as a person sees it: no hidden text, no zero-width characters. */
+export function seen(body: string | undefined): string {
+  return (body ?? "")
+    .replace(/<!--[\s\S]*?-->\n*/g, "")
+    .replace(/\u200b/g, "")
+    .trim();
+}
+
+export const checksOf = ({ checks }: FakePullRequest) =>
+  checks.map(({ app, body, commit }) => ({
+    app,
+    commit: commit.slice(0, 7),
+    conclusion: body["conclusion"],
+    title: (body["output"] as { title: string }).title,
+  }));
