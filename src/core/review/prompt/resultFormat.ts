@@ -1,0 +1,98 @@
+import type { ReviewResult } from "~/core/review/result.js";
+
+const exampleResult: ReviewResult = {
+  findings: [
+    {
+      file: "src/billing/charge.ts",
+      fix: {
+        edits: [
+          {
+            endLine: 43,
+            file: "src/billing/charge.ts",
+            replacement:
+              '  if (invoice.status === "paid") return;\n  await chargeCard(invoice);',
+            startLine: 43,
+          },
+        ],
+        kind: "edits",
+        summary: "Stop before the charge when the invoice is already paid.",
+      },
+      level: "blocking",
+      line: 43,
+      rule: {
+        file: "AGENTS.md",
+        line: 18,
+        text: "Every job must be safe to run twice.",
+      },
+      steps:
+        "1. A customer's payment goes through, and the job times out before it saves.\n2. The queue runs the job again.\n3. `chargeCard` runs a second time for the same invoice.",
+      title: "Customers can be charged twice for one invoice",
+      why: "When the job is retried after a timeout, nothing checks whether the invoice was already paid. The card is charged again.",
+    },
+    {
+      file: "src/billing/receipt.ts",
+      fix: {
+        kind: "question",
+        question: "Should a refunded invoice still get a receipt?",
+      },
+      level: "suggestion",
+      line: 12,
+      title: "Refunded customers still get a receipt",
+      why: "The new receipt goes out for every closed invoice, and a refund closes one too.",
+    },
+  ],
+  lane: "slow",
+  laneReason: "It changes when customers are charged.",
+  risk: "A customer could pay twice for the same invoice.",
+  version: 1,
+  whereToLook: [
+    {
+      file: "src/billing/charge.ts",
+      line: 43,
+      note: "The charge, and what stops a second one.",
+    },
+  ],
+};
+
+/** How to write the edits of a fix. */
+export const editRules =
+  "`startLine` to `endLine` are replaced, both included, counted in the file as it is now with the change in it. `replacement` is the full new text of those lines, with the right indentation and no line break at the end. An empty one deletes them. At most 20 edits that don't overlap. Never edit a workflow file or a lockfile.";
+
+export function describeResult(resultFile: string): string[] {
+  return [
+    "## What to write",
+    "",
+    `Write one JSON object to \`${resultFile}\`. No Markdown fence, no comments, nothing before or after it. This made-up example shows the shape:`,
+    "",
+    "```json",
+    JSON.stringify(exampleResult, undefined, 2),
+    "```",
+    "",
+    "- `findings`: most serious first, at most 50. `[]` when there are none.",
+    "- `file`: the path inside the repository, such as `src/billing/charge.ts`. Never the folder you read it from.",
+    "- `line`: the line number in the file with the change in it. It must be a line the change adds or edits. For a problem in code nobody touched, use the changed line that causes it. For removed code, use the closest line the diff still shows, or the code that still needs it when the whole file is gone. Add `startLine` when the problem covers several lines, with `line` as the last one.",
+    "- `title`: at most 12 words. What a person using or running the product would notice, not what the code does. “Customers can be charged twice for one invoice”, not “Missing idempotency check in chargeInvoice”.",
+    "- `why`: one to three short sentences in plain words. When it happens, and what it breaks. Don't repeat the title or describe the fix.",
+    "- `steps`: blocking only. A short numbered list from what someone does to what goes wrong.",
+    "- `rule`: only when a rule file above says it. Quote it word for word, with its file and line. Otherwise leave it out.",
+    "- `fix`: one of two kinds, or left out.",
+    `  - \`edits\`: only when you are sure, and the edits are the whole fix. ${editRules} \`summary\` says what it does in one sentence.`,
+    "  - `question`: when the right fix depends on what the team wants. Ask one question the author can answer in a sentence.",
+    "  - Leave `fix` out when you are not sure of it.",
+    "- `laneReason`: one short sentence of at most 15 words, such as “Only changes words on the settings page.”",
+    "- `risk` and `whereToLook`: slow only. `risk` is what could go wrong, in one sentence. `whereToLook` is at most 3 places for the owner to read first.",
+    "- `owners`: slow only, and only when the review skill says where owners are written down. Look there for the changed files and list at most 5, as GitHub logins or `org/team`, with no @. Otherwise leave it out: CODEOWNERS is used.",
+    "",
+    "Limits, in words a person sees: 80 for a blocking finding, 45 for a suggestion. Count the title, `why`, and the fix's summary or question. Leave out `steps`, `rule` and code.",
+    "",
+    "Write as you would to a colleague: short, plain and exact. No scores, no emoji, no @names, no links, no HTML.",
+  ];
+}
+
+export function describeLastCheck(resultFile: string): string[] {
+  return [
+    "## Before you finish",
+    "",
+    `Read \`${resultFile}\` back. It is valid JSON, every finding still holds, and every \`file\` and \`line\` is right. A file in another shape is thrown away, and the pull request counts as not reviewed. If you couldn't read the change, write no file and say why.`,
+  ];
+}
