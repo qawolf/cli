@@ -1,0 +1,58 @@
+import { reviewBotLogins } from "~/core/review/names.js";
+import {
+  readFindingMarker,
+  settledMarker,
+} from "~/core/review/render/markers.js";
+import type { FindingState } from "~/core/review/state.js";
+import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
+
+const headline = /^\*\*(Blocking|Suggestion): (.*)\*\*$/m;
+
+function readFinding(thread: ReviewThread): FindingState | undefined {
+  const [first, ...replies] = thread.comments;
+  if (first === undefined || !reviewBotLogins.includes(first.authorLogin))
+    return undefined;
+  const id = readFindingMarker(first.body);
+  const isSettled =
+    thread.isResolved ||
+    replies.some(
+      ({ authorLogin, body }) =>
+        reviewBotLogins.includes(authorLogin) && body.startsWith(settledMarker),
+    );
+  if (id === undefined || isSettled) return undefined;
+  const [, level, title] = headline.exec(first.body) ?? [];
+  return {
+    commentId: first.id,
+    file: thread.path,
+    id,
+    // One that can't be read holds the merge, rather than letting it through.
+    level: level === "Suggestion" ? "suggestion" : "blocking",
+    line: thread.line ?? 1,
+    status: "open",
+    title: (title ?? "A finding")
+      .replace(/\\([^\w\s])|\\_/g, (_, character?: string) => character ?? "_")
+      .replace(/\u200b/g, "")
+      .replace(/&lt;/g, "<")
+      .replace(/&amp;/g, "&"),
+  };
+}
+
+/**
+ * The summary's hidden block can be lost: a run stopped after it commented, or
+ * someone deleted the summary. The open threads still say what is open.
+ */
+export function recoverFindings(
+  known: readonly FindingState[],
+  threads: readonly ReviewThread[],
+): FindingState[] {
+  const byId = new Map(known.map((finding) => [finding.id, finding]));
+  for (const thread of threads) {
+    const found = readFinding(thread);
+    if (found === undefined) continue;
+    const before = byId.get(found.id);
+    const cameBack =
+      before?.status === "fixed" && before.commentId !== found.commentId;
+    if (before === undefined || cameBack) byId.set(found.id, found);
+  }
+  return [...byId.values()];
+}
