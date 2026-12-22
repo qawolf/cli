@@ -1,0 +1,76 @@
+import { describe, expect, it } from "bun:test";
+
+import {
+  type PullRequestFacts,
+  renderPullRequestBody,
+} from "./renderPullRequestBody.js";
+import { renderStepsLeft } from "./renderStepsLeft.js";
+
+const done: PullRequestFacts = {
+  agent: "codex",
+  agentWhy: "You asked for it.",
+  approve: true,
+  areas: [],
+  canActionsApprove: true,
+  cliVersion: "2.30.0",
+  defaultBranch: "main",
+  hasApp: true,
+  isCheckRequired: true,
+  isPublic: false,
+  isSecretListRead: true,
+  isWorkflowKept: false,
+  missingSecrets: [],
+  model: "gpt-6.2-sol",
+  repository: "acme/widgets",
+};
+const steps = (facts: Partial<PullRequestFacts>) =>
+  renderStepsLeft({ ...done, ...facts }, { isMerged: false });
+
+describe("renderStepsLeft", () => {
+  it("asks only for the merge when everything else is in place", () => {
+    expect(steps({})).toEqual([
+      "Merge this. Reviews start with the next pull request.",
+    ]);
+  });
+
+  it("names a missing secret without asking for its value", () => {
+    const [first] = steps({ missingSecrets: ["OPENAI_API_KEY"] });
+    expect(first).toContain("gh secret set OPENAI_API_KEY --repo acme/widgets");
+    expect(first).toStartWith("Add the");
+  });
+
+  it("warns a public repository about pull_request_target and forks", () => {
+    const all = steps({ isCheckRequired: false, isPublic: true }).join("\n");
+    expect(all).toContain("pull_request_target");
+    expect(all).toContain("forks");
+    expect(steps({ isCheckRequired: false }).join("\n")).not.toContain("forks");
+  });
+
+  it("leaves it to the team to let every workflow approve", () => {
+    const setting =
+      "**Allow GitHub Actions to create and approve pull requests**";
+    const [first] = steps({ canActionsApprove: false });
+    expect(first).toContain(setting);
+    expect(first).toContain("Every workflow in this repository");
+    const never = steps({ approve: false, canActionsApprove: false });
+    expect(never.join("\n")).not.toContain(setting);
+  });
+
+  it("asks for the app and the required check when they are missing", () => {
+    const all = steps({ hasApp: false, isCheckRequired: false }).join("\n");
+    expect(all).toContain("https://github.com/apps/qa-wolf");
+    expect(all).toContain("`QA Wolf Code Review` required on `main`");
+  });
+});
+
+describe("renderPullRequestBody", () => {
+  it("doesn't promise an approval that GitHub won't let Actions give", () => {
+    const until = "Until this repository lets GitHub Actions approve";
+    expect(
+      renderPullRequestBody({ ...done, canActionsApprove: false }),
+    ).toContain(until);
+    expect(renderPullRequestBody({ ...done, hasApp: false })).not.toContain(
+      until,
+    );
+  });
+});
