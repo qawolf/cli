@@ -1,0 +1,36 @@
+import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { requestAppToken } from "~/shell/github/requestAppToken.js";
+import type { GitHubClient } from "~/shell/github/types.js";
+
+import { PostingError } from "./required.js";
+import type { Clients } from "./types.js";
+
+export async function getClients({
+  apexUrl,
+  env,
+  fetch,
+  log,
+  makeClient,
+  writeCommand,
+}: {
+  apexUrl: string;
+  env: Record<string, string | undefined>;
+  fetch: (url: string, init: RequestInit) => Promise<Response>;
+  log: (line: string) => void;
+  makeClient: (token: string) => GitHubClient;
+  writeCommand: (command: string) => void;
+}): Promise<Clients> {
+  const mask = (secret: string) => writeCommand(`::add-mask::${secret}`);
+  const workflowToken = env["GH_TOKEN"]?.trim();
+  if (workflowToken) mask(workflowToken);
+  const workflow = workflowToken ? makeClient(workflowToken) : undefined;
+  const answer = await requestAppToken({ apexUrl, env, fetch, mask });
+  if (answer.type === "app") {
+    log(reviewPostMessages.appToken);
+    return { posting: makeClient(answer.token), postsAs: "qa-wolf", workflow };
+  }
+  if (workflow === undefined)
+    throw new PostingError(`${answer.reason} ${reviewPostMessages.noToken}`);
+  log(reviewPostMessages.fallbackToken(answer.reason));
+  return { posting: workflow, postsAs: "github-actions", workflow };
+}
