@@ -3,27 +3,15 @@ import { z } from "zod";
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 
 import { findMergeObstacle } from "./findMergeObstacle.js";
-import { autoMergeRequestSchema, readMerging } from "./readMerging.js";
+import { readMerging } from "./readMerging.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 
 const turnOnMutation = `mutation ($id: ID!, $head: GitObjectID!, $method: PullRequestMergeMethod!) {
-  enablePullRequestAutoMerge(input: { pullRequestId: $id, expectedHeadOid: $head, mergeMethod: $method }) {
-    pullRequest { autoMergeRequest { enabledBy { login } } }
-  }
+  enablePullRequestAutoMerge(input: { pullRequestId: $id, expectedHeadOid: $head, mergeMethod: $method }) { clientMutationId }
 }`;
 const turnOffMutation = `mutation ($id: ID!) {
   disablePullRequestAutoMerge(input: { pullRequestId: $id }) { clientMutationId }
 }`;
-
-const turnedOnSchema = z.object({
-  enablePullRequestAutoMerge: z
-    .object({
-      pullRequest: z
-        .object({ autoMergeRequest: autoMergeRequestSchema })
-        .nullish(),
-    })
-    .nullish(),
-});
 
 export async function setAutoMerge(
   context: PostContext,
@@ -62,14 +50,19 @@ export async function setAutoMerge(
     log(obstacle);
     return undefined;
   }
-  const on = await github.graphql(turnedOnSchema, turnOnMutation, {
+  const on = await github.graphql(z.unknown(), turnOnMutation, {
     head: links.headSha,
     id,
     method: merging.viewerDefaultMergeMethod,
   });
-  if (on.type === "ok")
-    return on.data.enablePullRequestAutoMerge?.pullRequest?.autoMergeRequest
-      ?.enabledBy?.login;
-  log(reviewPostMessages.autoMergeRefused(on.message));
+  if (on.type === "failed") {
+    log(reviewPostMessages.autoMergeRefused(on.message));
+    return undefined;
+  }
+  const turnedOn = await readMerging(github, context);
+  if (turnedOn.type === "ok")
+    return turnedOn.data.pullRequest.autoMergeRequest?.enabledBy?.login;
+  await github.graphql(z.unknown(), turnOffMutation, { id });
+  reportProblem(reviewPostMessages.autoMergeFailed(turnedOn.message));
   return undefined;
 }

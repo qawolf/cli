@@ -17,7 +17,7 @@ const query = `query ($owner: String!, $name: String!, $number: Int!) {
   }
 }`;
 
-export const autoMergeRequestSchema = z
+const autoMergeRequestSchema = z
   .object({ enabledBy: z.object({ login: z.string() }).nullish() })
   .nullish();
 

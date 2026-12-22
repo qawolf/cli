@@ -14,9 +14,9 @@ export function answerAutoMerge(
   if (query.includes("AutoMerge(")) {
     const isOn = query.includes("enablePullRequestAutoMerge");
     pull.autoMergeBy = isOn ? actor : "";
-    const pullRequest = { autoMergeRequest: { enabledBy: { login: actor } } };
-    const enablePullRequestAutoMerge = isOn ? { pullRequest } : undefined;
-    return { body: { data: { enablePullRequestAutoMerge } } };
+    const readsMore = query.includes("pullRequest {");
+    const message = "Resource not accessible by integration";
+    return { body: readsMore ? { errors: [{ message }] } : { data: {} } };
   }
   if (query.includes("autoMergeAllowed")) {
     const enabledBy = { login: pull.autoMergeBy };
