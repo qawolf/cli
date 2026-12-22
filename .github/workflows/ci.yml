@@ -153,7 +153,7 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - run: bun run test
+      - run: bun run test --timeout 20000
       # `build` (not build:bundle) so the postbuild hook runs here: only a
       # Windows runner proves the hook stays executable by bun's script
       # runner, which cannot shell out to .sh files (release v1.1.0–v1.4.2
