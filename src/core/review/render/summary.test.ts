@@ -43,6 +43,7 @@ const fast: ReviewedView = {
     fixesBlocking: true,
     fixesSuggestions: true,
   },
+  mergesItself: false,
   approval: "fine",
   blocking: [],
   changedPaths: [],

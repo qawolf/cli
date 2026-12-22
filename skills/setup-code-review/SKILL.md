@@ -39,7 +39,8 @@ npx --yes @qawolf/cli@latest review init --no-pr --json
 ```
 
 Add `--agent codex`, `--agent claude`, `--agent cursor` or `--model <name>` only
-if the person asked for one. In a repository whose own package is named
+if the person asked for one. On a repository that is set up already, the same
+flags change the review skill. In a repository whose own package is named
 `@qawolf/cli`, `npx` fails: run `npm install --global @qawolf/cli@latest`, then
 `qawolf review init --no-pr --json`.
 
@@ -72,8 +73,17 @@ the four lists:
   thinks of a change.
 - **Always Fast**: paths where a mistake is cheap and easy to undo, such as docs.
 
-Leave `auto-fix` at the top as `fast`, unless the person asked for fixes in Slow
-pull requests too. Then set it to `all`.
+The other lines at the top are settings. Change one only if the person asked:
+
+- `agent`: `codex`, `claude` or `cursor`. Each reads its own secret:
+  `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `CURSOR_API_KEY`.
+- `model`: a name that agent knows, or `default`.
+- `reasoning`: a level that agent knows, such as `high`, or `default`. Cursor
+  takes only `default`, because its level is part of the model's name.
+- `auto-fix`: `fast` fixes blocking findings in Fast pull requests without being
+  asked, `all` in Slow ones too.
+- `auto-merge`: `fast` merges Fast pull requests once every required check
+  passes, `all` merges Slow ones too after a person approves, `off` merges none.
 
 One line each, plain words, with paths in backticks. Every line must be true of
 this repository: check that each path exists. Leave out what you aren't sure of.

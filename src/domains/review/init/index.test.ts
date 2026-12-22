@@ -62,6 +62,27 @@ describe("handleReviewInit, opening the pull request", () => {
     expect(repository.github.created[0]?.body).not.toContain("Yours");
   });
 
+  it("switches the agent in the team's skill, and asks only for that agent's key", async () => {
+    const repository = await scratch();
+    await init(repository);
+    await merge(repository);
+    repository.github.pullRequests = [{ state: "MERGED", url: "u" }];
+
+    await init(repository, { agent: "claude" });
+
+    const skill = await onBranch(
+      repository,
+      reviewSkillPath,
+      "qawolf/code-review-setup-2",
+    );
+    expect(skill).toContain('agent: "claude"');
+    expect(skill).toContain('model: "sonnet"');
+    const body = repository.github.created[1]?.body;
+    expect(body).toContain("gh secret set ANTHROPIC_API_KEY");
+    expect(body).not.toContain("gh secret set OPENAI_API_KEY");
+    expect(body).toContain("Only its agent, model and reasoning changed.");
+  });
+
   it("starts a new branch once the earlier pull request is merged", async () => {
     const repository = await scratch();
     await init(repository);

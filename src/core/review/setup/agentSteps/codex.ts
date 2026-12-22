@@ -1,21 +1,27 @@
-import type { AgentSteps } from "./types.js";
+import {
+  type AgentSteps,
+  chosenModel,
+  chosenReasoning,
+  whenAgentIs,
+} from "./types.js";
 
 /** Checked with `codex exec --help` and a run against a stand-in for the API. */
 const codexVersion = "0.179.0";
 
-export function codexSteps(model: string): AgentSteps {
-  return {
-    install: `      - name: Install Codex
+export const codexSteps: AgentSteps = {
+  install: `      - name: Install Codex
+        if: ${whenAgentIs("codex")}
         run: |
           npm install --global @openai/codex@${codexVersion}
           # Ubuntu blocks the namespaces that the Codex sandbox is made of.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true`,
-    // `codex exec` reads CODEX_API_KEY and ignores OPENAI_API_KEY.
-    run: `      - name: Review with Codex
-        if: steps.prepare.outputs.run == 'true'
+  // `codex exec` reads CODEX_API_KEY and ignores OPENAI_API_KEY.
+  run: `      - name: Review with Codex
+        if: ${whenAgentIs("codex")}
         env:
           CODEX_API_KEY: \${{ secrets.OPENAI_API_KEY }}
-          MODEL: ${model}
+          MODEL: ${chosenModel}
+          REASONING: ${chosenReasoning}
         run: |
           : "\${CODEX_API_KEY:?Add the OPENAI_API_KEY secret to this repository.}"
           folder="$RUNNER_TEMP/qawolf-code-review"
@@ -36,6 +42,5 @@ export function codexSteps(model: string): AgentSteps {
           inherit = "core"
           set = { TMPDIR = "$folder/tmp" }
           TOML
-          codex exec --ephemeral --model "$MODEL" - < "$QAWOLF_PROMPT_FILE"`,
-  };
-}
+          codex exec --ephemeral --model "$MODEL" \${REASONING:+-c "model_reasoning_effort=$REASONING"} - < "$QAWOLF_PROMPT_FILE"`,
+};

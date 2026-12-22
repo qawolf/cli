@@ -5,6 +5,7 @@ import { renderReviewWorkflow } from "./renderReviewWorkflow.js";
 
 type Step = {
   id?: string;
+  if?: string;
   uses?: string;
   run?: string;
   env?: Record<string, string>;
@@ -57,15 +58,23 @@ describe.each([...reviewAgents])("the workflow for %s", (agent) => {
     });
   });
 
-  it("gives the agent's key to one step, and none to the other jobs", () => {
+  it("gives each agent's key to its own step only, and none to the other jobs", () => {
     const keyed = review.steps.filter((step) => secretsIn(step).length > 0);
-    expect(keyed).toHaveLength(1);
-    expect(secretsIn(keyed[0] as Step)).toEqual([
-      `\${{ secrets.${agentFacts[agent].secret} }}`,
-    ]);
+    const expected =
+      agent === "custom" ? [agent] : (["codex", "claude", "cursor"] as const);
+    expect(keyed.map(secretsIn)).toEqual(
+      expected.map((one) => [`\${{ secrets.${agentFacts[one].secret} }}`]),
+    );
+    expect(keyed.map((step) => step.if)).toEqual(
+      expected.map((one) =>
+        one === "custom"
+          ? "steps.prepare.outputs.run == 'true'"
+          : `steps.prepare.outputs.agent == '${one}'`,
+      ),
+    );
     expect(
       [...post.steps, ...start.steps, ...takeBack.steps].flatMap(secretsIn),
-    ).toEqual([]);
+    ).toEqual(["${{ secrets.QAWOLF_MERGE_TOKEN }}"]);
   });
 
   it("puts no expression inside a script", () => {

@@ -78,6 +78,7 @@ export async function makePullRequest(root: string) {
     });
     const result = await handleReviewPrepare(
       makeCtx("human", { fs: makeDefaultFs() }),
+      { codingAgent: "codex" },
       {
         connectGitHub: () => github.client,
         cwd: repository.checkout,

@@ -11,10 +11,15 @@ const done: PullRequestFacts = {
   agentWhy: "You asked for it.",
   approve: true,
   areas: [],
+  autoMerge: "fast",
   canActionsApprove: true,
   cliVersion: "2.30.0",
   defaultBranch: "main",
   hasApp: true,
+  hasMergeToken: false,
+  isAutoMergeAllowed: true,
+  isSkillUpdated: false,
+  workflowsAfterMerge: [],
   isCheckRequired: true,
   isPublic: false,
   isSecretListRead: true,
@@ -54,6 +59,18 @@ describe("renderStepsLeft", () => {
     expect(first).toContain("Every workflow in this repository");
     const never = steps({ approve: false, canActionsApprove: false });
     expect(never.join("\n")).not.toContain(setting);
+  });
+
+  it("asks for a merge token only when a merge would skip a workflow", () => {
+    const workflowsAfterMerge = ["ci.yml", "release.yml"];
+    const [first] = steps({ workflowsAfterMerge });
+    expect(first).toContain("ci.yml, release.yml would not run");
+    expect(first).toContain("gh secret set QAWOLF_MERGE_TOKEN");
+    for (const facts of [
+      { hasMergeToken: true },
+      { autoMerge: "off" },
+    ] as const)
+      expect(steps({ workflowsAfterMerge, ...facts })).toHaveLength(1);
   });
 
   it("asks for the app and the required check when they are missing", () => {

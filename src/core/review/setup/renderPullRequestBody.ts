@@ -1,3 +1,5 @@
+import type { AutoMerge } from "~/core/review/autoMerge.js";
+
 import { agentFacts, type ReviewAgent } from "./agents.js";
 import type { RiskArea } from "./findRiskAreas.js";
 import { renderStepsLeft } from "./renderStepsLeft.js";
@@ -21,6 +23,11 @@ export type PullRequestFacts = {
   hasApp: boolean;
   canActionsApprove: boolean;
   isCheckRequired: boolean;
+  autoMerge: AutoMerge | "unknown";
+  hasMergeToken: boolean;
+  isAutoMergeAllowed: boolean;
+  isSkillUpdated: boolean;
+  workflowsAfterMerge: readonly string[];
   /** Undefined when GitHub was not asked. */
   isPublic: boolean | undefined;
 };
@@ -36,7 +43,13 @@ const agentLimits: Record<ReviewAgent, string> = {
 
 type Row = [string, string, string];
 
-function skillRow({ areas }: PullRequestFacts): Row {
+function skillRow({ areas, isSkillUpdated }: PullRequestFacts): Row {
+  if (isSkillUpdated)
+    return [
+      "Review skill",
+      "Yours",
+      "Only its agent, model and reasoning changed.",
+    ];
   if (areas === undefined)
     return ["Review skill", "Yours", "You have one, so it wasn't touched."];
   const paths = areas.flatMap((area) =>
@@ -84,6 +97,13 @@ function choiceRows(facts: PullRequestFacts): Row[] {
       `${agentLimits[agent]} A second job, with no agent and no key, posts the review and pushes fixes.`,
     ],
     ["Approvals", ...approvalCells(facts)],
+    [
+      "Merging",
+      facts.autoMerge === "fast" || facts.autoMerge === "all"
+        ? "Fast lane pull requests merge by themselves"
+        : "A person merges",
+      "Once every required check passes. For the Slow lane too, after a person approves, set `auto-merge` to `all` in the review skill. `off` leaves every merge to a person.",
+    ],
     [
       "Fixes",
       "Fast lane pull requests",

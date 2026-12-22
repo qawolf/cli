@@ -1,4 +1,20 @@
+import { reviewSkillPath } from "~/core/review/names.js";
+
+const setInSkill = `Change it at the top of ${reviewSkillPath} on the default branch.`;
+
 export const reviewPrepareMessages = {
+  agentSettings: {
+    cursorReasoning: (value: string) =>
+      `Cursor takes its reasoning in the model's name, so \`reasoning: ${value}\` can't be used. Set it to default. ${setInSkill}`,
+    customNeedsWorkflow: () =>
+      `Your own command has to be in the workflow, so \`agent: custom\` can't be used here. Run \`qawolf review init --agent custom\`, or use codex, claude or cursor. ${setInSkill}`,
+    unknownAgent: (value: string) =>
+      `\`agent: ${value}\` isn't an agent the review knows. Use codex, claude or cursor. ${setInSkill}`,
+    unusableModel: (value: string) =>
+      `\`model: ${value}\` doesn't look like a model name. Use letters, numbers, dots, dashes, colons and slashes. ${setInSkill}`,
+    unusableReasoning: (value: string) =>
+      `\`reasoning: ${value}\` doesn't look like a level. Use one the agent knows, such as low, medium or high, or default. ${setInSkill}`,
+  },
   badEvent: (path: string) =>
     `Couldn't read GitHub's event at ${path}. It is not JSON.`,
   baseNotFound: (base: string) =>
@@ -19,6 +35,8 @@ export const reviewPrepareMessages = {
   missingEnv: (names: readonly string[]) =>
     `Missing ${names.join(", ")}. This command runs inside GitHub Actions, in the workflow that QA Wolf's setup adds.`,
   nothingToDo: (reason: string) => `Nothing for the agent to do. ${reason}`,
+  reviewsWith: (agent: string, model: string, reasoning: string) =>
+    `${agent} reviews with ${model} and ${reasoning || "its default"} reasoning.`,
   ready: (what: string, commit: string) =>
     `Ready: ${what} of ${commit.slice(0, 7)}.`,
   unknownEvent: (eventName: string) =>

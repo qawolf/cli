@@ -15,6 +15,7 @@ import {
 import {
   handleReviewPrepare,
   makeDefaultPrepareDeps,
+  type PrepareOptions,
 } from "~/domains/review/prepare/index.js";
 import type { SignalRegistry } from "~/shell/signals/createSignalRegistry.js";
 
@@ -65,10 +66,16 @@ Examples:
   // The workflow runs these. People never do, so help leaves them out.
   declareCommandKind(review.command("prepare", { hidden: true }), "local")
     .description("Write the agent's prompt, in the review workflow")
-    .action((opts: unknown, command: Command) =>
+    .option(
+      "--coding-agent <agent>",
+      "Reviews when the review skill names no agent",
+      "codex",
+    )
+    .option("--model <model>", "The model for that agent")
+    .action((flags: PrepareOptions, command: Command) =>
       withContext(signals, (ctx) =>
-        handleReviewPrepare(ctx, makeDefaultPrepareDeps()),
-      )(opts, command),
+        handleReviewPrepare(ctx, flags, makeDefaultPrepareDeps()),
+      )({}, command),
     );
 
   declareCommandKind(review.command("take-back", { hidden: true }), "write")

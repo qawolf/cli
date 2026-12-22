@@ -46,6 +46,7 @@ export async function runPost(
     payload?: unknown;
     reviewed?: string;
     withApp?: boolean;
+    withMergeToken?: boolean;
     withWorkflowToken?: boolean;
   } = {},
 ) {
@@ -55,6 +56,7 @@ export async function runPost(
     fix = true,
     reviewed = headSha,
     withApp = true,
+    withMergeToken = false,
     withWorkflowToken = true,
   } = options;
   const ctx = makeCtx();
@@ -74,6 +76,7 @@ export async function runPost(
   } = connectDeps(pull, {
     event,
     withApp,
+    withMergeToken,
     withWorkflowToken,
   });
   const answer = await handleReviewPost(

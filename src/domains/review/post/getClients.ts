@@ -1,4 +1,5 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { mergeTokenName } from "~/core/review/names.js";
 import { requestAppToken } from "~/shell/github/requestAppToken.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 
@@ -24,13 +25,21 @@ export async function getClients({
   const workflowToken = env["GH_TOKEN"]?.trim();
   if (workflowToken) mask(workflowToken);
   const workflow = workflowToken ? makeClient(workflowToken) : undefined;
+  const mergeToken = env[mergeTokenName]?.trim();
+  if (mergeToken) mask(mergeToken);
+  const merge = mergeToken ? makeClient(mergeToken) : undefined;
   const answer = await requestAppToken({ apexUrl, env, fetch, mask });
   if (answer.type === "app") {
     log(reviewPostMessages.appToken);
-    return { posting: makeClient(answer.token), postsAs: "qa-wolf", workflow };
+    return {
+      merge,
+      posting: makeClient(answer.token),
+      postsAs: "qa-wolf",
+      workflow,
+    };
   }
   if (workflow === undefined)
     throw new PostingError(`${answer.reason} ${reviewPostMessages.noToken}`);
   log(reviewPostMessages.fallbackToken(answer.reason));
-  return { posting: workflow, postsAs: "github-actions", workflow };
+  return { merge, posting: workflow, postsAs: "github-actions", workflow };
 }

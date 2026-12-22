@@ -1,10 +1,34 @@
-import { reviewCheckName } from "~/core/review/names.js";
+import { listSome } from "~/core/review/listSome.js";
+import { mergeTokenName, reviewCheckName } from "~/core/review/names.js";
 
 import type { PullRequestFacts } from "./renderPullRequestBody.js";
 
 const appUrl = "https://github.com/apps/qa-wolf";
+const tokenUrl = "https://github.com/settings/personal-access-tokens/new";
 const policyUrl =
   "https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2";
+
+function mergeSteps({
+  autoMerge,
+  hasMergeToken,
+  isAutoMergeAllowed,
+  repository,
+  workflowsAfterMerge,
+}: PullRequestFacts): string[] {
+  if (autoMerge === "off" || autoMerge === "unknown") return [];
+  return [
+    ...(isAutoMergeAllowed
+      ? []
+      : [
+          "Turn on **Allow auto-merge** (Settings → General), so Fast lane pull requests merge by themselves. While it is off, a person merges.",
+        ]),
+    ...(hasMergeToken || workflowsAfterMerge.length === 0
+      ? []
+      : [
+          `Let the review merge without skipping your workflows. GitHub starts none after a merge by the review's own token, so ${listSome(workflowsAfterMerge)} would not run. [Make a fine-grained token](${tokenUrl}) that can read and write Contents and Pull requests in this repository, then run \`gh secret set ${mergeTokenName} --repo ${repository}\` and paste it. Without it, the author turns on auto-merge.`,
+        ]),
+  ];
+}
 
 /** Only the steps that are really left, in the order they work. */
 export function renderStepsLeft(
@@ -31,6 +55,7 @@ export function renderStepsLeft(
       : [
           "Decide if the Fast lane may merge without a person. For that, turn on **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General). Every workflow in this repository can then approve, not only this one. While it is off, a person approves Fast lane pull requests too.",
         ]),
+    ...mergeSteps(facts),
     ...(facts.isPublic === false
       ? []
       : [

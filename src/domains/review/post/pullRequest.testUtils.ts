@@ -27,7 +27,9 @@ type Check = {
 /** What GitHub knows about pull request 12, which the author opened with a change to one file. */
 export function makePullRequest() {
   return {
+    allowsAutoMerge: true,
     author: "casey",
+    autoMergeBy: "",
     checks: [] as Check[],
     codeowners: "",
     /** What this workflow pushed, the oldest first. */
@@ -72,6 +74,8 @@ export function makePullRequest() {
     released: [] as number[],
     repositoryLabels: [] as string[],
     requested: [] as string[],
+    requiredChecks: [] as string[],
+    requiresReview: true,
     requestEvents: [] as { by: string; handle: string }[],
     reviews: [] as FakeReview[],
     skill: "",

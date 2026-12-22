@@ -30,7 +30,7 @@ const refuse = (message: string, status = 422) => ({
 /** The same pull request seen by one of the two tokens. The app can't read code or resolve threads. */
 export function connect(
   pull: FakePullRequest,
-  actor: "github-actions" | "qa-wolf",
+  actor: "github-actions" | "merge-robot" | "qa-wolf",
 ) {
   const login = `${actor}[bot]`;
   let lastId =

@@ -24,6 +24,7 @@ export type ReviewInputs = {
 };
 
 export type Clients = {
+  merge?: GitHubClient | undefined;
   /** Posts as the QA Wolf app, or as github-actions without it. */
   posting: GitHubClient;
   /** The login's name in a check: `qa-wolf` or `github-actions`. */

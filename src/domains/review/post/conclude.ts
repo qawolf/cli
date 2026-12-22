@@ -1,8 +1,8 @@
+import { type AutoMerge, mergesLane } from "~/core/review/autoMerge.js";
 import type { ReviewedView } from "~/core/review/render/summaryView.js";
 import {
   emptyReviewState,
   type FindingState,
-  type ReviewState,
   type Verdict,
 } from "~/core/review/state.js";
 import type { PreparedFixes } from "~/domains/review/fix/prepareFixes.js";
@@ -10,11 +10,13 @@ import type { PreparedFixes } from "~/domains/review/fix/prepareFixes.js";
 import { approve } from "./approve.js";
 import { finish, type PostOutcome } from "./finish.js";
 import { laneOf } from "./laneOf.js";
+import { nextState } from "./nextState.js";
 import { askReviewer, firstTrusted, pickReviewer } from "./pickReviewer.js";
 import { pushFix } from "./pushFix.js";
 import { readReviews } from "./readReviews.js";
 import { releaseHeldRuns } from "./releaseHeldRuns.js";
 import { required } from "./required.js";
+import { setAutoMerge } from "./setAutoMerge.js";
 import { setLaneLabel } from "./setLaneLabel.js";
 import { takeBackApprovals, takeBackOlderApprovals } from "./takeBack.js";
 import type { PostContext, ReviewInputs } from "./types.js";
@@ -22,6 +24,7 @@ import { lastFixOf, openFindings } from "./updateFindings.js";
 
 export type Conclusion = {
   alwaysSlow: readonly string[];
+  autoMerge: AutoMerge;
   /** As they now stand. */
   findings: FindingState[];
   /** Pushed last, once the summary says so. */
@@ -40,8 +43,15 @@ export async function conclude(
   conclusion: Conclusion,
 ): Promise<PostOutcome> {
   const { headSha } = context.links;
-  const { alwaysSlow, findings, fix, mayApprove, readHead, verdict } =
-    conclusion;
+  const {
+    alwaysSlow,
+    autoMerge,
+    findings,
+    fix,
+    mayApprove,
+    readHead,
+    verdict,
+  } = conclusion;
   const { reviews } = inputs;
   const blocking = openFindings(findings, "blocking");
   const isClean = blocking.length === 0;
@@ -81,23 +91,20 @@ export async function conclude(
           reviewer: firstTrusted(pick?.toAsk ?? []) ?? pick?.settledOn,
         };
 
+  const autoMergeBy = await setAutoMerge(context, inputs, {
+    isReady: isDone && mergesLane(autoMerge, lane),
+    needsPerson: lane === "slow" || !mayApprove || approval === "refused",
+  });
+
   const before = inputs.summary?.state ?? emptyReviewState;
-  const state: ReviewState = {
+  const state = nextState({
+    autoMergeBy,
+    before,
     findings,
-    fixPasses: before.fixPasses,
     lane,
-    lastFix: before.lastFix,
-    lessons: before.lessons,
     reviewedCommit: headSha,
-    verdict: {
-      lane: verdict.lane,
-      laneReason: verdict.laneReason,
-      owners: verdict.owners,
-      risk: verdict.risk,
-      whereToLook: verdict.whereToLook,
-    },
-    version: 1,
-  };
+    verdict,
+  });
   const view: ReviewedView = {
     abilities: context.abilities,
     approval,
@@ -108,6 +115,7 @@ export async function conclude(
     lane,
     laneReason: reason,
     lastFix: lastFixOf(before, findings),
+    mergesItself: autoMergeBy !== undefined,
     reviewer: pick?.approver ?? asked.reviewer,
     reviewerRefused: asked.refused,
     risk: verdict.risk,

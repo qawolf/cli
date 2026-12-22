@@ -13,13 +13,16 @@ export function renderLane(view: ReviewedView): string {
     continueSentence(clipWords(view.laneReason, lane === "fast" ? 13 : 20)),
   );
   const once = `once ${blocking.length === 1 ? "this is" : "these are"} fixed.`;
+  const merges = view.mergesItself
+    ? " It merges by itself once every required check and approval is in."
+    : "";
   if (lane === "fast") {
     if (blocking.length > 0) return `**Fast:** no reviewer needed ${once}`;
     const refused =
       view.approval === "refused"
         ? " GitHub didn’t let this review approve it, so a person has to."
         : "";
-    return `**Fast:** ${endSentence(reason)}${refused}`;
+    return `**Fast:** ${endSentence(reason)}${refused}${merges}`;
   }
   if (blocking.length > 0) {
     const who = reviewer ? quietMention(reviewer.handle) : "a person";
@@ -29,7 +32,7 @@ export function renderLane(view: ReviewedView): string {
     view.risk === undefined || reviewer?.reason === "approved"
       ? ""
       : ` ${endSentence(neutraliseLine(clipWords(view.risk, 20)))}`;
-  return `**Slow:** ${endSentence(reason)}${risk}`;
+  return `**Slow:** ${endSentence(reason)}${risk}${merges}`;
 }
 
 const whyThisReviewer: Record<SummaryReviewer["reason"], string | undefined> = {
