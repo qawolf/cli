@@ -1,0 +1,88 @@
+import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { shortCommit } from "~/core/review/render/links.js";
+import { type AnswerResult, parseAnswerResult } from "~/core/review/result.js";
+import type { ReviewTask } from "~/core/review/task.js";
+import {
+  notReviewedYet,
+  reviewOf,
+} from "~/domains/review/pullRequest/findRequest.js";
+import { reasonToSkip } from "~/domains/review/pullRequest/reasonToSkip.js";
+
+import { conclude, type Conclusion } from "./conclude.js";
+import type { PostOutcome } from "./finish.js";
+import { openRun, type RunInput } from "./openRun.js";
+import { postFixAll } from "./postFixAll.js";
+import { postReply } from "./postReply.js";
+import { readSkillRules } from "./readSkillRules.js";
+import { PostingError } from "./required.js";
+import type { PostContext, ReviewInputs } from "./types.js";
+
+export type Answer = AnswerResult["answers"][number];
+
+/** What answering a reply and fixing all suggestions share. */
+export type AnswerRequest = {
+  /** Makes everything match the findings again, from what the last review said. */
+  concludeWith: (
+    change: Pick<Conclusion, "findings" | "fix">,
+  ) => Promise<PostOutcome>;
+  context: PostContext;
+  inputs: ReviewInputs;
+  onlyPeopleChange: readonly string[];
+  /** Throws when the agent left nothing to use. */
+  readAnswers: () => Promise<Answer[]>;
+  review: NonNullable<ReturnType<typeof reviewOf>>;
+};
+
+async function readAnswers({ fs, options }: RunInput): Promise<Answer[]> {
+  if (!(await fs.pathExists(options.resultFile)))
+    throw new PostingError(
+      reviewPostMessages.noAnswer(reviewPostMessages.noResult),
+    );
+  const parsed = parseAnswerResult(await fs.readFile(options.resultFile));
+  if (parsed.type === "invalid")
+    throw new PostingError(
+      reviewPostMessages.noAnswer(reviewPostMessages.badResult(parsed.reason)),
+    );
+  return parsed.result.answers;
+}
+
+/** Answers without a new review of the code, so only for a commit that has one. */
+export async function runAnswer({
+  task,
+  ...input
+}: RunInput & {
+  task: Extract<ReviewTask, { type: "fix-all" | "reply" }>;
+}): Promise<string> {
+  const opened = await openRun(
+    input,
+    task.pullRequest,
+    task.type === "fix-all" ? [task.tickedBy] : [],
+  );
+  if (opened.type === "moved")
+    return reviewPostMessages.moved(shortCommit(opened.headSha));
+  const { context, inputs, readHead } = opened;
+  const skipped = reasonToSkip(inputs.pullRequest);
+  if (skipped !== undefined) return skipped;
+  const review = reviewOf(inputs.summary, context.links.headSha);
+  if (review === undefined) return notReviewedYet.reason;
+
+  const { alwaysSlow, skillPaths } = await readSkillRules(context);
+  const request: AnswerRequest = {
+    concludeWith: (change) =>
+      conclude(context, inputs, {
+        ...change,
+        alwaysSlow,
+        mayApprove: input.options.approve,
+        readHead,
+        verdict: review.verdict,
+      }),
+    context,
+    inputs,
+    onlyPeopleChange: skillPaths,
+    readAnswers: () => readAnswers(input),
+    review,
+  };
+  return task.type === "reply"
+    ? postReply(request, task.commentId)
+    : postFixAll(request, task);
+}

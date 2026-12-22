@@ -1,0 +1,84 @@
+import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import type {
+  ReviewedView,
+  SummaryFinding,
+} from "~/core/review/render/summaryView.js";
+import { clipWords } from "~/core/review/render/words.js";
+import type { FindingState, ReviewState } from "~/core/review/state.js";
+
+import type { FindingFixes } from "./chooseFixes.js";
+import type { FindingsPlan, NewFinding } from "./planFindings.js";
+import { postFindings } from "./postFindings.js";
+import { settleFindings } from "./settleFindings.js";
+import type { PostContext, ReviewInputs } from "./types.js";
+
+const maxWhyWords = 25;
+
+function toState(
+  { finding: { file, fix, level, line, title, why }, id }: NewFinding,
+  commentId: number | undefined,
+): FindingState {
+  return {
+    ...(commentId === undefined
+      ? { why: clipWords(why, maxWhyWords) }
+      : { commentId }),
+    file,
+    id,
+    level,
+    line,
+    ...(fix?.kind === "question" ? { needsAnswer: true } : {}),
+    status: "open",
+    title,
+  };
+}
+
+/** Posts new findings, settles old ones, and answers all of them as they now stand. */
+export async function updateFindings(
+  context: PostContext,
+  { changedFiles }: ReviewInputs,
+  { fixes, plan }: { fixes: FindingFixes; plan: FindingsPlan },
+): Promise<FindingState[]> {
+  for (const id of plan.answeredByNobody)
+    context.log(reviewPostMessages.answerWithoutReply(id));
+  await settleFindings(context, plan.toSettle);
+  const posted = await postFindings(context, plan.toPost, {
+    files: changedFiles,
+    fixes,
+  });
+  const isNew = new Set(plan.toPost.map(({ id }) => id));
+  return [
+    ...plan.known.filter(({ id }) => !isNew.has(id)),
+    ...plan.toPost.map((one) => toState(one, posted.get(one.id))),
+  ];
+}
+
+function toSummaryFinding(finding: FindingState): SummaryFinding {
+  return { ...finding, needsAnswer: finding.needsAnswer ?? false };
+}
+
+export function openFindings(
+  findings: readonly FindingState[],
+  wanted: FindingState["level"],
+): SummaryFinding[] {
+  return findings
+    .filter(({ level, status }) => level === wanted && status === "open")
+    .map(toSummaryFinding);
+}
+
+/** Only what a review has seen fixed since. */
+export function lastFixOf(
+  { lastFix }: ReviewState,
+  findings: readonly FindingState[],
+): ReviewedView["lastFix"] {
+  return (
+    lastFix && {
+      commit: lastFix.commit,
+      findings: findings
+        .filter(
+          ({ id, status }) =>
+            status === "fixed" && lastFix.findings.includes(id),
+        )
+        .map(toSummaryFinding),
+    }
+  );
+}
