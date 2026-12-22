@@ -1,0 +1,54 @@
+import { buildReviewPrompt } from "~/core/review/prompt/buildReviewPrompt.js";
+import { buildSecondLookPrompt } from "~/core/review/prompt/buildSecondLookPrompt.js";
+import type { ReviewPromptInput } from "~/core/review/prompt/types.js";
+import { lastReviewedCommit } from "~/core/review/secondLook.js";
+
+import { writeOpenFindings, writeSmallChange } from "./earlierReview.js";
+import type { Prepared, PrepareInput } from "./types.js";
+import { readOpenPullRequest, writeCode } from "./writeCode.js";
+
+export async function prepareReview(input: PrepareInput): Promise<Prepared> {
+  const { ref, runner } = input;
+  const read = await readOpenPullRequest(ref);
+  if (read.type === "nothing") return read;
+  const { pullRequest, summary } = read;
+  const { baseSha, headSha } = pullRequest;
+  // A second attempt means the first one stopped somewhere, maybe before the check.
+  const isAskedFor =
+    runner.GITHUB_EVENT_NAME === "workflow_dispatch" ||
+    runner.GITHUB_RUN_ATTEMPT !== "1";
+  if (lastReviewedCommit(summary?.state) === headSha && !isAskedFor)
+    return { reason: "This commit is already reviewed.", type: "nothing" };
+
+  const { changes, ...written } = await writeCode(input, pullRequest);
+  const state = summary?.state;
+  const promptInput: ReviewPromptInput = {
+    ...written,
+    openFindings: await writeOpenFindings(input, state),
+  };
+  const ready = {
+    headSha,
+    resultFile: promptInput.files.result,
+    type: "ready",
+  } as const;
+  const changesSince = written.isListCut
+    ? undefined
+    : await writeSmallChange(input, {
+        baseSha,
+        files: changes,
+        from: lastReviewedCommit(state),
+        headSha,
+      });
+  if (changesSince === undefined)
+    return {
+      ...ready,
+      prompt: buildReviewPrompt(promptInput),
+      what: "a full review",
+    };
+  const secondLook = { changesSince, previousLane: state?.lane };
+  return {
+    ...ready,
+    prompt: buildSecondLookPrompt({ ...promptInput, secondLook }),
+    what: "a second look",
+  };
+}
