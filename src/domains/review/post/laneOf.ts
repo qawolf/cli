@@ -1,0 +1,35 @@
+import { decideLane, type LaneDecision } from "~/core/review/lane.js";
+import type { FindingState, Verdict } from "~/core/review/state.js";
+
+import type { ReviewInputs } from "./types.js";
+
+export function laneOf(
+  { changedFiles, isListCut }: ReviewInputs,
+  verdict: Verdict,
+  {
+    alwaysSlow,
+    findings,
+  }: { alwaysSlow: readonly string[]; findings: readonly FindingState[] },
+): LaneDecision {
+  const isDisputed = findings.some(
+    ({ level, status }) => level === "blocking" && status === "disputed",
+  );
+  if (isDisputed)
+    return {
+      lane: "slow",
+      reason: "The author disagrees with a blocking finding.",
+    };
+  if (isListCut)
+    return {
+      lane: "slow",
+      reason: "It changes more files than GitHub lists.",
+    };
+  return decideLane({
+    agentLane: verdict.lane,
+    agentReason: verdict.laneReason,
+    alwaysSlow,
+    changedPaths: changedFiles.flatMap(({ path, previousPath }) =>
+      previousPath === undefined ? [path] : [path, previousPath],
+    ),
+  });
+}

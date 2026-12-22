@@ -1,0 +1,91 @@
+const withoutPeriod = (reason: string) => reason.replace(/\.$/, "");
+
+/** What `qawolf review post` says in the team's Actions log. */
+export const reviewPostMessages = {
+  answerWithoutReply: (id: string) =>
+    `Finding ${id} stays open: the review called it answered, but nobody replied to it.`,
+  appToken: "Posting as the QA Wolf app.",
+  approvalRefused: (reason: string) =>
+    `GitHub refused the approval: ${withoutPeriod(reason)}. The review still counts, and a person has to approve.`,
+  autoFixUnknown:
+    "The review skill's auto-fix is neither fast nor all, so only Fast pull requests are fixed without being asked.",
+  badHeadSha:
+    "--head-sha must be the full commit the review job read, 40 characters long.",
+  badPullRequest: "--pull-request must be the pull request's number.",
+  badResult: (reason: string) =>
+    `The result file can't be used: ${reason} Nothing in it was posted.`,
+  eventUnreadable: (reason: string) =>
+    `Can't read the event that started this run: ${withoutPeriod(reason)}. Run this command inside the review workflow.`,
+  fallbackToken: (reason: string) => `Posting as github-actions. ${reason}`,
+  fixLeftOut: (id: string, reason: string) =>
+    `Finding ${id} is not fixed in this run: ${reason}`,
+  fixPassesUsed: (count: number) =>
+    `This review already pushed ${count} fixes to this pull request, so what is still blocking is left for a person.`,
+  fixPushed: (commit: string) => `Pushed the fix as ${commit}.`,
+  fixRefused: (reason: string) =>
+    `GitHub did not take the fix: ${withoutPeriod(reason)}. The findings stay open. Check that this job has contents: write.`,
+  fromFork:
+    "The pull request is from a fork, so this workflow does not review it.",
+  incomplete: (problems: readonly string[]) =>
+    `The review was posted, but not all of it. ${problems.join(" ")}`,
+  leftOut: (parts: readonly string[]) =>
+    `Left out of the review, because the agent wrote it in the wrong shape: ${parts.join("; ")}.`,
+  lineRefused:
+    "GitHub refused a comment on one of the lines, so the comments are posted one by one.",
+  learned: (count: number) =>
+    count === 0
+      ? "This pull request taught nothing new."
+      : `Kept ${count === 1 ? "one lesson" : `${count} lessons`} from this pull request.`,
+  learnFailed: (reason: string) =>
+    `Could not keep what this pull request taught: ${withoutPeriod(reason)}. Run this job again.`,
+  mergeQueue: (passed: boolean) =>
+    passed
+      ? "The pull request passed its review, so its commit in the merge queue passes too."
+      : "The pull request has no passing review, so its commit in the merge queue fails.",
+  missing: (name: string) =>
+    `${name} is not set. Run this command inside the review workflow.`,
+  notInQueue:
+    "GitHub does not show this commit in the merge queue for that pull request, so the check posts as github-actions.",
+  notInQueueRefused:
+    "GitHub does not show this commit in the merge queue for that pull request, and there is no GH_TOKEN to post the check as github-actions, so nothing was posted.",
+  moved: (now: string) =>
+    `The pull request moved to ${now} while this review ran, so the rest was not posted. The run for that commit reviews it.`,
+  noResult: "The review job left no result file.",
+  noToken:
+    "There is no token to post with. Pass GH_TOKEN: ${{ github.token }} to this step.",
+  noAnswer: (reason: string) =>
+    `There is no answer to post. ${reason} Run all jobs of this run again.`,
+  nothingFixed:
+    "None of the suggestions could be fixed. The lines above say why.",
+  olderApprovals: (count: number) =>
+    count === 0
+      ? "This review has no approval of an older commit."
+      : "Took back this review's approval of an older commit.",
+  replyAnswered: (kind: string) => `Answered the reply (${kind}).`,
+  reviewNotStarted: (pullRequest: number, reason: string) =>
+    `Could not start the review of #${pullRequest}: ${withoutPeriod(reason)}. Check that this job has actions: write. Then push to that branch, or run the review workflow by hand for pull request ${pullRequest}.`,
+  ruleFailed: (check: string, reason: string) =>
+    `Could not suggest the rule "${check}": ${withoutPeriod(reason)}. Run this job again.`,
+  ruleOpened: (url: string) => `Suggested a new rule: ${url}`,
+  ruleReady: (url: string, reason: string) =>
+    `GitHub did not let this workflow open the pull request for a new rule: ${withoutPeriod(reason)}. The branch is ready, so open it here: ${url}`,
+  ruleWaiting: (check: string) =>
+    `The rule "${check}" waits, because 5 suggested rules are already open.`,
+  posted: (heading: string, url: string) => `${heading}: ${url}`,
+  refused: (doing: string, reason: string, status: number) =>
+    `GitHub did not ${doing}: ${withoutPeriod(reason)}${status === 0 ? "" : ` (HTTP ${status})`}. ${
+      status === 401 || status === 403 || status === 404
+        ? "Check that this job has the permissions checks: write, contents: read and pull-requests: write."
+        : "Run this job again."
+    }`,
+  reviewerRefused: (handle: string, reason: string) =>
+    `GitHub refused to request ${handle}: ${withoutPeriod(reason)}.`,
+  runReleased: (id: number) =>
+    `Started the CI run ${id}, which GitHub held because this review pushed the commit.`,
+  runsNotReleased: (reason: string) =>
+    `Could not start the CI that GitHub holds on the fix: ${withoutPeriod(reason)}. Check that this job has actions: write, or approve the waiting runs on the pull request.`,
+  slowNotFixed:
+    "This pull request is Slow, so nothing is fixed without being asked. Reply to a finding to ask for its fix, or set auto-fix to all in the review skill.",
+  threadNotResolved: (reason: string) =>
+    `A settled thread could not be resolved: ${withoutPeriod(reason)}. The reply is there. Giving the job contents: write lets it resolve threads.`,
+};
