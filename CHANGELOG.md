@@ -1,5 +1,11 @@
 # @qawolf/cli
 
+## 2.27.0
+
+### Minor Changes
+
+- ab2fa15: Add `qawolf review init`, which sets up QA Wolf Code Review in one pull request, and the `setup-code-review` skill.
+
 ## 2.26.0
 
 ### Minor Changes
