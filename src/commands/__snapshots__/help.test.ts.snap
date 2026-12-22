@@ -28,6 +28,8 @@ Commands:
                                flows need
   attempt                      Investigate a finished run attempt from recorded
                                evidence
+  review                       Review pull requests with your own agent, in your
+                               own CI
   runner [options]             Drive an interactive runner on the QA Wolf
                                platform
   activity                     QA Wolf public API activity commands

@@ -26,12 +26,6 @@ const config: KnipConfig = {
     "appium-uiautomator2-driver",
   ],
   ignore: [
-    // TODO WIZ-14084: code review lands in several pull requests. The last one
-    // registers its commands, uses all of this and removes these lines.
-    "src/core/messages/review*.ts",
-    "src/core/review/**/*.ts",
-    "src/domains/review/**/*.ts",
-    "src/shell/github/*.ts",
     // TODO WIZ-10325: remove once flowsRun consumes more of the runner surface
     "src/domains/runner/*.ts",
     // TODO WIZ-10326: remove once Reporter is consumed by more than the console reporter

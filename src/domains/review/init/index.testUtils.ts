@@ -1,0 +1,113 @@
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+import { makeCtx } from "~/shell/commandContext.testUtils.js";
+import { makeDefaultFs } from "~/shell/fs.js";
+import { defaultSpawn, type SpawnFn } from "~/shell/spawn.js";
+
+import type { ReviewInitDeps } from "./index.js";
+
+export type FakeGitHub = {
+  isSignedOut: boolean;
+  pullRequests: { state: "OPEN" | "MERGED"; url: string }[];
+  /** What `gh` was asked to create, one entry per pull request. */
+  created: { args: string[]; body: string }[];
+};
+
+const answer = (stdout: string, exitCode = 0) => ({
+  exitCode,
+  stderr: "",
+  stdout,
+});
+
+/** Real git, and a `gh` and agent CLIs that never leave this process. */
+function makeSpawn(github: FakeGitHub): SpawnFn {
+  return async (command, args, options) => {
+    if (command === "git") return defaultSpawn(command, args, options);
+    if (command !== "gh" || github.isSignedOut) return answer("", 1);
+    const line = args.join(" ");
+    if (line.startsWith("repo view")) return answer('{"visibility":"PRIVATE"}');
+    if (line.startsWith("secret list")) return answer("[]");
+    if (line.startsWith("pr list"))
+      return answer(JSON.stringify(github.pullRequests));
+    if (line.startsWith("pr create")) {
+      github.created.push({ args, body: options.stdin ?? "" });
+      const url = "https://github.com/acme/widgets/pull/7";
+      github.pullRequests = [{ state: "OPEN", url }];
+      return answer(`${url}\n`);
+    }
+    return answer("", 1);
+  };
+}
+
+/** A repository whose `origin` says GitHub and is really a folder next to it. */
+export async function makeScratch(files: Record<string, string> = {}) {
+  const base = await mkdtemp(join(tmpdir(), "review-init-test-"));
+  const root = join(base, "work");
+  const remote = join(base, "remote.git");
+  const temp = join(base, "tmp");
+  const git = async (...args: string[]) => {
+    const done = await defaultSpawn("git", ["-C", root, ...args], {
+      platform: process.platform,
+    });
+    if (done.exitCode !== 0) throw new Error(done.stderr);
+    return done.stdout.trim();
+  };
+  const write = async (path: string, content: string) => {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), content);
+  };
+  await mkdir(temp, { recursive: true });
+  for (const [directory, bare] of [
+    [root, []],
+    [remote, ["--bare"]],
+  ] as const)
+    await defaultSpawn(
+      "git",
+      ["init", "-q", "-b", "main", ...bare, directory],
+      {
+        platform: process.platform,
+      },
+    );
+  for (const [key, value] of [
+    ["user.email", "test@example.com"],
+    ["user.name", "Test"],
+    ["commit.gpgsign", "false"],
+    ["core.hooksPath", "/dev/null"],
+    [`url.${remote}.insteadOf`, "https://github.com/acme/widgets.git"],
+  ] as const)
+    await git("config", key, value);
+  await git("remote", "add", "origin", "https://github.com/acme/widgets.git");
+  for (const [path, content] of Object.entries({
+    "src/billing/charge.ts": "export const x = 1;\n",
+    ...files,
+  }))
+    await write(path, content);
+  await git("add", "-A");
+  await git("commit", "-qm", "init");
+  await git("push", "-q", "origin", "main");
+
+  const github: FakeGitHub = {
+    created: [],
+    isSignedOut: false,
+    pullRequests: [],
+  };
+  const deps: ReviewInitDeps = {
+    cliVersion: "2.30.0",
+    cwd: root,
+    platform: process.platform,
+    spawn: makeSpawn(github),
+    tempDir: temp,
+  };
+  return {
+    ctx: makeCtx("human", { fs: makeDefaultFs() }),
+    deps,
+    git,
+    github,
+    remove: () => rm(base, { force: true, recursive: true }),
+    root,
+    temp,
+    write,
+  };
+}

@@ -1,0 +1,103 @@
+import type { Command } from "commander";
+
+import { declareCommandKind } from "~/commands/commandKind.js";
+import { withContext } from "~/commands/context.js";
+import { reviewAgents } from "~/core/review/setup/agents.js";
+import {
+  handleReviewInit,
+  makeDefaultReviewInitDeps,
+} from "~/domains/review/init/index.js";
+import { handleTakeBack } from "~/domains/review/post/handleTakeBack.js";
+import {
+  handleReviewPost,
+  makeDefaultPostDeps,
+} from "~/domains/review/post/index.js";
+import {
+  handleReviewPrepare,
+  makeDefaultPrepareDeps,
+} from "~/domains/review/prepare/index.js";
+import type { SignalRegistry } from "~/shell/signals/createSignalRegistry.js";
+
+type InitFlags = { codingAgent?: string; model?: string; pr: boolean };
+type PostFlags = {
+  approve: boolean;
+  fix: boolean;
+  headSha: string;
+  result: string;
+};
+
+export function registerReviewCommand(
+  program: Command,
+  signals: SignalRegistry,
+): void {
+  const review = program
+    .command("review")
+    .description("Review pull requests with your own agent, in your own CI");
+
+  declareCommandKind(review.command("init"), "write", {
+    kindNote: "GitHub only, no QA Wolf login; local with --no-pr",
+  })
+    .description("Set up QA Wolf Code Review in one pull request")
+    .option(
+      "--coding-agent <agent>",
+      `One of ${reviewAgents.join(", ")} (--agent <agent> works too)`,
+    )
+    .option("--model <model>", "The model the agent reviews with")
+    .option("--no-pr", "Write the files here and open no pull request")
+    .addHelpText(
+      "after",
+      `
+Examples:
+  $ qawolf review init
+  $ qawolf review init --agent claude
+  $ qawolf review init --no-pr`,
+    )
+    .action(({ codingAgent, model, pr }: InitFlags, command: Command) =>
+      withContext(signals, (ctx) =>
+        handleReviewInit(
+          ctx,
+          { agent: codingAgent, model, pr },
+          makeDefaultReviewInitDeps(),
+        ),
+      )({}, command),
+    );
+
+  // The workflow runs these. People never do, so help leaves them out.
+  declareCommandKind(review.command("prepare", { hidden: true }), "local")
+    .description("Write the agent's prompt, in the review workflow")
+    .action((opts: unknown, command: Command) =>
+      withContext(signals, (ctx) =>
+        handleReviewPrepare(ctx, makeDefaultPrepareDeps()),
+      )(opts, command),
+    );
+
+  declareCommandKind(review.command("take-back", { hidden: true }), "write")
+    .description("Take back the approval of an older commit, in the workflow")
+    .requiredOption("--pull-request <number>", "The pull request's number")
+    .action((flags: { pullRequest: string }, command: Command) =>
+      withContext(signals, (ctx) =>
+        handleTakeBack(ctx, flags, makeDefaultPostDeps()),
+      )({}, command),
+    );
+
+  declareCommandKind(review.command("post", { hidden: true }), "write")
+    .description("Post the agent's result, in the review workflow")
+    .requiredOption("--result <file>", "The file the agent wrote")
+    .requiredOption("--head-sha <sha>", "The commit that was reviewed")
+    .option("--no-approve", "Never approve the pull request")
+    .option("--no-fix", "Never push a fix to the pull request")
+    .action(({ approve, fix, headSha, result }: PostFlags, command: Command) =>
+      withContext(signals, (ctx) =>
+        handleReviewPost(
+          ctx,
+          {
+            approve,
+            fix,
+            headSha,
+            resultFile: result,
+          },
+          makeDefaultPostDeps(),
+        ),
+      )({}, command),
+    );
+}
