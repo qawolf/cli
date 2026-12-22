@@ -1,0 +1,111 @@
+import { describe, expect, it } from "bun:test";
+
+import { agentFacts, reviewAgents, type ReviewAgent } from "./agents.js";
+import { renderReviewWorkflow } from "./renderReviewWorkflow.js";
+
+type Step = {
+  id?: string;
+  uses?: string;
+  run?: string;
+  env?: Record<string, string>;
+  with?: Record<string, unknown>;
+};
+type Job = {
+  if: string;
+  permissions: Record<string, string>;
+  steps: Step[];
+};
+type Workflow = {
+  permissions: Record<string, string>;
+  on: Record<string, unknown>;
+  jobs: {
+    review: Job;
+    post: Job;
+    start: Job;
+    "take-back-approval": Job;
+  };
+};
+
+const render = (agent: ReviewAgent, approve = true) =>
+  renderReviewWorkflow({
+    agent,
+    approve,
+    cliVersion: "2.30.0",
+    defaultBranch: "main",
+    model: agentFacts[agent].defaultModel,
+  });
+
+const parse = (text: string) => Bun.YAML.parse(text) as Workflow;
+
+const secretsIn = (step: Step) =>
+  Object.values(step.env ?? {}).filter((value) => value.includes("secrets."));
+
+describe.each([...reviewAgents])("the workflow for %s", (agent) => {
+  const workflow = parse(render(agent));
+  const { post, review, start, "take-back-approval": takeBack } = workflow.jobs;
+
+  it("starts with no permissions and gives the agent's job no way to write", () => {
+    expect(workflow.permissions).toEqual({});
+    expect(review.permissions).toEqual({
+      contents: "read",
+      "pull-requests": "read",
+    });
+    expect(start.permissions).toEqual({ actions: "write" });
+    expect(takeBack.permissions).toEqual({
+      "id-token": "write",
+      "pull-requests": "write",
+    });
+  });
+
+  it("gives the agent's key to one step, and none to the other jobs", () => {
+    const keyed = review.steps.filter((step) => secretsIn(step).length > 0);
+    expect(keyed).toHaveLength(1);
+    expect(secretsIn(keyed[0] as Step)).toEqual([
+      `\${{ secrets.${agentFacts[agent].secret} }}`,
+    ]);
+    expect(
+      [...post.steps, ...start.steps, ...takeBack.steps].flatMap(secretsIn),
+    ).toEqual([]);
+  });
+
+  it("puts no expression inside a script", () => {
+    const scripts = [review, post, start, takeBack].flatMap((job) =>
+      job.steps.flatMap((step) => step.run ?? []),
+    );
+    expect(scripts.filter((script) => script.includes("${{"))).toEqual([]);
+  });
+
+  it("installs everything before the key is there, at exact versions", () => {
+    const keyedAt = review.steps.findIndex(
+      (step) => secretsIn(step).length > 0,
+    );
+    const installsAfter = review.steps
+      .slice(keyedAt)
+      .filter((step) => step.run?.includes("npm install"));
+    expect(installsAfter).toEqual([]);
+    for (const step of [...review.steps, ...post.steps, ...takeBack.steps])
+      if (step.uses) expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
+  });
+});
+
+describe("renderReviewWorkflow", () => {
+  it("passes --no-approve and has no approval to take back only when approvals are off", () => {
+    expect(render("codex", false)).toContain("--no-approve");
+    expect(parse(render("codex", false)).jobs).not.toHaveProperty(
+      "take-back-approval",
+    );
+    expect(render("codex")).not.toContain("--no-approve");
+  });
+
+  it("refuses a model name that could add lines to the file", () => {
+    expect(() =>
+      renderReviewWorkflow({
+        agent: "codex",
+        approve: true,
+        cliVersion: "2.30.0",
+        defaultBranch: "main",
+        model: "x\n    permissions: write-all",
+      }),
+    ).toThrow("not a model name");
+  });
+});
