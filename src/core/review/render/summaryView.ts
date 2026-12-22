@@ -1,0 +1,49 @@
+import type { Lane, ReviewResult } from "~/core/review/result.js";
+
+import type { ReviewAbilities } from "./finding.js";
+import type { LinkBase } from "./links.js";
+
+export type SummaryFinding = {
+  /** Undefined when GitHub took no comment on its line. */
+  commentId?: number | undefined;
+  file: string;
+  line: number;
+  needsAnswer: boolean;
+  title: string;
+  /** Known only in the run that found it. */
+  why?: string | undefined;
+};
+
+export type SummaryReviewer = {
+  /** `runs-owner` or `acme/payments`, without the @. */
+  handle: string;
+  reason: "approved" | "asked-before" | "codeowner" | "named" | "recent";
+};
+
+export type ReviewedView = {
+  abilities: ReviewAbilities;
+  approval: "refused" | "fine";
+  blocking: SummaryFinding[];
+  changedPaths: readonly string[];
+  /** How many blocking findings are being fixed right now. */
+  fixing: number;
+  /** The same for suggestions, after someone asked for them. */
+  fixingSuggestions: number;
+  lane: Lane;
+  laneReason: string;
+  lastFix?: { commit: string; findings: SummaryFinding[] } | undefined;
+  reviewer?: SummaryReviewer | undefined;
+  /** GitHub took none of the requests, so a person has to ask. */
+  reviewerRefused: boolean;
+  risk?: string | undefined;
+  suggestions: SummaryFinding[];
+  type: "reviewed";
+  whereToLook: NonNullable<ReviewResult["whereToLook"]>;
+};
+
+export type SummaryView =
+  | ReviewedView
+  | { problem: string; runUrl: string; type: "not-reviewed" }
+  | { type: "reviewing" };
+
+export type SummaryLinks = LinkBase;
