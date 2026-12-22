@@ -1,0 +1,26 @@
+import type { PullRequestRef } from "~/domains/review/pullRequest/types.js";
+import type { Fs } from "~/shell/fs.js";
+
+import type { GitDeps } from "./git.js";
+import type { RunnerEnv } from "./runnerEnv.js";
+
+export type PrepareInput = {
+  /** Where everything the agent needs is written. */
+  folder: string;
+  fs: Fs;
+  git: GitDeps;
+  ref: PullRequestRef;
+  runner: RunnerEnv;
+};
+
+export type Prepared =
+  | { reason: string; type: "nothing" }
+  | {
+      /** The commit the prompt is about. */
+      headSha: string;
+      prompt: string;
+      resultFile: string;
+      type: "ready";
+      /** For the log, such as `a full review`. */
+      what: string;
+    };
