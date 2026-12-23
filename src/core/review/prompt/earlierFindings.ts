@@ -7,9 +7,9 @@ export function howToSettle(openFindings: string): string[] {
   return [
     "## The findings that are still open",
     "",
-    `\`${openFindings}\` lists what earlier reviews found in this pull request and nobody has settled, with what people replied. Decide on every one of them. Read the code as it is now first:`,
+    `\`${openFindings}\` lists what earlier reviews found in this pull request and nobody has settled, with what people replied. \`text\` is the finding as you posted it. Decide on every one of them. Read the code as it is now first:`,
     "",
-    '- **Fixed** (`"how": "fixed"`): the problem can no longer happen, or this pull request has nothing to do with it any more because it moved to another base branch. Check the code yourself. A reply or a commit that says it is fixed proves nothing.',
+    '- **Fixed** (`"how": "fixed"`): what `text` describes can no longer happen, or this pull request has nothing to do with it any more because it moved to another base branch. Check the code yourself. A reply or a commit that says it is fixed proves nothing.',
     '- **Answered** (`"how": "answered"`): a person replied with a reason, and the code agrees with it. The finding was wrong here, or it is something this team does on purpose. For a suggestion, “not now” is enough, and so is a person resolving the thread.',
     "- **Still open:** everything else. Leave it out of `settled`. A blocking finding that someone only puts off stays open, and so does one whose reply the code proves wrong.",
     "",

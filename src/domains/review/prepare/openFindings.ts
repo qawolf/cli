@@ -8,7 +8,14 @@ type Reply = { author: string; body: string };
 export type FindingWithReplies = Pick<
   FindingState,
   "file" | "id" | "level" | "line" | "status" | "title"
-> & { isThreadResolved: boolean; replies: Reply[] };
+> & { isThreadResolved: boolean; replies: Reply[]; text: string };
+
+const clean = (body: string) => body.replace(/<!--.*?-->\s*/g, "");
+
+const textOf = (
+  { title, why }: FindingState,
+  posted: ReviewThread["comments"][number] | undefined,
+) => (posted === undefined ? (why ?? title) : clean(posted.body));
 
 export function peopleIn(threads: readonly ReviewThread[]): string[] {
   return threads.flatMap(({ comments }) =>
@@ -68,7 +75,8 @@ export function withReplies({
   findings: readonly FindingState[];
   threads: readonly ReviewThread[];
 }): FindingWithReplies[] {
-  return findings.map(({ commentId, file, id, level, line, status, title }) => {
+  return findings.map((finding) => {
+    const { commentId, file, id, level, line, status, title } = finding;
     const thread =
       commentId === undefined
         ? undefined
@@ -81,6 +89,7 @@ export function withReplies({
       line,
       replies: thread === undefined ? [] : repliesIn(thread, canPush),
       status,
+      text: textOf(finding, thread?.comments[0]),
       title,
     };
   });
@@ -96,30 +105,28 @@ export function withConversation({
   findings: readonly FindingState[];
   threads: readonly ReviewThread[];
 }) {
-  const clean = (body: string) => body.replace(/<!--.*?-->\s*/g, "");
-  return findings.map(
-    ({ commentId, file, id, level, line, status, title, why }) => {
-      const [first, ...replies] =
-        threads.find(
-          ({ comments }) =>
-            commentId !== undefined && comments[0]?.id === commentId,
-        )?.comments ?? [];
-      return {
-        conversation: replies.flatMap(({ authorLogin, authorType, body }) => {
-          if (reviewBotLogins.includes(authorLogin))
-            return [{ body: clean(body), from: "you" }];
-          return authorType === "person" && canPush.has(authorLogin)
-            ? [{ body, from: `@${authorLogin}` }]
-            : [];
-        }),
-        file,
-        id,
-        level,
-        line,
-        status,
-        text: first === undefined ? (why ?? title) : clean(first.body),
-        title,
-      };
-    },
-  );
+  return findings.map((finding) => {
+    const { commentId, file, id, level, line, status, title } = finding;
+    const [first, ...replies] =
+      threads.find(
+        ({ comments }) =>
+          commentId !== undefined && comments[0]?.id === commentId,
+      )?.comments ?? [];
+    return {
+      conversation: replies.flatMap(({ authorLogin, authorType, body }) => {
+        if (reviewBotLogins.includes(authorLogin))
+          return [{ body: clean(body), from: "you" }];
+        return authorType === "person" && canPush.has(authorLogin)
+          ? [{ body, from: `@${authorLogin}` }]
+          : [];
+      }),
+      file,
+      id,
+      level,
+      line,
+      status,
+      text: textOf(finding, first),
+      title,
+    };
+  });
 }

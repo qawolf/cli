@@ -75,6 +75,8 @@ describe("what a repeat review is told about earlier findings", () => {
       expect(settled).not.toContain("Orders vanish");
       const open = await read("open-findings.json");
       expect(open).toContain("Orders vanish");
+      expect(open).toContain("They do.");
+      expect(open).toContain("Looking into it.");
       expect(open).not.toContain("Retries copy every input");
     },
   );
