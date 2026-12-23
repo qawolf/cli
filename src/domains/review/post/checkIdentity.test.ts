@@ -48,7 +48,10 @@ describe("which change a check is for", () => {
     const pull = makePullRequest();
     await runPost(pull, makeResult());
     await runPost(pull, makeResult(), { mergeBase: otherBase });
-    expect(identitiesOf(pull)).toEqual([`pull/12/merge-base/${otherBase}`]);
+    expect(identitiesOf(pull)).toEqual([
+      `pull/12/merge-base/${mergeBase}`,
+      `pull/12/merge-base/${otherBase}`,
+    ]);
   });
 
   it("names no base when the review job stopped before it knew one", async () => {
@@ -102,9 +105,11 @@ describe("two pull requests at one commit", () => {
     expect(pull.checks[1]?.body["conclusion"]).toBe("failure");
   });
 
-  it("change a check from a version that named no pull request", async () => {
+  it("pass the merge queue on a check from a version that named no pull request", async () => {
     const pull = withPassedCheck();
-    await runPost(pull, makeResult());
-    expect(identitiesOf(pull)).toEqual([`pull/12/merge-base/${mergeBase}`]);
+    await runPost(pull, undefined, {
+      payload: dispatchOf({ "queue-commit": queueCommit }),
+    });
+    expect(pull.checks[1]?.body["conclusion"]).toBe("success");
   });
 });

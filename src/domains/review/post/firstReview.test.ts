@@ -64,15 +64,14 @@ expect(results).toHaveLength(1);
     expect(pull.labels).toEqual(["fast lane"]);
   });
 
-  it("posts nothing new when the same run starts again", async () => {
+  it("posts only its check again when the same run starts again", async () => {
     const pull = makePullRequest();
     await runPost(pull, makeResult({ findings }));
     const { answer, writes } = await runPost(pull, makeResult({ findings }));
     expect(answer).toBeUndefined();
     expect(
       writes.map(({ method, path }) => `${method} ${path.split("/")[4]}`),
-    ).toEqual(["PATCH check-runs"]);
-    expect(pull.checks).toHaveLength(1);
+    ).toEqual(["POST check-runs"]);
   });
 
   it("finds its comments again when the summary was lost", async () => {

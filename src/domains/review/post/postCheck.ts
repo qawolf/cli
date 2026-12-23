@@ -49,7 +49,7 @@ export async function findCheck({
   );
 }
 
-/** One check for each commit of a pull request. A second run changes the first one's. */
+/** A new check each time, because GitHub sends no event when a finished one changes. */
 export async function postCheck({
   clients,
   commit,
@@ -69,33 +69,21 @@ export async function postCheck({
   text: string;
   url: string;
 }): Promise<void> {
-  const existing = await findCheck({
-    client: clients.posting,
-    commit,
-    postedBy: [clients.postsAs],
-    pullRequest,
-    repositoryPath,
-  });
-  const body = {
-    completed_at: new Date().toISOString(),
-    conclusion: passed ? "success" : "failure",
-    details_url: url,
-    external_id: checkIdentityOf({ mergeBase, pullRequest }),
-    output: { summary: `${text}. [Read the review](${url})`, title: text },
-    status: "completed",
-  };
-  const path = `${repositoryPath}/check-runs`;
   required(
-    await clients.posting.request(
-      z.unknown(),
-      existing
-        ? { body, method: "PATCH", path: `${path}/${existing.id}` }
-        : {
-            body: { ...body, head_sha: commit, name: reviewCheckName },
-            method: "POST",
-            path,
-          },
-    ),
+    await clients.posting.request(z.unknown(), {
+      body: {
+        completed_at: new Date().toISOString(),
+        conclusion: passed ? "success" : "failure",
+        details_url: url,
+        external_id: checkIdentityOf({ mergeBase, pullRequest }),
+        head_sha: commit,
+        name: reviewCheckName,
+        output: { summary: `${text}. [Read the review](${url})`, title: text },
+        status: "completed",
+      },
+      method: "POST",
+      path: `${repositoryPath}/check-runs`,
+    }),
     "post the check",
   );
 }

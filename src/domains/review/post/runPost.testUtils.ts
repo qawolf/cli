@@ -114,10 +114,14 @@ export function seen(body: string | undefined): string {
     .trim();
 }
 
-export const checksOf = ({ checks }: FakePullRequest) =>
-  checks.map(({ app, body, commit }) => ({
+export function checksOf({ checks }: FakePullRequest) {
+  const newest = new Map(
+    checks.map((check) => [`${check.app} ${check.commit}`, check]),
+  );
+  return [...newest.values()].map(({ app, body, commit }) => ({
     app,
     commit: commit.slice(0, 7),
     conclusion: body["conclusion"],
     title: (body["output"] as { title: string }).title,
   }));
+}
