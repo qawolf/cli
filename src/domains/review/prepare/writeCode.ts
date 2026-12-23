@@ -1,6 +1,5 @@
 import { join } from "node:path";
 
-import type { ChangedFile } from "~/core/review/changedFile.js";
 import type { ReviewPromptInput } from "~/core/review/prompt/types.js";
 import { readChangedFiles } from "~/domains/review/pullRequest/readChangedFiles.js";
 import { readMergeBase } from "~/domains/review/pullRequest/readMergeBase.js";
@@ -45,7 +44,7 @@ export async function readOpenPullRequest(ref: PrepareInput["ref"]): Promise<
 export async function writeCode(
   { folder, fs, git, ref, runner }: PrepareInput,
   pullRequest: PullRequest,
-): Promise<Omit<ReviewPromptInput, "earlier"> & { changes: ChangedFile[] }> {
+): Promise<Omit<ReviewPromptInput, "earlier">> {
   const { files, isCut } = dataOf(
     await readChangedFiles(ref),
     "read the changed files",
@@ -60,7 +59,6 @@ export async function writeCode(
     token: runner.GH_TOKEN,
   });
   return {
-    changes: files,
     files: await writeChange({
       codeFolder,
       files,

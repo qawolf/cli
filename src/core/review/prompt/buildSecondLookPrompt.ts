@@ -41,6 +41,8 @@ export function buildSecondLookPrompt({
       `Review only the changes in \`${changesSince}\`, and what they do to the rest of the pull request. You already read the rest, so don't start over. A fix can break something else: read it as carefully as any other change.`,
       "",
       "Every new finding has to come from these changes: they cause the problem or make it worse. The rest had its review, and the author can't finish when each push brings new remarks about code that didn't change. The one exception is a blocking problem that you come across there while you check these changes. Report it, but don't go looking for more.",
+      "",
+      "When the base branch was merged in, the patch leaves out what the merge brought. It shows only what the author did differently from an automatic merge. Removed lines with markers such as `<<<<<<<` were a conflict, and the added lines are how the author solved it: check that nothing from either side got lost.",
     ],
     howToReview,
     howToPickLevel,
