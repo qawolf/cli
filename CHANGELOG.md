@@ -1,5 +1,12 @@
 # @qawolf/cli
 
+## 2.29.1
+
+### Patch Changes
+
+- 63058c4: QA Wolf Code Review no longer blocks a pull request on files it doesn't change any more, for example after its base branch changed. A pull request that moves to another base branch and back also gets a new review. In the merge queue, only a result for the current base branch counts, and a missing review starts by itself.
+- 1e41913: QA Wolf Code Review no longer repeats itself on a pull request. After the first review, each push gets a review of only what it changed, also when it is a large one or brings in the base branch. Findings that someone already fixed or answered don't come back in other words.
+
 ## 2.29.0
 
 ### Minor Changes
