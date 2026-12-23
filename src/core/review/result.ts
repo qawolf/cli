@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import {
   answerResultSchema,
+  checkResultSchema,
   type editSchema,
   learnResultSchema,
   reviewResultSchema,
@@ -13,6 +14,7 @@ export type Finding = ReviewResult["findings"][number];
 export type Lane = ReviewResult["lane"];
 export type LearnResult = z.infer<typeof learnResultSchema>;
 
+export type CheckResult = z.infer<typeof checkResultSchema>;
 export type AnswerResult = z.infer<typeof answerResultSchema>;
 
 export type ParsedResult<Result> =
@@ -105,6 +107,10 @@ function parseResult<Result>(
 
 export function parseReviewResult(text: string): ParsedResult<ReviewResult> {
   return parseResult(text, reviewResultSchema);
+}
+
+export function parseCheckResult(text: string): ParsedResult<CheckResult> {
+  return parseResult(text, checkResultSchema);
 }
 
 export function parseAnswerResult(text: string): ParsedResult<AnswerResult> {

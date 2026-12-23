@@ -16,13 +16,17 @@ function partsOfReviewed(
   view: ReviewedView,
   links: SummaryLinks,
 ): (string | undefined)[] {
-  const { abilities, blocking, lane, reviewer } = view;
+  const { abilities, blocking, isRestUnseen, lane, reviewer } = view;
   const isReviewersTurn =
     lane === "slow" && blocking.length === 0 && reviewer?.reason !== "approved";
   const howToAnswer =
     abilities.answersReplies && blocking.length > 0
       ? " Reply to a finding to answer or disagree."
       : "";
+  const whatWasRead = isRestUnseen ? "Checked these findings in" : "Reviewed";
+  const whenTheRest = isRestUnseen
+    ? " Your other new changes get their review once the blocking findings are settled."
+    : "";
   return [
     renderFindings(view, links),
     renderLastFix(view, links),
@@ -31,7 +35,7 @@ function partsOfReviewed(
     ...(isReviewersTurn
       ? [renderReviewer(view), renderWhereToLook(view, links)]
       : []),
-    `<sub>Reviewed ${shortCommit(links.headSha)}.${howToAnswer}</sub>`,
+    `<sub>${whatWasRead} ${shortCommit(links.headSha)}.${howToAnswer}${whenTheRest}</sub>`,
   ];
 }
 

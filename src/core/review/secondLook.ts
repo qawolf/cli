@@ -1,4 +1,7 @@
-import type { ReviewState } from "./state.js";
+import type { FindingState, ReviewState } from "./state.js";
+
+export const holdsTheMerge = ({ level, status }: FindingState): boolean =>
+  level === "blocking" && status === "open";
 
 /** The commit a second look can start from, when an earlier review got to a result. */
 export function lastReviewedCommit(

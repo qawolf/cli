@@ -36,6 +36,9 @@ const reviewStateSchema = z.object({
   lastFix: z
     .object({ commit: z.string(), findings: z.array(z.string()) })
     .optional(),
+  lastLook: z
+    .object({ commit: z.string(), mergeBase: z.string().optional() })
+    .optional(),
   lessons: z.array(lessonStateSchema),
   reviewedBaseBranch: z.string().optional(),
   reviewedCommit: z.string().optional(),
@@ -54,6 +57,7 @@ const reviewStateSchema = z.object({
 });
 
 export type FindingState = z.infer<typeof findingStateSchema>;
+export type LastLook = NonNullable<ReviewState["lastLook"]>;
 export type LessonState = z.infer<typeof lessonStateSchema>;
 export type Verdict = NonNullable<ReviewState["verdict"]>;
 export type ReviewState = z.infer<typeof reviewStateSchema>;

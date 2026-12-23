@@ -1,7 +1,11 @@
 import { maxFixPasses } from "~/core/review/names.js";
 import type { ReviewResult } from "~/core/review/result.js";
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
-import { emptyReviewState, type FindingState } from "~/core/review/state.js";
+import {
+  emptyReviewState,
+  type FindingState,
+  type LastLook,
+} from "~/core/review/state.js";
 import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
 
 import { chooseBlockingFixes } from "./chooseFixes.js";
@@ -15,6 +19,7 @@ import type { PostContext, ReviewInputs } from "./types.js";
 import { updateFindings } from "./updateFindings.js";
 
 type Request = {
+  lastLook?: LastLook | undefined;
   /** False with `--no-approve`. */
   mayApprove: boolean;
   /** Why the pull request is no longer the change that was read, if so. */
@@ -42,7 +47,7 @@ async function readLeft(
 export async function postReview(
   context: PostContext,
   inputs: ReviewInputs,
-  { mayApprove, readMove, result }: Request,
+  { lastLook, mayApprove, readMove, result }: Request,
 ): Promise<PostOutcome> {
   const { summary, threads } = inputs;
   const { findings: known, fixPasses } = summary?.state ?? emptyReviewState;
@@ -72,6 +77,7 @@ export async function postReview(
     autoMerge,
     findings,
     fix,
+    lastLook,
     mayApprove,
     readMove,
     verdict: result,

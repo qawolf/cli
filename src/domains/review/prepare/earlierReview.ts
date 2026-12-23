@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import type { EarlierFindings } from "~/core/review/prompt/types.js";
+import { holdsTheMerge } from "~/core/review/secondLook.js";
 import type { FindingState } from "~/core/review/state.js";
 import { readWhoCanPush } from "~/domains/review/pullRequest/readPeople.js";
 import { readReviewThreads } from "~/domains/review/pullRequest/readReviewThreads.js";
@@ -47,7 +48,7 @@ export async function writeEarlierFindings(
   const open = known.filter(isOpen);
   const settled = known.filter((finding) => !isOpen(finding));
   return {
-    hasOpenBlocker: open.some(({ level }) => level === "blocking"),
+    hasOpenBlocker: open.some(holdsTheMerge),
     hasReplyToAnswer: hasReplyToAnswer({ canPush, findings: open, threads }),
     open: await write(
       "open-findings.json",

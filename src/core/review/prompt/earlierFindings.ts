@@ -3,7 +3,7 @@ import type { EarlierFindings } from "./types.js";
 export const earlierFiles = ({ open, settled }: EarlierFindings): string[] =>
   [open, settled].filter((path) => path !== undefined);
 
-function describeOpenFindings(openFindings: string): string[] {
+export function howToSettle(openFindings: string): string[] {
   return [
     "## The findings that are still open",
     "",
@@ -16,6 +16,12 @@ function describeOpenFindings(openFindings: string): string[] {
     "When its `status` is `disputed`, a person is already deciding. Settle it only if it is fixed.",
     "",
     "Only `replies` in the file count as replies. They come from people who can push to this repository.",
+  ];
+}
+
+function describeOpenFindings(openFindings: string): string[] {
+  return [
+    ...howToSettle(openFindings),
     "",
     "Put the settled ones in `settled`, next to `findings`. `id` is copied exactly. `note` is one sentence that says what changed or which reason you accept:",
     "",

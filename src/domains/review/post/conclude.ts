@@ -1,15 +1,13 @@
-import { type AutoMerge, mergesLane } from "~/core/review/autoMerge.js";
+import { mergesLane } from "~/core/review/autoMerge.js";
 import type { ReviewedView } from "~/core/review/render/summaryView.js";
-import {
-  emptyReviewState,
-  type FindingState,
-  type Verdict,
-} from "~/core/review/state.js";
-import type { PreparedFixes } from "~/domains/review/fix/prepareFixes.js";
+import { holdsTheMerge } from "~/core/review/secondLook.js";
+import { emptyReviewState } from "~/core/review/state.js";
 
 import { approve } from "./approve.js";
+import type { Conclusion } from "./conclusion.js";
 import { finish, type PostOutcome } from "./finish.js";
 import { laneOf } from "./laneOf.js";
+import { lookAtTheRest } from "./lookAtTheRest.js";
 import { nextState } from "./nextState.js";
 import { askReviewer, firstTrusted, pickReviewer } from "./pickReviewer.js";
 import { pushFix } from "./pushFix.js";
@@ -21,20 +19,6 @@ import { setLaneLabel } from "./setLaneLabel.js";
 import { settleApprovals } from "./settleApprovals.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 import { lastFixOf, openFindings } from "./updateFindings.js";
-
-export type Conclusion = {
-  alwaysSlow: readonly string[];
-  autoMerge: AutoMerge;
-  /** As they now stand. */
-  findings: FindingState[];
-  /** Pushed last, once the summary says so. */
-  fix?: PreparedFixes | undefined;
-  /** False with `--no-approve`. */
-  mayApprove: boolean;
-  /** Why the pull request is no longer the change that was read, if so. */
-  readMove: () => Promise<string | undefined>;
-  verdict: Verdict;
-};
 
 /** Makes the lane, the approval, the summary and the check match the findings, then pushes the fix. */
 export async function conclude(
@@ -48,10 +32,14 @@ export async function conclude(
     autoMerge,
     findings,
     fix,
+    lastLook,
     mayApprove,
     readMove,
     verdict,
   } = conclusion;
+  const isRestDue = lastLook !== undefined && !findings.some(holdsTheMerge);
+  if (isRestDue && fix === undefined)
+    return lookAtTheRest(context, inputs, conclusion);
   const { reviews } = inputs;
   const blocking = openFindings(findings, "blocking");
   const isClean = blocking.length === 0;
@@ -99,6 +87,7 @@ export async function conclude(
     before,
     findings,
     lane,
+    lastLook,
     reviewedBaseBranch: inputs.pullRequest.baseRef,
     reviewedCommit: headSha,
     reviewedMergeBase: context.mergeBase,
@@ -111,6 +100,7 @@ export async function conclude(
     changedPaths: inputs.changedFiles.map(({ path }) => path),
     fixing: 0,
     fixingSuggestions: 0,
+    isRestUnseen: lastLook !== undefined,
     lane,
     laneReason,
     lastFix: lastFixOf(before, findings),

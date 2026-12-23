@@ -29,6 +29,7 @@ export type ReviewedView = {
   fixing: number;
   /** The same for suggestions, after someone asked for them. */
   fixingSuggestions: number;
+  isRestUnseen: boolean;
   lane: Lane;
   laneReason: string;
   lastFix?: { commit: string; findings: SummaryFinding[] } | undefined;

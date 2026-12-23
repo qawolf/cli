@@ -1,6 +1,7 @@
 import type { Lane } from "~/core/review/result.js";
 import type {
   FindingState,
+  LastLook,
   ReviewState,
   Verdict,
 } from "~/core/review/state.js";
@@ -10,6 +11,7 @@ export function nextState({
   before,
   findings,
   lane,
+  lastLook,
   reviewedBaseBranch,
   reviewedCommit,
   reviewedMergeBase,
@@ -19,6 +21,7 @@ export function nextState({
   before: ReviewState;
   findings: FindingState[];
   lane: Lane;
+  lastLook: LastLook | undefined;
   reviewedBaseBranch: string;
   reviewedCommit: string;
   reviewedMergeBase: string | undefined;
@@ -30,6 +33,7 @@ export function nextState({
     fixPasses: before.fixPasses,
     lane,
     lastFix: before.lastFix,
+    lastLook,
     lessons: before.lessons,
     reviewedBaseBranch,
     reviewedCommit,

@@ -1,0 +1,63 @@
+import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { emptyReviewState } from "~/core/review/state.js";
+import { startReview } from "~/domains/review/fix/startReview.js";
+
+import type { Conclusion } from "./conclusion.js";
+import { finish, type PostOutcome } from "./finish.js";
+import { setAutoMerge } from "./setAutoMerge.js";
+import { takeBackApprovals } from "./takeBack.js";
+import type { PostContext, ReviewInputs } from "./types.js";
+
+export async function lookAtTheRest(
+  context: PostContext,
+  inputs: ReviewInputs,
+  { findings, lastLook, readMove }: Conclusion,
+): Promise<PostOutcome> {
+  const { clients, links, mergeBase, reportProblem, runUrl } = context;
+  await takeBackApprovals(
+    context,
+    inputs.reviews,
+    "The newest changes wait for their review.",
+  );
+  const autoMergeBy = await setAutoMerge(context, inputs, {
+    isReady: false,
+    needsPerson: true,
+  });
+  const reason = await readMove();
+  if (reason !== undefined) return { reason, type: "moved" };
+  const state = {
+    ...(inputs.summary?.state ?? emptyReviewState),
+    autoMergeBy,
+    findings,
+    lastLook,
+    reviewedBaseBranch: inputs.pullRequest.baseRef,
+    reviewedCommit: links.headSha,
+    reviewedMergeBase: mergeBase,
+  };
+  const posted = await finish(context, inputs, {
+    state,
+    view: { type: "reviewing" },
+  });
+  const { pullRequest, repository } = links;
+  const started = await startReview({
+    github: clients.workflow ?? clients.posting,
+    pullRequest,
+    repository,
+  });
+  if (started.type === "ok") return posted;
+  reportProblem(
+    reviewPostMessages.reviewNotStarted(pullRequest, started.message),
+  );
+  return finish(
+    context,
+    { ...inputs, summary: posted.summary },
+    {
+      state,
+      view: {
+        problem: "The review of the newest changes did not start.",
+        runUrl,
+        type: "not-reviewed",
+      },
+    },
+  );
+}

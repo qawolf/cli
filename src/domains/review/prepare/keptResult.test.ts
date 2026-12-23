@@ -119,10 +119,6 @@ describe("a push that changes nothing in the pull request", () => {
       "a reply waits for an answer",
       { threads: thread(comment(10, "sam", "They come back.")) },
     ],
-    [
-      "the base branch may have fixed a blocking finding",
-      { state: { ...state, findings: [blocker] } },
-    ],
     ["someone runs it again", { env: { GITHUB_RUN_ATTEMPT: "2" } }],
     [
       "the last run left no result",
