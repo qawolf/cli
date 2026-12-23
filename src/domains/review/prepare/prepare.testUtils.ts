@@ -58,6 +58,7 @@ export async function makePullRequest(root: string) {
   });
 
   async function prepare({
+    codingAgent = "codex",
     env = {},
     eventName = "pull_request_target",
     handlers = {},
@@ -65,6 +66,7 @@ export async function makePullRequest(root: string) {
     payload = event("synchronize"),
     state,
   }: {
+    codingAgent?: string;
     env?: Record<string, string | undefined>;
     eventName?: string;
     handlers?: Handlers;
@@ -96,7 +98,7 @@ export async function makePullRequest(root: string) {
     });
     const result = await handleReviewPrepare(
       makeCtx("human", { fs: makeDefaultFs() }),
-      { codingAgent: "codex" },
+      { codingAgent },
       {
         connectGitHub: () => github.client,
         cwd: repository.checkout,

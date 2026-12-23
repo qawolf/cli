@@ -1,3 +1,4 @@
+import { buildKeptPrompt } from "~/core/review/prompt/buildKeptPrompt.js";
 import { buildReviewPrompt } from "~/core/review/prompt/buildReviewPrompt.js";
 import { buildSecondLookPrompt } from "~/core/review/prompt/buildSecondLookPrompt.js";
 import type { ReviewPromptInput } from "~/core/review/prompt/types.js";
@@ -9,9 +10,14 @@ import type { Prepared, PrepareInput } from "./types.js";
 import { writeChangeSince } from "./writeChangeSince.js";
 import { readOpenPullRequest, writeCode } from "./writeCode.js";
 
+type ReviewOptions = {
+  canKeepResult: boolean;
+  isBaseChanged: boolean;
+};
+
 export async function prepareReview(
   input: PrepareInput,
-  { isBaseChanged }: { isBaseChanged: boolean },
+  { canKeepResult, isBaseChanged }: ReviewOptions,
 ): Promise<Prepared> {
   const { ref, runner } = input;
   const read = await readOpenPullRequest(ref);
@@ -39,19 +45,14 @@ export async function prepareReview(
     mergeBase,
   });
   const left = compared.type === "ok" ? compared.data : [];
-  const promptInput: ReviewPromptInput = {
-    ...written,
-    earlier: await writeEarlierFindings(
+  const { hasOpenBlocker, hasReplyToAnswer, ...earlier } =
+    await writeEarlierFindings(
       input,
       findings.filter((finding) => !left.includes(finding)),
-    ),
-  };
-  const ready = {
-    headSha,
-    mergeBase,
-    resultFile: promptInput.files.result,
-    type: "ready",
-  } as const;
+    );
+  const promptInput: ReviewPromptInput = { ...written, earlier };
+  const shared = { headSha, mergeBase, resultFile: written.files.result };
+  const ready = { ...shared, type: "ready" } as const;
   const needsFullReview =
     written.isListCut ||
     compared.type === "failed" ||
@@ -71,7 +72,25 @@ export async function prepareReview(
       prompt: buildReviewPrompt(promptInput),
       what: "a full review",
     };
-  const secondLook = { changesSince, previousLane: state?.lane };
+  const { hasNews, isSmall, path } = changesSince;
+  const canBaseSettleBlocker =
+    hasOpenBlocker && state?.reviewedMergeBase !== mergeBase;
+  if (
+    canKeepResult &&
+    state?.verdict !== undefined &&
+    !(hasNews || hasReplyToAnswer || canBaseSettleBlocker || isAskedFor)
+  )
+    return {
+      ...shared,
+      prompt: buildKeptPrompt(shared.resultFile),
+      result: { ...state.verdict, findings: [], version: 1 },
+      type: "kept",
+    };
+  const secondLook = {
+    changesSince: path,
+    isSmallPush: isSmall,
+    previousLane: state?.lane,
+  };
   return {
     ...ready,
     prompt: buildSecondLookPrompt({ ...promptInput, secondLook }),

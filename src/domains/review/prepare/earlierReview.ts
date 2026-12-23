@@ -6,7 +6,12 @@ import { readWhoCanPush } from "~/domains/review/pullRequest/readPeople.js";
 import { readReviewThreads } from "~/domains/review/pullRequest/readReviewThreads.js";
 
 import { dataOf } from "./failure.js";
-import { peopleIn, withConversation, withReplies } from "./openFindings.js";
+import {
+  hasReplyToAnswer,
+  peopleIn,
+  withConversation,
+  withReplies,
+} from "./openFindings.js";
 import type { PrepareInput } from "./types.js";
 
 /**
@@ -16,8 +21,16 @@ import type { PrepareInput } from "./types.js";
 export async function writeEarlierFindings(
   { folder, fs, ref }: PrepareInput,
   known: readonly FindingState[],
-): Promise<EarlierFindings> {
-  if (known.length === 0) return { open: undefined, settled: undefined };
+): Promise<
+  EarlierFindings & { hasOpenBlocker: boolean; hasReplyToAnswer: boolean }
+> {
+  if (known.length === 0)
+    return {
+      hasOpenBlocker: false,
+      hasReplyToAnswer: false,
+      open: undefined,
+      settled: undefined,
+    };
   const threads = dataOf(await readReviewThreads(ref), "read the threads");
   const canPush = dataOf(
     await readWhoCanPush({ ...ref, logins: peopleIn(threads) }),
@@ -34,6 +47,8 @@ export async function writeEarlierFindings(
   const open = known.filter(isOpen);
   const settled = known.filter((finding) => !isOpen(finding));
   return {
+    hasOpenBlocker: open.some(({ level }) => level === "blocking"),
+    hasReplyToAnswer: hasReplyToAnswer({ canPush, findings: open, threads }),
     open: await write(
       "open-findings.json",
       withReplies({ canPush, findings: open, threads }),

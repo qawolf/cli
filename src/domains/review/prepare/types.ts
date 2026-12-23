@@ -1,3 +1,4 @@
+import type { ReviewResult } from "~/core/review/result.js";
 import type { PullRequestRef } from "~/domains/review/pullRequest/types.js";
 import type { Fs } from "~/shell/fs.js";
 
@@ -15,6 +16,14 @@ export type PrepareInput = {
 
 export type Prepared =
   | { reason: string; type: "nothing" }
+  | {
+      headSha: string;
+      mergeBase: string;
+      prompt: string;
+      result: ReviewResult;
+      resultFile: string;
+      type: "kept";
+    }
   | {
       /** The commit the prompt is about. */
       headSha: string;

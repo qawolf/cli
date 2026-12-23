@@ -15,10 +15,25 @@ type Since = {
   mergeBaseBefore: string;
 };
 
-const nothingChanged =
-  "Nothing changed in this pull request. The new commits only bring in its base branch.\n";
+export type ChangeSince = {
+  hasNews: boolean;
+  isSmall: boolean;
+  path: string;
+};
 
-const bothChanged =
+const maxLinesOfSmallPush = 50;
+const allChanges = ["--ignore-submodules=none"];
+
+const countChangedLines = (numstat: string): number =>
+  numstat
+    .split("\n")
+    .flatMap((line) => line.split("\t").slice(0, 2))
+    .reduce((total, count) => total + Number(count), 0);
+
+const nothingChanged =
+  "Nothing changed in this pull request. The new commits only bring in its base branch, which can settle a finding that is still open.\n";
+
+const bothChangedHeading =
   "The base branch changed these files of the pull request too. The patch leaves out what it changed there:";
 
 const isFullCommitId = (text: string): boolean =>
@@ -59,27 +74,34 @@ async function mergeNewerBase(
 
 async function describeFilesBothChanged(
   deps: GitDeps,
-  { headSha, mergeBase, mergeBaseBefore }: Omit<Since, "from">,
+  { from, headSha, mergeBase, mergeBaseBefore }: Since & { from: string },
 ): Promise<string> {
   if (mergeBase === mergeBaseBefore) return "";
   const git = makeGit(deps);
-  const listChanged = async (from: string, to: string) => {
-    const args = ["diff", "--name-only", "--no-renames", from, to];
-    const names = await git("list what the base branch changed", args);
+  const listChanged = async (before: string, after: string) => {
+    const args = ["diff", ...allChanges, "--name-only", "--no-renames"];
+    const names = await git("list what the base branch changed", [
+      ...args,
+      before,
+      after,
+    ]);
     return names.split("\n").filter((name) => name !== "");
   };
   const byBase = new Set(await listChanged(mergeBaseBefore, mergeBase));
-  const byPullRequest = await listChanged(mergeBase, headSha);
-  const byBoth = byPullRequest.filter((name) => byBase.has(name));
+  const byPullRequest = new Set([
+    ...(await listChanged(mergeBaseBefore, from)),
+    ...(await listChanged(mergeBase, headSha)),
+  ]);
+  const byBoth = [...byPullRequest].filter((name) => byBase.has(name));
   if (byBoth.length === 0) return "";
-  return `\n${bothChanged}\n${byBoth.map((name) => `- ${name}\n`).join("")}`;
+  return `\n${bothChangedHeading}\n${byBoth.map((name) => `- ${name}\n`).join("")}`;
 }
 
 /** Undefined when the whole pull request has to be read again. */
 export async function writeChangeSince(
   { folder, fs, git: deps, ref, runner }: PrepareInput,
   { from, headSha, mergeBase, mergeBaseBefore }: Since,
-): Promise<string | undefined> {
+): Promise<ChangeSince | undefined> {
   if (from === undefined || from === headSha) return undefined;
   const commits = [from, mergeBaseBefore, mergeBase];
   if (!commits.every(isFullCommitId)) return undefined;
@@ -96,18 +118,27 @@ export async function writeChangeSince(
   const since = { from, headSha, mergeBase, mergeBaseBefore };
   const reviewed = await mergeNewerBase(deps, since);
   if (reviewed === undefined) return undefined;
-  const diff = await makeGit(deps)("compare with the last review", [
-    "diff",
-    "--no-color",
-    "--no-ext-diff",
-    "--no-textconv",
-    reviewed,
-    headSha,
-  ]);
-  const changed = diff === "" ? nothingChanged : diff;
-  const patch = `${changed}${await describeFilesBothChanged(deps, since)}`;
+  const compare = (...options: string[]) =>
+    makeGit(deps)("compare with the last review", [
+      "diff",
+      ...allChanges,
+      "--no-color",
+      "--no-ext-diff",
+      "--no-textconv",
+      ...options,
+      reviewed,
+      headSha,
+    ]);
+  const diff = await compare();
+  const bothChanged = await describeFilesBothChanged(deps, since);
+  const patch = `${diff === "" ? nothingChanged : diff}${bothChanged}`;
   if (patch.length > maxDiffLength) return undefined;
   const path = join(folder, "changes-since-last-review.patch");
   await fs.writeFile(path, patch);
-  return path;
+  const lines = countChangedLines(await compare("--numstat"));
+  return {
+    hasNews: diff !== "" || bothChanged !== "",
+    isSmall: bothChanged === "" && lines <= maxLinesOfSmallPush,
+    path,
+  };
 }

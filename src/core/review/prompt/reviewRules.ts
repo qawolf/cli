@@ -1,37 +1,12 @@
 import type { RuleFiles } from "./types.js";
 
-export function describeRuleFiles({ nearby, skill }: RuleFiles): string[] {
-  if (skill === undefined && nearby.length === 0)
-    return [
-      "## The team's rules",
-      "",
-      "This repository has no written rules, so use the checks below. Leave `rule` out of every finding.",
-    ];
-  return [
-    "## The team's rules",
-    "",
-    "Read these first, from the current folder:",
-    "",
-    ...(skill === undefined
-      ? []
-      : [
-          `- \`${skill}\`: the team's review rules. **Check** and **Don't flag** win over the checks below. **Always Slow** and **Always Fast** win over the lane rules below.`,
-        ]),
-    ...nearby.map(
-      (path) =>
-        `- \`${path}\`: applies to its own folder and everything in it.`,
-    ),
-    "",
-    "When one of them points to a skill or a document about the code that changed, read that too, from the current folder. A finding that breaks one of these rules quotes it in `rule`.",
-  ];
-}
+export const howToReadLittle =
+  "Put the reads you already know you need in one command. Print the lines you need, not whole files, and at most 300 lines from one command. Don't read the same lines twice.";
 
-export const howToReview: readonly string[] = [
-  "## How to review",
-  "",
-  "1. Read what the change is for. The author's words tell you the goal. They don't prove that the code reaches it.",
-  "2. Read each changed file whole, not only the changed lines. Then read what calls it and what it calls. Search the repository for every name, field, route and default that changed. Many real problems are in a caller that nobody touched.",
-  "3. For each change, look for the input, the order of events or the failure that makes it go wrong:",
+const howToProve =
+  "Try to prove each finding wrong before you keep it. Look for the check earlier in the path, the type, the database rule or the framework that already prevents it. Keep it only if you can go from something that really happens to the bad result, one step at a time, in code you have read. If you would write “might” or “could potentially”, read more or drop it.";
+
+const whatGoesWrong: readonly string[] = [
   "   - **Results:** a condition the wrong way round, a missing case, an empty or missing value, the first and last item, time zones, units, rounding.",
   "   - **Failures:** an error that is swallowed or reported as success, a call nobody waits for, work left half done, a retry that does something twice.",
   "   - **Two at once:** a double click, a job that runs twice, two people editing the same thing, a check that is out of date by the time it's used.",
@@ -40,10 +15,9 @@ export const howToReview: readonly string[] = [
   "   - **Contracts:** a field, a name, a default or an error that someone outside this change relies on.",
   "   - **Removed code:** what it protected against, and what does that now.",
   "   - **Load:** a query for each row, a list with no limit, a call that never times out.",
-  "4. Try to prove each finding wrong before you keep it. Look for the check earlier in the path, the type, the database rule or the framework that already prevents it. Keep it only if you can go from something that really happens to the bad result, one step at a time, in code you have read. If you would write “might” or “could potentially”, read more or drop it.",
-  "   New code that nothing calls yet counts as used: judge it as its name and the author say it will be.",
-  "5. Write each problem once, at the line that causes it. If one mistake is in several places, name the others in `why`.",
-  "",
+];
+
+const whatToLeaveOut: readonly string[] = [
   "Leave these out:",
   "",
   "- Style, naming, formatting, and anything a linter, a type checker or a test run would report.",
@@ -52,6 +26,35 @@ export const howToReview: readonly string[] = [
   "- A part that isn't built yet, unless the author says this change already does it.",
   "- Praise, questions, and a summary of the change.",
   "- Lockfiles and generated files, except for a security problem, or when the source they are made from should have changed too and didn't.",
+];
+
+export const howToReview: readonly string[] = [
+  "## How to review",
+  "",
+  "1. Read what the change is for. The author's words tell you the goal. They don't prove that the code reaches it.",
+  "2. Read each changed file whole, not only the changed lines. Then read what calls it and what it calls. Search the repository for every name, field, route and default that changed. Many real problems are in a caller that nobody touched.",
+  "3. For each change, look for the input, the order of events or the failure that makes it go wrong:",
+  ...whatGoesWrong,
+  `4. ${howToProve}`,
+  "   New code that nothing calls yet counts as used: judge it as its name and the author say it will be.",
+  "5. Write each problem once, at the line that causes it. If one mistake is in several places, name the others in `why`.",
+  "",
+  ...whatToLeaveOut,
+];
+
+export const howToCheckSmallPush: readonly string[] = [
+  "## How to look",
+  "",
+  "1. Read the patch and the open findings, in one command.",
+  "2. Read each function that the patch changes whole, with what calls it and what it calls. Search the repository for every name, field, route and default that changed. Many real problems are in a caller that nobody touched.",
+  "3. For each change, go through this list, and look for the input, the order of events or the failure that makes it go wrong:",
+  ...whatGoesWrong,
+  `4. ${howToProve}`,
+  "5. Stop when you held every change in the patch against that list, and every open finding has its answer.",
+  "",
+  `${howToReadLittle} Open the full diff only when an open finding needs it.`,
+  "",
+  ...whatToLeaveOut,
 ];
 
 export const howToPickLevel: readonly string[] = [

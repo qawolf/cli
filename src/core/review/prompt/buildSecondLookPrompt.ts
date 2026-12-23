@@ -2,10 +2,11 @@ import { joinSections } from "./buildReviewPrompt.js";
 import { describeLastCheck, describeResult } from "./resultFormat.js";
 import {
   describeLanes,
-  describeRuleFiles,
+  howToCheckSmallPush,
   howToPickLevel,
   howToReview,
 } from "./reviewRules.js";
+import { describeRuleFiles, describeRulesForSmallPush } from "./ruleFiles.js";
 import {
   describeFiles,
   describeReviewFolders,
@@ -19,7 +20,7 @@ export function buildSecondLookPrompt({
   files,
   isListCut,
   rules,
-  secondLook: { changesSince, previousLane },
+  secondLook: { changesSince, isSmallPush, previousLane },
   subject,
 }: ReviewPromptInput & { secondLook: SecondLook }): string {
   return joinSections([
@@ -33,7 +34,7 @@ export function buildSecondLookPrompt({
       `- \`${changesSince}\`: what changed since your last review.`,
     ],
     describeTrust(files, [...earlierFiles(earlier), changesSince]),
-    describeRuleFiles(rules),
+    isSmallPush ? describeRulesForSmallPush(rules) : describeRuleFiles(rules),
     ...describeEarlierFindings(earlier),
     [
       "## What changed since",
@@ -46,7 +47,7 @@ export function buildSecondLookPrompt({
       "",
       "When the patch ends with a list of files that the base branch changed too, read those files. Check that what this pull request does there still works with what came in. A problem between the two counts as coming from these changes.",
     ],
-    howToReview,
+    isSmallPush ? howToCheckSmallPush : howToReview,
     howToPickLevel,
     describeLanes({ isListCut, rules }),
     [

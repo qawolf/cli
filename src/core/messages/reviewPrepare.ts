@@ -32,6 +32,8 @@ export const reviewPrepareMessages = {
     ].join("\n"),
   headMoved: (commit: string) =>
     `Commit ${commit} is no longer on the pull request, so someone pushed over it while this was starting. The run for the new commit reviews it.`,
+  kept: (commit: string) =>
+    `Nothing changed in the pull request since its last review, so ${commit.slice(0, 7)} keeps that result and no agent runs.`,
   missingEnv: (names: readonly string[]) =>
     `Missing ${names.join(", ")}. This command runs inside GitHub Actions, in the workflow that QA Wolf's setup adds.`,
   nothingToDo: (reason: string) => `Nothing for the agent to do. ${reason}`,
