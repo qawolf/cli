@@ -55,16 +55,16 @@ describe("a pull request that changed its base branch", () => {
   ])(
     "reads a small push after the base moved %s as: %s",
     async (status, prompt) => {
-      const { forkPoint, prepare } = await makePullRequest(
+      const { first, forkPoint, prepare } = await makePullRequest(
         await tmp.makeTmpDir(),
       );
       const { read } = await prepare({
         handlers: {
-          [`GET /repos/acme/shop/compare/${forkPoint}...newer-fork-point`]: {
+          [`GET /repos/acme/shop/compare/${forkPoint}...${first}`]: {
             body: { status },
           },
         },
-        mergeBase: "newer-fork-point",
+        mergeBase: first,
         state: {
           ...emptyReviewState,
           lane: "fast",

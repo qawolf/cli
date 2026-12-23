@@ -31,7 +31,21 @@ describe("what a push since the last review leads to", () => {
     await git("merge", "-q", "--no-edit", "newer-main");
     const { prompt, since } = await reviewPush({ mergeBase });
     expect(prompt).toContain(second);
-    expect(since).toContain("Nothing changed in the files");
+    expect(since).toContain("Nothing changed in this pull request");
+  });
+
+  it.each([
+    ["that git could merge", "retry\none\n"],
+    ["in a conflict", "one\nretry\n"],
+  ])("shows what a merge threw away %s", async (_, theirs) => {
+    const { forkPoint, git, repository, reviewPush } = await setUp();
+    await git("checkout", "-q", "-b", "newer-main", forkPoint);
+    const mergeBase = await repository.commit({ "src/a.ts": theirs });
+    await git("checkout", "-q", "main");
+    await git("merge", "-q", "--no-edit", "-s", "ours", "newer-main");
+    const { prompt, since } = await reviewPush({ mergeBase });
+    expect(prompt).toContain(second);
+    expect(since).toContain("-retry");
   });
 
   it("shows only the pull request's own changes after a rebase", async () => {
