@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { ChangedFile } from "~/core/review/changedFile.js";
 import type { ReviewPromptInput } from "~/core/review/prompt/types.js";
 import { readChangedFiles } from "~/domains/review/pullRequest/readChangedFiles.js";
+import { readMergeBase } from "~/domains/review/pullRequest/readMergeBase.js";
 import { readPullRequest } from "~/domains/review/pullRequest/readPullRequest.js";
 import {
   readSummary,
@@ -17,10 +18,13 @@ import { findRuleFiles } from "./findRuleFiles.js";
 import type { PrepareInput } from "./types.js";
 import { textOf, writeChange } from "./writeChange.js";
 
-export async function readOpenPullRequest(
-  ref: PrepareInput["ref"],
-): Promise<
-  | { pullRequest: PullRequest; summary: Summary | undefined; type: "open" }
+export async function readOpenPullRequest(ref: PrepareInput["ref"]): Promise<
+  | {
+      mergeBase: string;
+      pullRequest: PullRequest;
+      summary: Summary | undefined;
+      type: "open";
+    }
   | { reason: string; type: "nothing" }
 > {
   const pullRequest = dataOf(
@@ -30,7 +34,11 @@ export async function readOpenPullRequest(
   const reason = reasonToSkip(pullRequest);
   if (reason !== undefined) return { reason, type: "nothing" };
   const summary = dataOf(await readSummary(ref), "read the last review");
-  return { pullRequest, summary, type: "open" };
+  const mergeBase = dataOf(
+    await readMergeBase(ref, pullRequest),
+    "compare the branches",
+  );
+  return { mergeBase, pullRequest, summary, type: "open" };
 }
 
 /** Puts the code and what describes it in files, for any prompt about this pull request. */

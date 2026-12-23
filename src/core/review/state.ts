@@ -38,6 +38,7 @@ const reviewStateSchema = z.object({
     .optional(),
   lessons: z.array(lessonStateSchema),
   reviewedCommit: z.string().optional(),
+  reviewedMergeBase: z.string().optional(),
   /** What the agent said about `reviewedCommit`. Missing when its last run left no result. */
   verdict: reviewResultSchema
     .pick({

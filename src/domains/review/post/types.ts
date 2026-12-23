@@ -42,10 +42,10 @@ export type PostContext = {
   fixer: GitHubClient | undefined;
   links: LinkBase;
   log: (line: string) => void;
+  mergeBase: string | undefined;
   /** Adds something that failed without stopping the rest. The run then exits with an error. */
   reportProblem: (problem: string) => void;
   /** `/repos/owner/name` */
   repositoryPath: string;
-  reviewStartedAt?: string | undefined;
   runUrl: string;
 };

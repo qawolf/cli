@@ -56,6 +56,15 @@ async function cameWithTheBaseBranch(
   return !files.flatMap(namesOf).some((name) => wereChanged.has(name));
 }
 
+async function isOnlyNewerBase(
+  ref: PrepareInput["ref"],
+  { from, to }: { from: string; to: string },
+): Promise<boolean> {
+  if (from === to) return true;
+  const answer = await compareCommits({ ...ref, from, to });
+  return answer.type === "ok" && answer.data.status === "ahead";
+}
+
 /** Undefined when the whole pull request has to be read again. */
 export async function writeSmallChange(
   { folder, fs, ref }: PrepareInput,
@@ -64,11 +73,15 @@ export async function writeSmallChange(
     files,
     from,
     headSha,
+    mergeBase,
+    mergeBaseBefore,
   }: {
     baseSha: string;
     files: readonly ChangedFile[];
     from: string | undefined;
     headSha: string;
+    mergeBase: string;
+    mergeBaseBefore: string;
   },
 ): Promise<string | undefined> {
   if (from === undefined || from === headSha) return undefined;
@@ -82,7 +95,8 @@ export async function writeSmallChange(
     files: change.notInPullRequest,
     from,
   });
-  if (!isComplete) return undefined;
+  const bases = { from: mergeBaseBefore, to: mergeBase };
+  if (!isComplete || !(await isOnlyNewerBase(ref, bases))) return undefined;
   // The agent reads only this file for what is new, so nothing may be missing from it.
   const isAllShown = change.files.every(({ patch }) => patch !== undefined);
   const diff = isAllShown

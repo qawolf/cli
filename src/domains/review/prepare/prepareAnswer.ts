@@ -34,9 +34,9 @@ export async function prepareAnswer(
   const { folder, fs, ref } = input;
   const read = await readOpenPullRequest(ref);
   if (read.type === "nothing") return read;
-  const { pullRequest, summary } = read;
+  const { mergeBase, pullRequest, summary } = read;
   const { headSha } = pullRequest;
-  const review = reviewOf(summary, headSha);
+  const review = reviewOf(summary, { headSha, mergeBase });
   if (review === undefined) return notReviewedYet;
 
   const threads = dataOf(await readReviewThreads(ref), "read the threads");
@@ -74,6 +74,7 @@ export async function prepareAnswer(
   );
   return {
     headSha,
+    mergeBase,
     prompt: buildAnswerPrompt({
       files,
       findingsFile,

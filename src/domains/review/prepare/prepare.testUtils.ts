@@ -49,12 +49,14 @@ export async function makePullRequest(root: string) {
     env = {},
     eventName = "pull_request_target",
     handlers = {},
+    mergeBase = "fork-point",
     payload = event("synchronize"),
     state,
   }: {
     env?: Record<string, string | undefined>;
     eventName?: string;
     handlers?: Handlers;
+    mergeBase?: string;
     payload?: unknown;
     state?: ReviewState;
   } = {}) {
@@ -69,7 +71,11 @@ export async function makePullRequest(root: string) {
       id: 1,
       user: { login: "qa-wolf[bot]", type: "Bot" },
     };
+    const { base: baseBranch, head } = pullRequest;
     const github = makeFakeGitHub({
+      [`GET ${base}/compare/${baseBranch.sha}...${head.sha}`]: {
+        body: { merge_base_commit: { sha: mergeBase } },
+      },
       [`GET ${base}/issues/12/comments`]: { body: state ? [summary] : [] },
       [`GET ${base}/pulls/12`]: { body: pullRequest },
       [`GET ${base}/pulls/12/files`]: { body: [changedFile] },

@@ -3,7 +3,11 @@ import type { AnswerResult, ReviewResult } from "~/core/review/result.js";
 import { makeCtx } from "~/shell/commandContext.testUtils.js";
 
 import { connectDeps } from "./connectDeps.testUtils.js";
-import { type FakePullRequest, headSha } from "./pullRequest.testUtils.js";
+import {
+  type FakePullRequest,
+  headSha,
+  mergeBase as defaultMergeBase,
+} from "./pullRequest.testUtils.js";
 import { handleReviewPost } from "./index.js";
 
 /** What starts the workflow by hand, or from the merge queue's own run of it. */
@@ -45,6 +49,7 @@ export async function runPost(
     approve?: boolean;
     event?: string;
     fix?: boolean;
+    mergeBase?: string;
     payload?: unknown;
     reviewed?: string;
     withApp?: boolean;
@@ -56,6 +61,7 @@ export async function runPost(
     approve = true,
     event = "workflow_dispatch",
     fix = true,
+    mergeBase = defaultMergeBase,
     reviewed = headSha,
     withApp = true,
     withMergeToken = false,
@@ -84,7 +90,13 @@ export async function runPost(
   });
   const answer = await handleReviewPost(
     ctx,
-    { approve, fix, headSha: reviewed, resultFile: "/result.json" },
+    {
+      approve,
+      fix,
+      headSha: reviewed,
+      mergeBase,
+      resultFile: "/result.json",
+    },
     deps,
   );
   const writes = allWrites().filter(

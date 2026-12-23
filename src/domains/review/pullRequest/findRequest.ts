@@ -23,12 +23,13 @@ const nothing = (reason: string): Nothing => ({ reason, type: "nothing" });
  */
 export function reviewOf(
   summary: Summary | undefined,
-  headSha: string,
+  { headSha, mergeBase }: { headSha: string; mergeBase: string | undefined },
 ): (ReviewState & { verdict: Verdict }) | undefined {
   const state = summary?.state;
-  return state?.verdict !== undefined && state.reviewedCommit === headSha
-    ? { ...state, verdict: state.verdict }
-    : undefined;
+  if (state?.verdict === undefined || state.reviewedCommit !== headSha)
+    return undefined;
+  const { reviewedMergeBase = mergeBase, verdict } = state;
+  return reviewedMergeBase === mergeBase ? { ...state, verdict } : undefined;
 }
 
 export const notReviewedYet = nothing(

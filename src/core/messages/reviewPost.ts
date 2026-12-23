@@ -33,6 +33,8 @@ export const reviewPostMessages = {
     "The review skill's auto-merge is none of fast, all and off, so this review turns on auto-merge for no pull request.",
   badHeadSha:
     "--head-sha must be the full commit the review job read, 40 characters long.",
+  badMergeBase:
+    "--merge-base must be the full commit the review job found, 40 characters long.",
   badPullRequest: "--pull-request must be the pull request's number.",
   badResult: (reason: string) =>
     `The result file can't be used: ${reason} Nothing in it was posted.`,
@@ -104,8 +106,6 @@ export const reviewPostMessages = {
     `GitHub refused to request ${handle}: ${withoutPeriod(reason)}.`,
   runReleased: (id: number) =>
     `Started the CI run ${id}, which GitHub held because this review pushed the commit.`,
-  runStartUnknown: (reason: string) =>
-    `Could not read when this review started: ${withoutPeriod(reason)}. The check shows the time it was posted.`,
   runsNotReleased: (reason: string) =>
     `Could not start the CI that GitHub holds on the fix: ${withoutPeriod(reason)}. Check that this job has actions: write, or approve the waiting runs on the pull request.`,
   slowNotFixed:

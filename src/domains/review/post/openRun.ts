@@ -15,6 +15,7 @@ export type ReviewPostOptions = {
   fix: boolean;
   /** The commit the review job read, or empty when it never got that far. */
   headSha: string;
+  mergeBase?: string;
   resultFile: string;
 };
 
@@ -40,7 +41,7 @@ export async function openRun(
   {
     clients,
     log,
-    options: { fix, headSha: reviewed },
+    options: { fix, headSha: reviewed, mergeBase },
     reportProblem,
     run: { repository, runUrl, serverUrl },
   }: RunInput,
@@ -73,6 +74,7 @@ export async function openRun(
       fixer,
       links: { headSha, pullRequest, repository, serverUrl },
       log,
+      mergeBase: mergeBase || undefined,
       reportProblem,
       repositoryPath: `/repos/${repository}`,
       runUrl,

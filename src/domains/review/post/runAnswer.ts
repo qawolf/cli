@@ -60,11 +60,14 @@ export async function runAnswer({
   );
   if (opened.type === "moved")
     return reviewPostMessages.moved(shortCommit(opened.headSha));
-  const { context, inputs, readHead } = opened;
+  const { inputs, readHead } = opened;
+  const { headSha } = opened.context.links;
+  const { mergeBase } = opened.context;
   const skipped = reasonToSkip(inputs.pullRequest);
   if (skipped !== undefined) return skipped;
-  const review = reviewOf(inputs.summary, context.links.headSha);
+  const review = reviewOf(inputs.summary, { headSha, mergeBase });
   if (review === undefined) return notReviewedYet.reason;
+  const context = { ...opened.context, mergeBase: review.reviewedMergeBase };
 
   const { alwaysSlow, autoMerge, skillPaths } = await readSkillRules(context);
   const request: AnswerRequest = {

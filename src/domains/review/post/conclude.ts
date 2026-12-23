@@ -97,6 +97,7 @@ export async function conclude(
     findings,
     lane,
     reviewedCommit: headSha,
+    reviewedMergeBase: context.mergeBase,
     verdict,
   });
   const view: ReviewedView = {

@@ -13,6 +13,7 @@ type Step = {
 };
 type Job = {
   if: string;
+  outputs: Record<string, string>;
   permissions: Record<string, string>;
   steps: Step[];
 };
@@ -104,6 +105,17 @@ describe("renderReviewWorkflow", () => {
       "take-back-approval",
     );
     expect(render("codex")).not.toContain("--no-approve");
+  });
+
+  it.each([
+    ["head-sha", "HEAD_SHA"],
+    ["merge-base", "MERGE_BASE"],
+  ])("hands %s from the review job to the job that posts", (name, variable) => {
+    const { post, review } = parse(render("codex")).jobs;
+    const step = post.steps.find(({ run }) => run?.includes("review post"));
+    expect(review.outputs[name]).toContain(`steps.prepare.outputs.${name} }`);
+    expect(step?.env?.[variable]).toContain(`needs.review.outputs.${name} `);
+    expect(step?.run).toContain(`--${name} "$${variable}"`);
   });
 
   it("refuses a model name that could add lines to the file", () => {

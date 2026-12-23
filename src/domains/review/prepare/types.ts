@@ -18,6 +18,7 @@ export type Prepared =
   | {
       /** The commit the prompt is about. */
       headSha: string;
+      mergeBase?: string;
       prompt: string;
       resultFile: string;
       type: "ready";

@@ -1,6 +1,7 @@
 import type { FakeTree } from "~/domains/review/pullRequest/fakeTree.testUtils.js";
 
 export const headSha = "4e1c9d2".padEnd(40, "0");
+export const mergeBase = "b45e0fc".padEnd(40, "0");
 export const queueCommit = "9ae0e00".padEnd(40, "0");
 export const repository = "acme/shop";
 export const root = `/repos/${repository}`;
@@ -57,7 +58,6 @@ export function makePullRequest() {
     held: [] as { actor: string; commit: string; id: number }[],
     /** Who changed any file on the base branch, the newest first. */
     history: [] as string[],
-    jobStarts: ["2026-12-22T04:03:00Z", "2026-12-22T04:01:00Z"],
     labels: [] as string[],
     /** The commit GitHub shows in the merge queue. Empty when it isn't in one. */
     queueCommit,

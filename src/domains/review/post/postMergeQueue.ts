@@ -89,7 +89,13 @@ export async function postMergeQueue({
   if (!isQueued) log(reviewPostMessages.notInQueue);
 
   const read = (postedBy: readonly Clients["postsAs"][]) =>
-    findCheck({ client, commit: headSha, postedBy, repositoryPath });
+    findCheck({
+      client,
+      commit: headSha,
+      postedBy,
+      pullRequest,
+      repositoryPath,
+    });
   // An app's own check wins: any workflow can post as github-actions.
   const appCheck = await read(reviewApps);
   const check =
@@ -102,6 +108,7 @@ export async function postMergeQueue({
     clients: postAs,
     commit: queueCommit,
     passed,
+    pullRequest,
     repositoryPath,
     text: passed
       ? "Passed on the pull request"

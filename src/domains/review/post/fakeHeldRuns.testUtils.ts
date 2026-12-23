@@ -17,11 +17,6 @@ export function answerHeldRuns(
         .map(({ actor, id }) => ({ actor: { login: actor }, id })),
     },
   }));
-  on(`GET ${root}/actions/runs/77/jobs`, () =>
-    pull.jobStarts.length === 0
-      ? { body: { message: "Not Found" }, status: 404 }
-      : { body: { jobs: pull.jobStarts.map((at) => ({ started_at: at })) } },
-  );
   for (const { id } of pull.held)
     on(`POST ${root}/actions/runs/${id}/approve`, () => {
       if (pull.refusesRelease)

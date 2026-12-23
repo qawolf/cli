@@ -38,6 +38,7 @@ const reviewed = (commit: string): ReviewState => ({
   lane: "fast",
   lessons: [],
   reviewedCommit: commit,
+  reviewedMergeBase: "fork-point",
   version: 1,
 });
 const noMore = {
@@ -65,6 +66,7 @@ describe("qawolf review prepare", () => {
       "model=gpt-6.2-sol",
       "reasoning=",
       `head-sha=${first}`,
+      "merge-base=fork-point",
       "run=true",
       "task=review",
     ]);

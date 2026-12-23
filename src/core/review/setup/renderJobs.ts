@@ -42,6 +42,7 @@ ${filter}
       pull-requests: read
     outputs:
       head-sha: \${{ steps.prepare.outputs.head-sha }}
+      merge-base: \${{ steps.prepare.outputs.merge-base }}
       run: \${{ steps.prepare.outputs.run }}
     steps:
       # The default branch, so the agent's instructions are ones that were reviewed.
@@ -111,5 +112,6 @@ ${nodeAndCli(cliVersion)}
           GH_TOKEN: \${{ github.token }}
           ${mergeTokenName}: \${{ secrets.${mergeTokenName} }}
           HEAD_SHA: \${{ needs.review.outputs.head-sha || github.event.pull_request.head.sha }}
-        run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA"${noApprove}`;
+          MERGE_BASE: \${{ needs.review.outputs.merge-base }}
+        run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA" --merge-base "$MERGE_BASE"${noApprove}`;
 }
