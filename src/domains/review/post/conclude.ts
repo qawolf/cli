@@ -96,6 +96,7 @@ export async function conclude(
     before,
     findings,
     lane,
+    reviewedBaseBranch: inputs.pullRequest.baseRef,
     reviewedCommit: headSha,
     reviewedMergeBase: context.mergeBase,
     verdict,

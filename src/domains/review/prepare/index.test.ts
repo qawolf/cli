@@ -37,6 +37,7 @@ const reviewed = (commit: string): ReviewState => ({
   fixPasses: 0,
   lane: "fast",
   lessons: [],
+  reviewedBaseBranch: "main",
   reviewedCommit: commit,
   reviewedMergeBase: "fork-point",
   version: 1,

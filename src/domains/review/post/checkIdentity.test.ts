@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { readStateBlock } from "~/core/review/state.js";
+
 import {
   type FakePullRequest,
   headSha,
@@ -31,6 +33,15 @@ describe("which change a check is for", () => {
     const pull = makePullRequest();
     await runPost(pull, makeResult());
     expect(identitiesOf(pull)).toEqual([`pull/12/merge-base/${mergeBase}`]);
+  });
+
+  it("remembers the base branch, so another one gets a review of its own", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, makeResult());
+    expect(readStateBlock(pull.comments[0]?.body ?? "")).toMatchObject({
+      reviewedBaseBranch: "main",
+      reviewedMergeBase: mergeBase,
+    });
   });
 
   it("names the new base once the same commit is reviewed again", async () => {

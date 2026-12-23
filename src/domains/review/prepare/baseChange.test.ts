@@ -13,8 +13,15 @@ const second = "# Look again at";
 
 describe("a pull request that changed its base branch", () => {
   it.each([
-    ["from another base", "older-fork-point"],
-    ["by a version that kept no base", undefined],
+    [
+      "from another base",
+      { reviewedBaseBranch: "next", reviewedMergeBase: "older-fork-point" },
+    ],
+    [
+      "into another branch with the same base",
+      { reviewedBaseBranch: "next", reviewedMergeBase: "fork-point" },
+    ],
+    ["by a version that kept no base", {}],
   ])(
     "gets a full review of the same commit, reviewed %s",
     async (_, before) => {
@@ -30,7 +37,7 @@ describe("a pull request that changed its base branch", () => {
           ...emptyReviewState,
           lane: "fast",
           reviewedCommit: first,
-          reviewedMergeBase: before,
+          ...before,
         },
       });
       expect(await read("prompt.md")).toContain(full);
@@ -59,6 +66,7 @@ describe("a pull request that changed its base branch", () => {
         state: {
           ...emptyReviewState,
           lane: "fast",
+          reviewedBaseBranch: "main",
           reviewedCommit: "0ld",
           reviewedMergeBase: "older-fork-point",
         },

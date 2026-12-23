@@ -10,6 +10,7 @@ export function nextState({
   before,
   findings,
   lane,
+  reviewedBaseBranch,
   reviewedCommit,
   reviewedMergeBase,
   verdict,
@@ -18,6 +19,7 @@ export function nextState({
   before: ReviewState;
   findings: FindingState[];
   lane: Lane;
+  reviewedBaseBranch: string;
   reviewedCommit: string;
   reviewedMergeBase: string | undefined;
   verdict: Verdict;
@@ -29,6 +31,7 @@ export function nextState({
     lane,
     lastFix: before.lastFix,
     lessons: before.lessons,
+    reviewedBaseBranch,
     reviewedCommit,
     reviewedMergeBase,
     verdict: {

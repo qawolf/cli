@@ -12,14 +12,15 @@ export async function prepareReview(input: PrepareInput): Promise<Prepared> {
   const read = await readOpenPullRequest(ref);
   if (read.type === "nothing") return read;
   const { mergeBase, pullRequest, summary } = read;
-  const { baseSha, headSha } = pullRequest;
+  const { baseRef, baseSha, headSha } = pullRequest;
   // A second attempt means the first one stopped somewhere, maybe before the check.
   const isAskedFor =
     runner.GITHUB_EVENT_NAME === "workflow_dispatch" ||
     runner.GITHUB_RUN_ATTEMPT !== "1";
   const isReviewed =
     lastReviewedCommit(summary?.state) === headSha &&
-    summary?.state?.reviewedMergeBase === mergeBase;
+    summary?.state?.reviewedBaseBranch === baseRef &&
+    summary.state.reviewedMergeBase === mergeBase;
   if (isReviewed && !isAskedFor)
     return { reason: "This commit is already reviewed.", type: "nothing" };
 
