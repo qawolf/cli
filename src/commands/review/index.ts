@@ -79,7 +79,7 @@ Examples:
     );
 
   declareCommandKind(review.command("take-back", { hidden: true }), "write")
-    .description("Take back the approval of an older commit, in the workflow")
+    .description("Take back an approval that is out of date, in the workflow")
     .requiredOption("--pull-request <number>", "The pull request's number")
     .action((flags: { pullRequest: string }, command: Command) =>
       withContext(signals, (ctx) =>

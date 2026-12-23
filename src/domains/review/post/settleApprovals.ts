@@ -1,7 +1,7 @@
 import type { Lane } from "~/core/review/result.js";
 
 import type { Review } from "./readReviews.js";
-import { takeBackApprovals, takeBackOlderApprovals } from "./takeBack.js";
+import { takeBackApprovals, takeBackOutdatedApprovals } from "./takeBack.js";
 import type { PostContext } from "./types.js";
 
 export async function settleApprovals(
@@ -10,7 +10,9 @@ export async function settleApprovals(
   { isClean, isDone, lane }: { isClean: boolean; isDone: boolean; lane: Lane },
 ): Promise<{ isStaleApprovalLeft: boolean }> {
   if (lane === "fast" && isDone) {
-    await takeBackOlderApprovals(context, reviews);
+    await takeBackOutdatedApprovals(context, reviews, {
+      isBaseChanged: false,
+    });
     return { isStaleApprovalLeft: false };
   }
   const areAllGone = await takeBackApprovals(

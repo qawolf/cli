@@ -2,22 +2,10 @@ import { lessonBranchPrefix, mergeTokenName } from "~/core/review/names.js";
 
 import type { ReviewAgent } from "./agents.js";
 import type { AgentSteps } from "./agentSteps/types.js";
-import {
-  checkout,
-  downloadArtifact,
-  setupNode,
-  uploadArtifact,
-} from "./actionPins.js";
+import { checkout, downloadArtifact, uploadArtifact } from "./actionPins.js";
+import { isNotOnlyText, nodeAndCli, postQueue } from "./workflowParts.js";
 
 const resultPath = "${{ runner.temp }}/qawolf-code-review";
-
-const nodeAndCli = (cliVersion: string) => `      - uses: ${setupNode}
-        with:
-          node-version: "24"
-          package-manager-cache: false
-      # Installed, not run with npx: npx fails in a repository whose own package has this name.
-      - name: Install the QA Wolf CLI
-        run: npm install --global @qawolf/cli@${cliVersion}`;
 
 export function renderReviewJob({
   agents,
@@ -43,7 +31,8 @@ ${filter}
     concurrency:
       group: >-
         qawolf-code-review-\${{
-        ((github.event_name == 'pull_request_target' && github.event.action != 'closed') ||
+        ((github.event_name == 'pull_request_target' && github.event.action != 'closed' &&
+        ${isNotOnlyText}) ||
         (github.event_name == 'workflow_dispatch' && !inputs.comment-id))
         && format('pull-request-{0}', github.event.pull_request.number || inputs.pull-request)
         || format('run-{0}', github.run_id) }}
@@ -77,30 +66,6 @@ ${agents.map(({ run }) => run).join("\n")}
           if-no-files-found: error
           overwrite: true`;
 }
-
-const postQueue =
-  "qawolf-code-review-post-${{ github.event.pull_request.number || github.event.issue.number || inputs.pull-request }}";
-
-export const renderTakeBackJob = (cliVersion: string) => `  take-back-approval:
-    if: >-
-      github.event_name == 'pull_request_target' &&
-      (github.event.action == 'synchronize' || github.event.action == 'reopened') &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    concurrency:
-      group: ${postQueue}
-      queue: max
-    permissions:
-      id-token: write
-      pull-requests: write
-    steps:
-${nodeAndCli(cliVersion)}
-      - name: Take back the approval of an older commit
-        env:
-          GH_TOKEN: \${{ github.token }}
-          PULL_REQUEST: \${{ github.event.pull_request.number }}
-        run: qawolf review take-back --pull-request "$PULL_REQUEST"`;
 
 export function renderPostJob({
   approve,

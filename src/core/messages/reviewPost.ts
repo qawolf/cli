@@ -79,10 +79,10 @@ export const reviewPostMessages = {
     `There is no answer to post. ${reason} Run all jobs of this run again.`,
   nothingFixed:
     "None of the suggestions could be fixed. The lines above say why.",
-  olderApprovals: (count: number) =>
+  outdatedApprovals: (count: number) =>
     count === 0
-      ? "This review has no approval of an older commit."
-      : "Took back this review's approval of an older commit.",
+      ? "This review has no approval that is out of date."
+      : "Took back this review's approval, because it was out of date.",
   replyAnswered: (kind: string) => `Answered the reply (${kind}).`,
   reviewNotStarted: (pullRequest: number, reason: string) =>
     `Could not start the review of #${pullRequest}: ${withoutPeriod(reason)}. Check that this job has actions: write. Then push to that branch, or run the review workflow by hand for pull request ${pullRequest}.`,

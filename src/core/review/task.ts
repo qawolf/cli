@@ -50,6 +50,14 @@ const dispatchEventSchema = z.object({
 
 const skip = (reason: string): ReviewTask => ({ reason, type: "skip" });
 
+const baseChangeSchema = z.object({
+  action: z.literal("edited"),
+  changes: z.object({ base: z.object({}) }),
+});
+
+export const isBaseChange = (payload: unknown) =>
+  baseChangeSchema.safeParse(payload).success;
+
 function taskOfPullRequest(payload: unknown, repository: string): ReviewTask {
   const { action, pull_request: pullRequest } =
     pullRequestEventSchema.parse(payload);
@@ -58,6 +66,8 @@ function taskOfPullRequest(payload: unknown, repository: string): ReviewTask {
     return skip("The pull request is from a fork.");
   if (action === "closed")
     return { pullRequest: pullRequest.number, type: "learn" };
+  if (action === "edited" && !isBaseChange(payload))
+    return skip("Only the pull request's title or text changed.");
   if (pullRequest.draft) return skip("The pull request is a draft.");
   return { pullRequest: pullRequest.number, type: "review" };
 }
