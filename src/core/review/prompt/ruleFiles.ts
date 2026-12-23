@@ -44,7 +44,7 @@ export function describeRulesForSmallPush({
         ]),
     ...nearby.map(
       (path) =>
-        `- \`${path}\`: read it only when the new commits change a file in its folder.`,
+        `- \`${path}\`: read it only when the new commits change a file in its folder, or when a reply that you answer is about a file there.`,
     ),
     "",
     "A finding that breaks one of these rules quotes it in `rule`.",

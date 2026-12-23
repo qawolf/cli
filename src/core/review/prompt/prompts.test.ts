@@ -84,6 +84,7 @@ describe("the review prompt", () => {
       prompt.split("\n").find((line) => line.startsWith(`- \`${file}\`:`));
     expect(about("skill.md")).toContain("read this one file");
     expect(about("AGENTS.md")).toContain("only when the new commits change");
+    expect(about("AGENTS.md")).toContain("a reply that you answer");
     const everyRule = "points to a skill or a document";
     expect(prompt).not.toContain(everyRule);
     const larger = { ...secondLook, isSmallPush: false };

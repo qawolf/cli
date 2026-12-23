@@ -74,11 +74,12 @@ describe("what a push since the last review leads to", () => {
   });
 
   it.each([
-    ["shorter for a small push", 10, true],
-    ["as thorough as the first review for a larger push", 60, false],
-  ])("is %s", async (_, lines, isShorter) => {
+    ["shorter for 50 changed lines", "new line\n".repeat(48), true],
+    ["thorough for 51 changed lines", "new line\n".repeat(49), false],
+    ["thorough for a file without lines", "\0", false],
+  ])("is %s", async (_, content, isShorter) => {
     const { repository, reviewPush } = await setUp();
-    await repository.commit({ "src/a.ts": "new line\n".repeat(lines) });
+    await repository.commit({ "src/a.ts": content });
     const { prompt } = await reviewPush();
     expect(prompt).toContain(second);
     expect(prompt.includes("## How to review")).toBe(!isShorter);

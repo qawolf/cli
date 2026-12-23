@@ -8,6 +8,7 @@ import { parseReviewResult } from "~/core/review/result.js";
 import type { ReviewState } from "~/core/review/state.js";
 import { makeTmpDirTracker } from "~/shell/tmpDir.testUtils.js";
 
+import { workflowFor } from "./prepare.testUtils.js";
 import { makeReviewedPullRequest, threadsWith } from "./push.testUtils.js";
 
 const tmp = makeTmpDirTracker("qawolf-kept-result-");
@@ -111,7 +112,16 @@ describe("a push that changes nothing in the pull request", () => {
       "the last run left no result",
       { state: { ...state, verdict: undefined } },
     ],
-    ["the agent's step always runs", { codingAgent: "custom" }],
+    ["the team wrote its own step", { workflow: workflowFor("custom") }],
+    [
+      "an older workflow starts the agent on every run",
+      {
+        workflow: workflowFor("codex").replaceAll(
+          /outputs\.agent == '\w+'/g,
+          "outputs.run == 'true'",
+        ),
+      },
+    ],
   ])("gets a second look when %s", async (_, options) => {
     const review = await mergeNewerBase(elsewhere);
     const { prompt, read } = await review(options);
@@ -124,5 +134,23 @@ describe("a push that changes nothing in the pull request", () => {
     const { prompt } = await review();
     expect(prompt).toContain("# Look again at");
     expect(prompt).toContain("## How to review");
+  });
+
+  it("gets a second look when one of its files is now part of the base branch", async () => {
+    const made = await makeReviewedPullRequest(await tmp.makeTmpDir());
+    const { forkPoint, git, repository, reviewPush } = made;
+    const reviewedCommit = await repository.commit({ "docs/a.md": "how\n" });
+    await git("checkout", "-q", "-b", "newer-main", forkPoint);
+    const absorbed = { "src/a.ts": "one\n2\n", ...elsewhere };
+    const mergeBase = await repository.commit(absorbed);
+    await git("checkout", "-q", "main");
+    await git("merge", "-q", "--no-edit", "newer-main");
+    const { prompt, since } = await reviewPush({
+      files: ["docs/a.md"],
+      mergeBase,
+      state: { reviewedCommit, verdict: state.verdict },
+    });
+    expect(prompt).toContain("# Look again at");
+    expect(since).toContain("- src/a.ts");
   });
 });

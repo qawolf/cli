@@ -40,7 +40,7 @@ export async function makeReviewedPullRequest(root: string) {
     threads?: Answer;
   } & Pick<
     NonNullable<Parameters<typeof prepare>[0]>,
-    "codingAgent" | "env"
+    "env" | "workflow"
   > = {}) {
     await repository.pushPullRequest();
     const head = { ...pullRequest.head, sha: await git("rev-parse", "HEAD") };
