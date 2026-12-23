@@ -14,11 +14,15 @@ export type PromptFiles = {
 /** Rule files that exist on the default branch, as paths inside the repository. */
 export type RuleFiles = { nearby: readonly string[]; skill?: string };
 
+export type EarlierFindings = {
+  open: string | undefined;
+  settled: string | undefined;
+};
+
 export type ReviewPromptInput = {
+  earlier: EarlierFindings;
   files: PromptFiles;
   isListCut: boolean;
-  /** The findings an earlier review left open, when there are any. */
-  openFindings: string | undefined;
   rules: RuleFiles;
   /** Such as `pull request #12 in acme/shop`. Never the author's words. */
   subject: string;

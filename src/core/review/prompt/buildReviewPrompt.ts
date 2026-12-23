@@ -10,7 +10,7 @@ import {
   describeReviewFolders,
   describeTrust,
 } from "./trust.js";
-import { describeOpenFindings } from "./openFindings.js";
+import { describeEarlierFindings, earlierFiles } from "./earlierFindings.js";
 import type { ReviewPromptInput } from "./types.js";
 
 /** Joins sections with one empty line between them. */
@@ -19,9 +19,9 @@ export function joinSections(sections: readonly (readonly string[])[]): string {
 }
 
 export function buildReviewPrompt({
+  earlier,
   files,
   isListCut,
-  openFindings,
   rules,
   subject,
 }: ReviewPromptInput): string {
@@ -32,12 +32,12 @@ export function buildReviewPrompt({
       "You are the last careful reader before this change merges. Find what would break for the people who use this software or run it, and decide whether a person has to approve it. Nobody can answer questions while you work.",
     ],
     describeFiles(files, describeReviewFolders(files.codeFolder)),
-    describeTrust(files, openFindings === undefined ? [] : [openFindings]),
+    describeTrust(files, earlierFiles(earlier)),
     describeRuleFiles(rules),
     howToReview,
     howToPickLevel,
     describeLanes({ isListCut, rules }),
-    ...(openFindings === undefined ? [] : [describeOpenFindings(openFindings)]),
+    ...describeEarlierFindings(earlier),
     describeResult(files.result),
     describeLastCheck(files.result),
   ]);

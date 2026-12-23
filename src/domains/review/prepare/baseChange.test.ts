@@ -55,24 +55,22 @@ describe("a pull request that changed its base branch", () => {
   ])(
     "reads a small push after the base moved %s as: %s",
     async (status, prompt) => {
-      const { changedFile, first, prepare } = await makePullRequest(
+      const { forkPoint, prepare } = await makePullRequest(
         await tmp.makeTmpDir(),
       );
       const { read } = await prepare({
         handlers: {
-          [`GET /repos/acme/shop/compare/0ld...${first}`]: {
-            body: { files: [changedFile], status: "ahead" },
-          },
-          "GET /repos/acme/shop/compare/older-fork-point...fork-point": {
-            body: { files: [], status },
+          [`GET /repos/acme/shop/compare/${forkPoint}...newer-fork-point`]: {
+            body: { status },
           },
         },
+        mergeBase: "newer-fork-point",
         state: {
           ...emptyReviewState,
           lane: "fast",
           reviewedBaseBranch: "main",
-          reviewedCommit: "0ld",
-          reviewedMergeBase: "older-fork-point",
+          reviewedCommit: forkPoint,
+          reviewedMergeBase: forkPoint,
         },
       });
       expect(await read("prompt.md")).toContain(prompt);
