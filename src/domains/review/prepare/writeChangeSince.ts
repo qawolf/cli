@@ -22,6 +22,7 @@ export type ChangeSince = {
 };
 
 const maxLinesOfSmallPush = 50;
+const allChanges = ["--ignore-submodules=none"];
 
 const countChangedLines = (numstat: string): number =>
   numstat
@@ -78,8 +79,12 @@ async function describeFilesBothChanged(
   if (mergeBase === mergeBaseBefore) return "";
   const git = makeGit(deps);
   const listChanged = async (before: string, after: string) => {
-    const args = ["diff", "--name-only", "--no-renames", before, after];
-    const names = await git("list what the base branch changed", args);
+    const args = ["diff", ...allChanges, "--name-only", "--no-renames"];
+    const names = await git("list what the base branch changed", [
+      ...args,
+      before,
+      after,
+    ]);
     return names.split("\n").filter((name) => name !== "");
   };
   const byBase = new Set(await listChanged(mergeBaseBefore, mergeBase));
@@ -116,6 +121,7 @@ export async function writeChangeSince(
   const compare = (...options: string[]) =>
     makeGit(deps)("compare with the last review", [
       "diff",
+      ...allChanges,
       "--no-color",
       "--no-ext-diff",
       "--no-textconv",

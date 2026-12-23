@@ -10,6 +10,7 @@ import { makeTmpDirTracker } from "~/shell/tmpDir.testUtils.js";
 
 import { workflowFor } from "./prepare.testUtils.js";
 import { makeReviewedPullRequest, threadsWith } from "./push.testUtils.js";
+import { runGit } from "./repository.testUtils.js";
 
 const tmp = makeTmpDirTracker("qawolf-kept-result-");
 afterEach(() => tmp.cleanup());
@@ -149,6 +150,18 @@ describe("a push that changes nothing in the pull request", () => {
     const { prompt } = await review();
     expect(prompt).toContain("# Look again at");
     expect(prompt).toContain("## How to review");
+  });
+
+  it("gets a second look at a new commit of a submodule that git ignores", async () => {
+    const made = await makeReviewedPullRequest(await tmp.makeTmpDir());
+    const { first, git, repository, reviewPush } = made;
+    const ignoring = ["config", "diff.ignoreSubmodules", "all"];
+    await runGit(repository.checkout, ...ignoring);
+    const link = `160000,${first},lib`;
+    await git("update-index", "--add", "--cacheinfo", link);
+    await git("commit", "-q", "-m", "move the submodule");
+    const { since } = await reviewPush({ state: { verdict: state.verdict } });
+    expect(since).toContain(`+Subproject commit ${first}`);
   });
 
   it("gets a second look when one of its files is now part of the base branch", async () => {
