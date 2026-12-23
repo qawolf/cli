@@ -19,6 +19,7 @@ export async function lookAtTheRest(
     inputs.reviews,
     "The newest changes wait for their review.",
   );
+  const before = inputs.summary?.state ?? emptyReviewState;
   const autoMergeBy = await setAutoMerge(context, inputs, {
     isReady: false,
     needsPerson: true,
@@ -26,7 +27,7 @@ export async function lookAtTheRest(
   const reason = await readMove();
   if (reason !== undefined) return { reason, type: "moved" };
   const state = {
-    ...(inputs.summary?.state ?? emptyReviewState),
+    ...before,
     autoMergeBy,
     findings,
     lastLook,
@@ -52,7 +53,7 @@ export async function lookAtTheRest(
     context,
     { ...inputs, summary: posted.summary },
     {
-      state,
+      state: { ...state, findings: before.findings },
       view: {
         problem: "The review of the newest changes did not start.",
         runUrl,

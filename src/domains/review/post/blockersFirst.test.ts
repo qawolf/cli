@@ -90,6 +90,21 @@ describe("a check of the open findings", () => {
     expect(pull.started).toEqual([{ "pull-request": "12" }]);
   });
 
+  it("starts the look when the job runs again after it couldn't", async () => {
+    const { id, post, pull } = await pushed();
+    await post({ settled: [], version: 1 });
+    const answers = [{ action: "settle", id, note: "Both are kept." }];
+    const reply = replyTo(pull, "We want both.");
+    pull.refusesToStart = true;
+    await post({ answers, version: 1 }, reply);
+    expect(newestCheck(pull)?.title).toBe("Not reviewed");
+    pull.refusesToStart = false;
+    await post({ answers, version: 1 }, reply);
+    expect(newestCheck(pull)?.title).toBe("Reviewing");
+    expect(pull.started).toEqual([{ "pull-request": "12" }]);
+    expect(pull.threads[0]?.replies).toHaveLength(2);
+  });
+
   it("doesn't pass when GitHub refuses a fix while the rest has no review", async () => {
     const { post, pull } = await pushed([weakTest, twiceSaved]);
     const { findings = [] } = stateOf(pull) ?? {};
