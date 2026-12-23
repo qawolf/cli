@@ -6,7 +6,6 @@ import type { GitHubClient } from "~/shell/github/types.js";
 import type { SpawnFn } from "~/shell/spawn.js";
 
 import type { AgentTask } from "./agentTask.js";
-import { canSkipAgent } from "./canSkipAgent.js";
 import { prepareAnswer } from "./prepareAnswer.js";
 import { prepareLessons } from "./prepareLessons.js";
 import { prepareReview } from "./prepareReview.js";
@@ -23,14 +22,12 @@ export type PrepareDeps = {
   spawn: SpawnFn;
 };
 
-async function prepareTask({
+function prepareTask({
   agent,
-  cwd,
   input,
   task,
 }: {
   agent: ReviewAgent;
-  cwd: string;
   input: PrepareInput;
   task: AgentTask;
 }): Promise<Prepared> {
@@ -39,7 +36,7 @@ async function prepareTask({
       return prepareLessons(input);
     case "review":
       return prepareReview(input, {
-        canKeepResult: await canSkipAgent({ agent, cwd, fs: input.fs }),
+        canKeepResult: agent !== "custom",
         isBaseChanged: task.isBaseChanged,
       });
     case "fix-all":
@@ -80,12 +77,10 @@ export async function runTask({
     },
     runner,
   };
-  const prepared = await prepareTask({ agent, cwd, input, task });
+  const prepared = await prepareTask({ agent, input, task });
   if (prepared.type === "nothing") return prepared;
-  if (prepared.type === "kept") {
+  if (prepared.type === "kept")
     await fs.writeFile(prepared.resultFile, JSON.stringify(prepared.result));
-    return prepared;
-  }
   const promptFile = join(folder, "prompt.md");
   await fs.writeFile(promptFile, prepared.prompt);
   await writeRunnerValues({

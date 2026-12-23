@@ -1,3 +1,4 @@
+import { buildKeptPrompt } from "~/core/review/prompt/buildKeptPrompt.js";
 import { buildReviewPrompt } from "~/core/review/prompt/buildReviewPrompt.js";
 import { buildSecondLookPrompt } from "~/core/review/prompt/buildSecondLookPrompt.js";
 import type { ReviewPromptInput } from "~/core/review/prompt/types.js";
@@ -81,6 +82,7 @@ export async function prepareReview(
   )
     return {
       ...shared,
+      prompt: buildKeptPrompt(shared.resultFile),
       result: { ...state.verdict, findings: [], version: 1 },
       type: "kept",
     };

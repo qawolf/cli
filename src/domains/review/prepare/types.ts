@@ -19,6 +19,7 @@ export type Prepared =
   | {
       headSha: string;
       mergeBase: string;
+      prompt: string;
       result: ReviewResult;
       resultFile: string;
       type: "kept";

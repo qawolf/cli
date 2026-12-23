@@ -58,22 +58,23 @@ function describePrepared(
 /** `qawolf review prepare`: the step before the team's agent, in the job that can't write to GitHub. */
 export async function handleReviewPrepare(
   ctx: CommandContext,
-  { codingAgent, model }: PrepareOptions,
+  options: PrepareOptions,
   deps: PrepareDeps,
 ): Promise<CommandResult> {
   try {
     const runner = readRunnerEnv(deps.env);
     const settings = await chooseAgent({
       checkout: deps.cwd,
-      fallback: fallbackOf(codingAgent, model),
+      fallback: fallbackOf(options.codingAgent, options.model),
       fs: ctx.fs,
     });
+    const { agent, model, reasoning } = settings;
     const task = agentTaskOf(await readTask(ctx.fs, runner));
     const prepared =
       task.type === "nothing"
         ? task
         : await runTask({
-            agent: settings.agent,
+            agent,
             deps,
             fs: ctx.fs,
             runner,
@@ -86,7 +87,9 @@ export async function handleReviewPrepare(
         prepared.type === "nothing"
           ? { run: "false" }
           : {
-              ...(prepared.type === "ready" ? settings : {}),
+              ...(prepared.type === "ready" ? { agent } : {}),
+              model,
+              reasoning,
               "head-sha": prepared.headSha,
               "merge-base": prepared.mergeBase ?? "",
               run: "true",

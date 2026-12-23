@@ -8,7 +8,6 @@ import { parseReviewResult } from "~/core/review/result.js";
 import type { FindingState, ReviewState } from "~/core/review/state.js";
 import { makeTmpDirTracker } from "~/shell/tmpDir.testUtils.js";
 
-import { workflowFor } from "./prepare.testUtils.js";
 import { makeReviewedPullRequest, threadsWith } from "./push.testUtils.js";
 import { runGit } from "./repository.testUtils.js";
 
@@ -76,6 +75,7 @@ async function mergeNewerBase(files: Record<string, string>) {
   return (options: Parameters<typeof reviewPush>[0] = {}) =>
     reviewPush({ compared, mergeBase, state, threads: thread(), ...options });
 }
+const nothingToReview = "# Nothing to review";
 const elsewhere = { "src/other.ts": "theirs\n" };
 
 describe("a push that changes nothing in the pull request", () => {
@@ -83,9 +83,9 @@ describe("a push that changes nothing in the pull request", () => {
     const review = await mergeNewerBase(elsewhere);
     const { output, prompt, read, result } = await review();
     expect(result).toBeUndefined();
-    expect(prompt).toBe("");
+    expect(prompt).toContain(nothingToReview);
     expect(output).toMatch(/^run<<.+\ntrue$/m);
-    expect(output).not.toMatch(/^(agent|model)<</m);
+    expect(output).not.toMatch(/^agent<</m);
     const parsed = parseReviewResult((await read("result.json")) ?? "");
     expect(parsed).toMatchObject({
       leftOut: [],
@@ -102,7 +102,7 @@ describe("a push that changes nothing in the pull request", () => {
       state: { ...state, findings: [blocker] },
       threads: thread(),
     });
-    expect(prompt).toBe("");
+    expect(prompt).toContain(nothingToReview);
   });
 
   it("keeps it when every reply to an open finding has its answer", async () => {
@@ -111,7 +111,7 @@ describe("a push that changes nothing in the pull request", () => {
       comment(10, "sam", "They come back."),
       comment(11, "qa-wolf", `${answerMarkerOf(10, "hold")}\nThey don't.`),
     );
-    expect((await review({ threads })).prompt).toBe("");
+    expect((await review({ threads })).prompt).toContain(nothingToReview);
   });
 
   it.each([
@@ -128,16 +128,7 @@ describe("a push that changes nothing in the pull request", () => {
       "the last run left no result",
       { state: { ...state, verdict: undefined } },
     ],
-    ["the team wrote its own step", { workflow: workflowFor("custom") }],
-    [
-      "the workflow starts the agent on every run",
-      {
-        workflow: workflowFor("codex").replaceAll(
-          "outputs.agent == 'codex'",
-          "outputs.run == 'true'",
-        ),
-      },
-    ],
+    ["the team wrote its own step", { codingAgent: "custom" }],
   ])("gets a second look when %s", async (_, options) => {
     const review = await mergeNewerBase(elsewhere);
     const { prompt, read } = await review(options);

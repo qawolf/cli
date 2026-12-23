@@ -1,9 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
-import { reviewWorkflowPath } from "~/core/review/names.js";
 import { summaryMarker } from "~/core/review/render/markers.js";
-import { renderReviewWorkflow } from "~/core/review/setup/renderReviewWorkflow.js";
 import { renderStateBlock, type ReviewState } from "~/core/review/state.js";
 import { makeCtx } from "~/shell/commandContext.testUtils.js";
 import { makeDefaultFs } from "~/shell/fs.js";
@@ -18,15 +16,6 @@ import { makeRepository, runGit } from "./repository.testUtils.js";
 
 const base = "/repos/acme/shop";
 type Handlers = Parameters<typeof makeFakeGitHub>[0];
-
-export const workflowFor = (agent: "codex" | "custom"): string =>
-  renderReviewWorkflow({
-    agent,
-    approve: true,
-    cliVersion: "2.30.0",
-    defaultBranch: "main",
-    model: "gpt-6.2-sol",
-  });
 
 export function answerGraphql(
   threads: { body: unknown },
@@ -69,28 +58,25 @@ export async function makePullRequest(root: string) {
   });
 
   async function prepare({
+    codingAgent = "codex",
     env = {},
     eventName = "pull_request_target",
     handlers = {},
     mergeBase = forkPoint,
     payload = event("synchronize"),
     state,
-    workflow = workflowFor("codex"),
   }: {
+    codingAgent?: string;
     env?: Record<string, string | undefined>;
     eventName?: string;
     handlers?: Handlers;
     mergeBase?: string;
     payload?: unknown;
     state?: ReviewState;
-    workflow?: string;
   } = {}) {
     const temp = join(root, "temp");
     await mkdir(temp, { recursive: true });
     const file = (name: string) => join(temp, name);
-    const workflowFile = join(repository.checkout, reviewWorkflowPath);
-    await mkdir(dirname(workflowFile), { recursive: true });
-    await writeFile(workflowFile, workflow);
     await writeFile(file("event.json"), JSON.stringify(payload));
     await writeFile(file("output"), "");
     await writeFile(file("env"), "");
@@ -112,7 +98,7 @@ export async function makePullRequest(root: string) {
     });
     const result = await handleReviewPrepare(
       makeCtx("human", { fs: makeDefaultFs() }),
-      { codingAgent: "codex" },
+      { codingAgent },
       {
         connectGitHub: () => github.client,
         cwd: repository.checkout,
