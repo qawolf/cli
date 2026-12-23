@@ -1,10 +1,6 @@
 import { describeLastCheck, describeResult } from "./resultFormat.js";
-import {
-  describeLanes,
-  describeRuleFiles,
-  howToPickLevel,
-  howToReview,
-} from "./reviewRules.js";
+import { describeLanes, howToPickLevel, howToReview } from "./reviewRules.js";
+import { describeRuleFiles } from "./ruleFiles.js";
 import {
   describeFiles,
   describeReviewFolders,

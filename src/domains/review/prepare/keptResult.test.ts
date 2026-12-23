@@ -121,6 +121,8 @@ describe("a push that changes nothing in the pull request", () => {
 
   it("gets a second look when the base branch changed one of its files", async () => {
     const review = await mergeNewerBase({ "src/a.ts": "retry\none\ntwo\n" });
-    expect((await review()).prompt).toContain("# Look again at");
+    const { prompt } = await review();
+    expect(prompt).toContain("# Look again at");
+    expect(prompt).toContain("## How to review");
   });
 });

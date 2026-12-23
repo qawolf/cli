@@ -30,5 +30,6 @@ export type ReviewPromptInput = {
 
 export type SecondLook = {
   changesSince: string;
+  isSmallPush: boolean;
   previousLane: Lane | undefined;
 };

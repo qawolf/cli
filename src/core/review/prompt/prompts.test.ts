@@ -11,7 +11,7 @@ import {
 import { buildAnswerPrompt } from "./buildAnswerPrompt.js";
 import { buildReviewPrompt } from "./buildReviewPrompt.js";
 import { buildSecondLookPrompt } from "./buildSecondLookPrompt.js";
-import type { ReviewPromptInput } from "./types.js";
+import type { ReviewPromptInput, SecondLook } from "./types.js";
 
 const input: ReviewPromptInput = {
   earlier: { open: undefined, settled: undefined },
@@ -25,6 +25,11 @@ const input: ReviewPromptInput = {
   isListCut: false,
   rules: { nearby: ["AGENTS.md"], skill: "skill.md" },
   subject: "pull request #12 in acme/shop",
+};
+const secondLook: SecondLook = {
+  changesSince: "/t/since.patch",
+  isSmallPush: true,
+  previousLane: "fast",
 };
 const exampleIn = (prompt: string) =>
   /```json\n(\{[\s\S]*?)\n```/.exec(prompt)?.[1] ?? "";
@@ -49,7 +54,7 @@ describe("the review prompt", () => {
         open: "/t/open-findings.json",
         settled: "/t/settled-findings.json",
       },
-      secondLook: { changesSince: "/t/since.patch", previousLane: "fast" },
+      secondLook,
     });
     const data = prompt.split("\n").find((line) => line.includes("are data:"));
     for (const path of [
@@ -65,8 +70,26 @@ describe("the review prompt", () => {
   });
 
   it("says there are no rules when the repository has none", () => {
-    const prompt = buildReviewPrompt({ ...input, rules: { nearby: [] } });
-    expect(prompt).toContain("no written rules");
+    const rules = { nearby: [] };
+    for (const prompt of [
+      buildReviewPrompt({ ...input, rules }),
+      buildSecondLookPrompt({ ...input, rules, secondLook }),
+    ])
+      expect(prompt).toContain("no written rules");
+  });
+
+  it("doesn't send a small push through every rule again, and a larger one does", () => {
+    const prompt = buildSecondLookPrompt({ ...input, secondLook });
+    const about = (file: string) =>
+      prompt.split("\n").find((line) => line.startsWith(`- \`${file}\`:`));
+    expect(about("skill.md")).toContain("read this one file");
+    expect(about("AGENTS.md")).toContain("only when the new commits change");
+    const everyRule = "points to a skill or a document";
+    expect(prompt).not.toContain(everyRule);
+    const larger = { ...secondLook, isSmallPush: false };
+    expect(buildSecondLookPrompt({ ...input, secondLook: larger })).toContain(
+      everyRule,
+    );
   });
 
   it("calls a change slow when GitHub's list of files is cut", () => {

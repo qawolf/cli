@@ -73,6 +73,17 @@ describe("what a push since the last review leads to", () => {
     expect(since).not.toContain("theirs");
   });
 
+  it.each([
+    ["shorter for a small push", 10, true],
+    ["as thorough as the first review for a larger push", 60, false],
+  ])("is %s", async (_, lines, isShorter) => {
+    const { repository, reviewPush } = await setUp();
+    await repository.commit({ "src/a.ts": "new line\n".repeat(lines) });
+    const { prompt } = await reviewPush();
+    expect(prompt).toContain(second);
+    expect(prompt.includes("## How to review")).toBe(!isShorter);
+  });
+
   it("shows a file that the push took back out", async () => {
     const { forkPoint, git, repository, reviewPush } = await setUp();
     const reviewedCommit = await repository.commit({ "src/b.ts": "extra\n" });

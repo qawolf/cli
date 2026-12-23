@@ -15,7 +15,16 @@ type Since = {
   mergeBaseBefore: string;
 };
 
-export type ChangeSince = { hasNews: boolean; path: string };
+export type ChangeSince = {
+  hasNews: boolean;
+  isSmall: boolean;
+  path: string;
+};
+
+const maxLinesOfSmallPush = 50;
+
+const countChangedLines = (diff: string): number =>
+  diff.split("\n").filter((line) => /^[+-]/.test(line)).length;
 
 const nothingChanged =
   "Nothing changed in this pull request. The new commits only bring in its base branch.\n";
@@ -111,5 +120,10 @@ export async function writeChangeSince(
   if (patch.length > maxDiffLength) return undefined;
   const path = join(folder, "changes-since-last-review.patch");
   await fs.writeFile(path, patch);
-  return { hasNews: diff !== "" || bothChanged !== "", path };
+  return {
+    hasNews: diff !== "" || bothChanged !== "",
+    isSmall:
+      bothChanged === "" && countChangedLines(diff) <= maxLinesOfSmallPush,
+    path,
+  };
 }

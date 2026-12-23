@@ -70,7 +70,7 @@ export async function prepareReview(
       prompt: buildReviewPrompt(promptInput),
       what: "a full review",
     };
-  const { hasNews, path } = changesSince;
+  const { hasNews, isSmall, path } = changesSince;
   if (
     canKeepResult &&
     state?.verdict !== undefined &&
@@ -81,7 +81,11 @@ export async function prepareReview(
       result: { ...state.verdict, findings: [], version: 1 },
       type: "kept",
     };
-  const secondLook = { changesSince: path, previousLane: state?.lane };
+  const secondLook = {
+    changesSince: path,
+    isSmallPush: isSmall,
+    previousLane: state?.lane,
+  };
   return {
     ...ready,
     prompt: buildSecondLookPrompt({ ...promptInput, secondLook }),
