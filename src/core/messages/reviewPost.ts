@@ -68,6 +68,18 @@ export const reviewPostMessages = {
     passed
       ? "The pull request passed its review, so its commit in the merge queue passes too."
       : "The pull request has no passing review, so its commit in the merge queue fails.",
+  queueCheck: ({
+    isReviewStarted,
+    passed,
+  }: {
+    isReviewStarted: boolean;
+    passed: boolean;
+  }) => {
+    if (passed) return "Passed on the pull request";
+    return isReviewStarted
+      ? "This change had no review yet, so one started"
+      : "The pull request has no passing review";
+  },
   missing: (name: string) =>
     `${name} is not set. Run this command inside the review workflow.`,
   notInQueue:
@@ -76,6 +88,9 @@ export const reviewPostMessages = {
     "GitHub does not show this commit in the merge queue for that pull request, and there is no GH_TOKEN to post the check as github-actions, so nothing was posted.",
   moved: (now: string) =>
     `The pull request moved to ${now} while this review ran, so the rest was not posted. The run for that commit reviews it.`,
+  fileLeft: "The pull request no longer changes this file.",
+  filesNotCompared: (reason: string) =>
+    `Findings on files that the pull request no longer changes stay open, because GitHub did not compare the files: ${reason}`,
   noResult: "The review job left no result file.",
   noToken:
     "There is no token to post with. Pass GH_TOKEN: ${{ github.token }} to this step.",

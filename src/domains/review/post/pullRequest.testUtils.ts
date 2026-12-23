@@ -87,6 +87,7 @@ export function makePullRequest() {
     threads: [] as Thread[],
     /** More files on the default branch, and symbolic links. */
     tree: {} as FakeTree,
+    unchangedFiles: [] as string[],
   };
 }
 export type FakePullRequest = ReturnType<typeof makePullRequest>;

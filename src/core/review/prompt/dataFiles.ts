@@ -4,7 +4,7 @@ import { addedRangesOf } from "~/core/review/changedLines.js";
 import { isGeneratedFile } from "./generatedFile.js";
 
 /** About 50,000 tokens. Past that, the agent reads the files the list names. */
-const maxDiffLength = 200_000;
+export const maxDiffLength = 200_000;
 const maxDescriptionLength = 20_000;
 
 /** A file name can hold a line break, which would read as a line of ours. */
@@ -51,15 +51,9 @@ export function renderChangedFiles(
 }
 
 /** Undefined when the diff is too long to read in one go. */
-export function renderDiff(
-  files: readonly ChangedFile[],
-  { withGenerated = false }: { withGenerated?: boolean } = {},
-): string | undefined {
+export function renderDiff(files: readonly ChangedFile[]): string | undefined {
   const diff = files
-    .filter(
-      ({ patch, path }) =>
-        patch !== undefined && (withGenerated || !isGeneratedFile(path)),
-    )
+    .filter(({ patch, path }) => patch !== undefined && !isGeneratedFile(path))
     .map((file) =>
       [
         `--- ${file.status === "added" ? "/dev/null" : `a/${showPath(file.previousPath ?? file.path)}`}`,

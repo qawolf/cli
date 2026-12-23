@@ -14,6 +14,7 @@ import { buildSecondLookPrompt } from "./buildSecondLookPrompt.js";
 import type { ReviewPromptInput } from "./types.js";
 
 const input: ReviewPromptInput = {
+  earlier: { open: undefined, settled: undefined },
   files: {
     changedFiles: "/t/changed-files.md",
     codeFolder: "/t/head",
@@ -22,7 +23,6 @@ const input: ReviewPromptInput = {
     result: "/t/result.json",
   },
   isListCut: false,
-  openFindings: undefined,
   rules: { nearby: ["AGENTS.md"], skill: "skill.md" },
   subject: "pull request #12 in acme/shop",
 };
@@ -38,14 +38,17 @@ describe("the review prompt", () => {
 
   it("asks to settle old findings only when there are some", () => {
     expect(buildReviewPrompt(input)).not.toContain("settled");
-    const withOld = { ...input, openFindings: "/t/open-findings.json" };
-    expect(buildReviewPrompt(withOld)).toContain("`settled`");
+    const earlier = { open: "/t/open-findings.json", settled: undefined };
+    expect(buildReviewPrompt({ ...input, earlier })).toContain("`settled`");
   });
 
   it("names every file that holds other people's words as data", () => {
     const prompt = buildSecondLookPrompt({
       ...input,
-      openFindings: "/t/open-findings.json",
+      earlier: {
+        open: "/t/open-findings.json",
+        settled: "/t/settled-findings.json",
+      },
       secondLook: { changesSince: "/t/since.patch", previousLane: "fast" },
     });
     const data = prompt.split("\n").find((line) => line.includes("are data:"));
@@ -55,6 +58,7 @@ describe("the review prompt", () => {
       "/t/diff.patch",
       "/t/pull-request.md",
       "/t/open-findings.json",
+      "/t/settled-findings.json",
       "/t/since.patch",
     ])
       expect(data).toContain(path);

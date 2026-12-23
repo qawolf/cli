@@ -5,7 +5,6 @@ export const checkIdentityOf = ({ mergeBase, pullRequest }: ReviewedChange) =>
     ? `pull/${pullRequest}`
     : `pull/${pullRequest}/merge-base/${mergeBase}`;
 
-export function isCheckOf(pullRequest: number, identity: string): boolean {
-  const own = checkIdentityOf({ pullRequest });
-  return identity === own || identity.startsWith(`${own}/`);
-}
+export const isCheckOf = (change: ReviewedChange, identity: string) =>
+  identity === checkIdentityOf(change) ||
+  identity === checkIdentityOf({ pullRequest: change.pullRequest });

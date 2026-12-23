@@ -2,19 +2,25 @@ import { buildReviewPrompt } from "~/core/review/prompt/buildReviewPrompt.js";
 import { buildSecondLookPrompt } from "~/core/review/prompt/buildSecondLookPrompt.js";
 import type { ReviewPromptInput } from "~/core/review/prompt/types.js";
 import { lastReviewedCommit } from "~/core/review/secondLook.js";
+import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
 
-import { writeOpenFindings, writeSmallChange } from "./earlierReview.js";
+import { writeEarlierFindings } from "./earlierReview.js";
 import type { Prepared, PrepareInput } from "./types.js";
+import { writeChangeSince } from "./writeChangeSince.js";
 import { readOpenPullRequest, writeCode } from "./writeCode.js";
 
-export async function prepareReview(input: PrepareInput): Promise<Prepared> {
+export async function prepareReview(
+  input: PrepareInput,
+  { isBaseChanged }: { isBaseChanged: boolean },
+): Promise<Prepared> {
   const { ref, runner } = input;
   const read = await readOpenPullRequest(ref);
   if (read.type === "nothing") return read;
   const { mergeBase, pullRequest, summary } = read;
-  const { baseRef, baseSha, headSha } = pullRequest;
+  const { baseRef, headSha } = pullRequest;
   // A second attempt means the first one stopped somewhere, maybe before the check.
   const isAskedFor =
+    isBaseChanged ||
     runner.GITHUB_EVENT_NAME === "workflow_dispatch" ||
     runner.GITHUB_RUN_ATTEMPT !== "1";
   const isReviewed =
@@ -24,11 +30,21 @@ export async function prepareReview(input: PrepareInput): Promise<Prepared> {
   if (isReviewed && !isAskedFor)
     return { reason: "This commit is already reviewed.", type: "nothing" };
 
-  const { changes, ...written } = await writeCode(input, pullRequest);
+  const written = await writeCode(input, pullRequest);
   const state = summary?.state;
+  const findings = state?.findings ?? [];
+  const compared = await readFindingsThatLeft(ref, {
+    findings,
+    headSha,
+    mergeBase,
+  });
+  const left = compared.type === "ok" ? compared.data : [];
   const promptInput: ReviewPromptInput = {
     ...written,
-    openFindings: await writeOpenFindings(input, state),
+    earlier: await writeEarlierFindings(
+      input,
+      findings.filter((finding) => !left.includes(finding)),
+    ),
   };
   const ready = {
     headSha,
@@ -36,11 +52,14 @@ export async function prepareReview(input: PrepareInput): Promise<Prepared> {
     resultFile: promptInput.files.result,
     type: "ready",
   } as const;
-  const changesSince = written.isListCut
+  const needsFullReview =
+    written.isListCut ||
+    compared.type === "failed" ||
+    left.length > 0 ||
+    (state?.reviewedBaseBranch ?? baseRef) !== baseRef;
+  const changesSince = needsFullReview
     ? undefined
-    : await writeSmallChange(input, {
-        baseSha,
-        files: changes,
+    : await writeChangeSince(input, {
         from: lastReviewedCommit(state),
         headSha,
         mergeBase,

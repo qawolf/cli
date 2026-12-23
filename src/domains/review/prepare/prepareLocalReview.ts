@@ -64,9 +64,9 @@ export async function prepareLocalReview({
     await fs.rm(promptFiles.result, { force: true });
     const promptFile = join(folder, "prompt.md");
     const prompt = buildReviewPrompt({
+      earlier: { open: undefined, settled: undefined },
       files: promptFiles,
       isListCut: false,
-      openFindings: undefined,
       rules: await findRuleFiles({ cwd, files, fs }),
       subject: "the change on this branch",
     });

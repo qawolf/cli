@@ -52,9 +52,11 @@ export function makeGit({
   env,
   platform,
   spawn,
+  successCodes = [0],
 }: GitDeps & {
   auth?: { serverUrl: string; token: string };
   config?: readonly string[];
+  successCodes?: readonly number[];
 }): Git {
   const gitEnv = {
     GIT_LFS_SKIP_SMUDGE: "1",
@@ -67,7 +69,7 @@ export function makeGit({
       env: gitEnv,
       platform,
     });
-    if (result.exitCode === 0) return result.stdout;
+    if (successCodes.includes(result.exitCode)) return result.stdout;
     // One line, so nothing git repeats from the remote starts a line of the log.
     const detail = result.stderr.trim().replace(/\s+/g, " ");
     throw new PrepareFailure(reviewPrepareMessages.gitFailed(what, detail));

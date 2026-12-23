@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import type { ChangedFile } from "~/core/review/changedFile.js";
-import type { Comparison } from "~/core/review/secondLook.js";
 import type { GitHubAnswer } from "~/shell/github/types.js";
 
 import type { PullRequestRef } from "./types.js";
@@ -52,13 +51,9 @@ export async function readChangedFiles({
   };
 }
 
-const comparisonSchema = z.object({
-  files: z.array(fileSchema).optional(),
-  status: z.string(),
-});
+const comparisonSchema = z.object({ status: z.string() });
 
-/** What the commits after `from`, up to `to`, changed. */
-export async function compareCommits({
+export function readCompareStatus({
   from,
   github,
   repository,
@@ -66,16 +61,8 @@ export async function compareCommits({
 }: Pick<PullRequestRef, "github" | "repository"> & {
   from: string;
   to: string;
-}): Promise<GitHubAnswer<Comparison>> {
-  const answer = await github.request(comparisonSchema, {
+}): Promise<GitHubAnswer<{ status: string }>> {
+  return github.request(comparisonSchema, {
     path: `/repos/${repository}/compare/${encodeURIComponent(from)}...${encodeURIComponent(to)}`,
   });
-  if (answer.type === "failed") return answer;
-  return {
-    data: {
-      files: (answer.data.files ?? []).map(toChangedFile),
-      status: answer.data.status,
-    },
-    type: "ok",
-  };
 }

@@ -11,13 +11,13 @@ import {
   describeReviewFolders,
   describeTrust,
 } from "./trust.js";
-import { describeOpenFindings } from "./openFindings.js";
+import { describeEarlierFindings, earlierFiles } from "./earlierFindings.js";
 import type { ReviewPromptInput, SecondLook } from "./types.js";
 
 export function buildSecondLookPrompt({
+  earlier,
   files,
   isListCut,
-  openFindings,
   rules,
   secondLook: { changesSince, previousLane },
   subject,
@@ -26,22 +26,25 @@ export function buildSecondLookPrompt({
     [
       `# Look again at ${subject}`,
       "",
-      `You reviewed this change before. It has a few new commits. Review what changed since${openFindings === undefined ? "" : ", and check whether the findings that are still open are settled"}. Nobody can answer questions while you work.`,
+      `You reviewed this change before. It has new commits. Review what changed since${earlier.open === undefined ? "" : ", and check whether the findings that are still open are settled"}. Nobody can answer questions while you work.`,
     ],
     [
       ...describeFiles(files, describeReviewFolders(files.codeFolder)),
       `- \`${changesSince}\`: what changed since your last review.`,
     ],
-    describeTrust(files, [
-      ...(openFindings === undefined ? [] : [openFindings]),
-      changesSince,
-    ]),
+    describeTrust(files, [...earlierFiles(earlier), changesSince]),
     describeRuleFiles(rules),
-    ...(openFindings === undefined ? [] : [describeOpenFindings(openFindings)]),
+    ...describeEarlierFindings(earlier),
     [
       "## What changed since",
       "",
       `Review only the changes in \`${changesSince}\`, and what they do to the rest of the pull request. You already read the rest, so don't start over. A fix can break something else: read it as carefully as any other change.`,
+      "",
+      "Every new finding has to come from these changes: they cause the problem or make it worse. The rest had its review, and the author can't finish when each push brings new remarks about code that didn't change. The one exception is a blocking problem that you come across there while you check these changes. Report it, but don't go looking for more.",
+      "",
+      "When the base branch was merged in, the patch leaves out what the merge brought. It shows only what the author did differently from an automatic merge. Removed lines with markers such as `<<<<<<<` were a conflict, and the added lines are how the author solved it: check that nothing from either side got lost.",
+      "",
+      "When the patch ends with a list of files that the base branch changed too, read those files. Check that what this pull request does there still works with what came in. A problem between the two counts as coming from these changes.",
     ],
     howToReview,
     howToPickLevel,

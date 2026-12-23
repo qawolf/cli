@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** What one run of the workflow has to do. `prepare` and `post` both pick it from the event, so neither trusts the other. */
 export type ReviewTask =
-  | { pullRequest: number; type: "review" }
+  | { isBaseChanged: boolean; pullRequest: number; type: "review" }
   | { commentId: number; pullRequest: number; type: "reply" }
   | {
       /** The summary, and who ticked its box. */
@@ -66,10 +66,11 @@ function taskOfPullRequest(payload: unknown, repository: string): ReviewTask {
     return skip("The pull request is from a fork.");
   if (action === "closed")
     return { pullRequest: pullRequest.number, type: "learn" };
-  if (action === "edited" && !isBaseChange(payload))
+  const isBaseChanged = isBaseChange(payload);
+  if (action === "edited" && !isBaseChanged)
     return skip("Only the pull request's title or text changed.");
   if (pullRequest.draft) return skip("The pull request is a draft.");
-  return { pullRequest: pullRequest.number, type: "review" };
+  return { isBaseChanged, pullRequest: pullRequest.number, type: "review" };
 }
 
 function taskOfIssueComment(payload: unknown): ReviewTask {
@@ -104,7 +105,7 @@ function taskOfDispatch(payload: unknown): ReviewTask {
   if (queueCommit) return { pullRequest, queueCommit, type: "merge-queue" };
   return commentId > 0
     ? { commentId, pullRequest, type: "reply" }
-    : { pullRequest, type: "review" };
+    : { isBaseChanged: false, pullRequest, type: "review" };
 }
 
 /** Throws when GitHub's payload has another shape, so a change on their side is loud. */
