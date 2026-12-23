@@ -112,10 +112,15 @@ export function planFindings(
     const level = finding.level === "blocking" ? "blocking" : again.level;
     return { ...finding, level, line: again.line };
   });
-  const isPosted = (id: string) =>
-    known.some((one) => one.id === id && one.status !== "fixed");
+  const isPosted = ([id, { level }]: [string, Finding]) =>
+    known.some(
+      ({ id: knownId, status }) =>
+        knownId === id &&
+        status !== "fixed" &&
+        !(status === "answered" && level === "blocking"),
+    );
   const toPost = [...reported]
-    .filter(([id]) => !isPosted(id))
+    .filter((one) => !isPosted(one))
     .map(([id, finding]) => ({ finding, id }));
   return { answeredByNobody, known, reported, toPost, toSettle };
 }
