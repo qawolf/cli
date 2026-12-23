@@ -49,6 +49,17 @@ const pushed = (change = {}) =>
     action: "synchronize",
     pull_request: pullRequest(change),
   });
+const textEdited = github("pull_request_target", {
+  action: "edited",
+  changes: { title: { from: "Old" } },
+  pull_request: pullRequest(),
+});
+const baseChanged = (change = {}) =>
+  github("pull_request_target", {
+    action: "edited",
+    changes: { base: { ref: { from: "main" } } },
+    pull_request: pullRequest(change),
+  });
 const closed = (change = {}) =>
   github("pull_request_target", {
     action: "closed",
@@ -78,6 +89,9 @@ describe("which jobs run", () => {
     ["a draft", opened({ draft: true }), false],
     ["a fork", opened({ from: "eve/shop" }), false],
     ["a closed draft, which can still teach", closed({ draft: true }), true],
+    ["another base branch", baseChanged(), true],
+    ["another base branch for a draft", baseChanged({ draft: true }), false],
+    ["a new title", textEdited, false],
     ["a ticked box", edited("x"), true],
     ["a box that isn't ticked", edited(" "), false],
     ["our own edit", edited("x", { type: "Bot" }), false],
@@ -93,6 +107,9 @@ describe("which jobs run", () => {
     ["a push", pushed(), true],
     ["a push to a draft", pushed({ draft: true }), true],
     ["a push to a fork", pushed({ from: "eve/shop" }), false],
+    ["another base branch", baseChanged(), true],
+    ["another base branch on a fork", baseChanged({ from: "eve/shop" }), false],
+    ["a new title", textEdited, false],
     ["a new pull request", opened(), false],
     ["a closed pull request", closed(), false],
     ["a reply", reply(), false],

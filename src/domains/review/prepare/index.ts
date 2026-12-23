@@ -122,6 +122,7 @@ export async function handleReviewPrepare(
         ? {
             ...settings,
             "head-sha": prepared.headSha,
+            "merge-base": prepared.mergeBase ?? "",
             run: "true",
             task: task.type,
           }

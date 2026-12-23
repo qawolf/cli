@@ -50,6 +50,15 @@ describe("pickTask", () => {
     ).toBe("skip");
   });
 
+  it("reviews again after the base branch changed, not after the text did", () => {
+    const edited = pullRequestEvent({ action: "edited" });
+    const pickEdited = (changes: unknown) =>
+      pick("pull_request_target", { ...edited, changes }).type;
+    expect(pickEdited({ base: { ref: { from: "main" } } })).toBe("review");
+    expect(pickEdited({ body: { from: "Old" } })).toBe("skip");
+    expect(pickEdited({ title: { from: "Old" } })).toBe("skip");
+  });
+
   it("does not take another casing of the same repository for a fork", () => {
     const payload = pullRequestEvent({ action: "opened", from: "Acme/Shop" });
     expect(pick("pull_request_target", payload).type).toBe("review");

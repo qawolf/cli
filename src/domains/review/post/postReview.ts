@@ -14,15 +14,15 @@ import { updateFindings } from "./updateFindings.js";
 type Request = {
   /** False with `--no-approve`. */
   mayApprove: boolean;
-  /** The pull request's head right now. */
-  readHead: () => Promise<string>;
+  /** Why the pull request is no longer the change that was read, if so. */
+  readMove: () => Promise<string | undefined>;
   result: ReviewResult;
 };
 
 export async function postReview(
   context: PostContext,
   inputs: ReviewInputs,
-  { mayApprove, readHead, result }: Request,
+  { mayApprove, readMove, result }: Request,
 ): Promise<PostOutcome> {
   const { canPush, summary, threads } = inputs;
   const { findings: previous, fixPasses } = summary?.state ?? emptyReviewState;
@@ -51,7 +51,7 @@ export async function postReview(
     findings,
     fix,
     mayApprove,
-    readHead,
+    readMove,
     verdict: result,
   });
 }

@@ -1,5 +1,10 @@
 import { listSome } from "~/core/review/listSome.js";
-import { mergeTokenName, reviewCheckName } from "~/core/review/names.js";
+import {
+  mergeTokenName,
+  type ReviewApp,
+  reviewAppNames,
+  reviewCheckName,
+} from "~/core/review/names.js";
 
 const withoutPeriod = (reason: string) => reason.replace(/\.$/, "");
 
@@ -7,7 +12,7 @@ const withoutPeriod = (reason: string) => reason.replace(/\.$/, "");
 export const reviewPostMessages = {
   answerWithoutReply: (id: string) =>
     `Finding ${id} stays open: the review called it answered, but nobody replied to it.`,
-  appToken: "Posting as the QA Wolf app.",
+  appToken: (app: ReviewApp) => `Posting as the ${reviewAppNames[app]} app.`,
   approvalRefused: (reason: string) =>
     `GitHub refused the approval: ${withoutPeriod(reason)}. The review still counts, and a person has to approve.`,
   autoFixUnknown:
@@ -26,8 +31,12 @@ export const reviewPostMessages = {
     `GitHub did not turn on auto-merge: ${withoutPeriod(reason)}. A person merges this one.`,
   autoMergeUnknown:
     "The review skill's auto-merge is none of fast, all and off, so this review turns on auto-merge for no pull request.",
+  baseMoved:
+    "The pull request's base changed while this review ran, so the rest was not posted. The run for the new base reviews it. If there is none, run the review workflow by hand.",
   badHeadSha:
     "--head-sha must be the full commit the review job read, 40 characters long.",
+  badMergeBase:
+    "--merge-base must be the full commit the review job found, 40 characters long.",
   badPullRequest: "--pull-request must be the pull request's number.",
   badResult: (reason: string) =>
     `The result file can't be used: ${reason} Nothing in it was posted.`,
@@ -74,10 +83,10 @@ export const reviewPostMessages = {
     `There is no answer to post. ${reason} Run all jobs of this run again.`,
   nothingFixed:
     "None of the suggestions could be fixed. The lines above say why.",
-  olderApprovals: (count: number) =>
+  outdatedApprovals: (count: number) =>
     count === 0
-      ? "This review has no approval of an older commit."
-      : "Took back this review's approval of an older commit.",
+      ? "This review has no approval that is out of date."
+      : "Took back this review's approval, because it was out of date.",
   replyAnswered: (kind: string) => `Answered the reply (${kind}).`,
   reviewNotStarted: (pullRequest: number, reason: string) =>
     `Could not start the review of #${pullRequest}: ${withoutPeriod(reason)}. Check that this job has actions: write. Then push to that branch, or run the review workflow by hand for pull request ${pullRequest}.`,

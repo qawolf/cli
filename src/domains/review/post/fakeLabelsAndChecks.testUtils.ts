@@ -23,17 +23,9 @@ export function answerLabelsAndChecks(
       pull.labels = pull.labels.filter((label) => label !== name);
       return { body: [] };
     });
-  const allowChanges = (check: FakePullRequest["checks"][number]) =>
-    on(`PATCH ${root}/check-runs/${check.id}`, (body) => {
-      check.body = body;
-      return {};
-    });
-  pull.checks.forEach(allowChanges);
   on(`POST ${root}/check-runs`, (body) => {
     const commit = String(body["head_sha"]);
-    const check = { app: actor, body, commit, id: nextId() };
-    pull.checks.push(check);
-    allowChanges(check);
+    pull.checks.push({ app: actor, body, commit, id: nextId() });
     return { status: 201 };
   });
 }

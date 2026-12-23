@@ -44,6 +44,15 @@ export function answerCode(pull: FakePullRequest, body: unknown) {
   };
 }
 
+export function answerCompare(
+  pull: FakePullRequest,
+  on: (route: string, run: () => { body: unknown }) => void,
+): void {
+  on(`GET ${root}/compare/base...${pull.head}`, () => ({
+    body: { merge_base_commit: { sha: pull.mergeBase } },
+  }));
+}
+
 /** Starting the workflow by hand. */
 export function answerStart(
   pull: FakePullRequest,

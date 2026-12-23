@@ -63,7 +63,7 @@ describe("a clean Fast review", () => {
       "**Fast:** it only changes a message. GitHub didn’t let this review approve it, so a person has to.",
     );
     expect(log).toContain(
-      "Posting as github-actions. The QA Wolf app is not installed on this repository.",
+      "Posting as github-actions. Neither the QA Wolf app nor the QA Wolf Code app is installed on this repository.",
     );
   });
 });

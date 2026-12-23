@@ -1,8 +1,13 @@
+import type { ReviewApp } from "~/core/review/names.js";
 import type { AnswerResult, ReviewResult } from "~/core/review/result.js";
 import { makeCtx } from "~/shell/commandContext.testUtils.js";
 
 import { connectDeps } from "./connectDeps.testUtils.js";
-import { type FakePullRequest, headSha } from "./pullRequest.testUtils.js";
+import {
+  type FakePullRequest,
+  headSha,
+  mergeBase as defaultMergeBase,
+} from "./pullRequest.testUtils.js";
 import { handleReviewPost } from "./index.js";
 
 /** What starts the workflow by hand, or from the merge queue's own run of it. */
@@ -40,9 +45,11 @@ export async function runPost(
   pull: FakePullRequest,
   result: AnswerResult | ReviewResult | string | undefined,
   options: {
+    appSlug?: ReviewApp;
     approve?: boolean;
     event?: string;
     fix?: boolean;
+    mergeBase?: string;
     payload?: unknown;
     reviewed?: string;
     withApp?: boolean;
@@ -54,6 +61,7 @@ export async function runPost(
     approve = true,
     event = "workflow_dispatch",
     fix = true,
+    mergeBase = defaultMergeBase,
     reviewed = headSha,
     withApp = true,
     withMergeToken = false,
@@ -74,6 +82,7 @@ export async function runPost(
     lines,
     writes: allWrites,
   } = connectDeps(pull, {
+    appSlug: options.appSlug,
     event,
     withApp,
     withMergeToken,
@@ -81,7 +90,13 @@ export async function runPost(
   });
   const answer = await handleReviewPost(
     ctx,
-    { approve, fix, headSha: reviewed, resultFile: "/result.json" },
+    {
+      approve,
+      fix,
+      headSha: reviewed,
+      mergeBase,
+      resultFile: "/result.json",
+    },
     deps,
   );
   const writes = allWrites().filter(
@@ -99,10 +114,14 @@ export function seen(body: string | undefined): string {
     .trim();
 }
 
-export const checksOf = ({ checks }: FakePullRequest) =>
-  checks.map(({ app, body, commit }) => ({
+export function checksOf({ checks }: FakePullRequest) {
+  const newest = new Map(
+    checks.map((check) => [`${check.app} ${check.commit}`, check]),
+  );
+  return [...newest.values()].map(({ app, body, commit }) => ({
     app,
     commit: commit.slice(0, 7),
     conclusion: body["conclusion"],
     title: (body["output"] as { title: string }).title,
   }));
+}

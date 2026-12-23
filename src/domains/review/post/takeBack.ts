@@ -39,17 +39,21 @@ export async function takeBackApprovals(
   return refused.length === 0;
 }
 
-export async function takeBackOlderApprovals(
+export async function takeBackOutdatedApprovals(
   context: TakeBackContext,
   reviews: readonly Review[],
+  { isBaseChanged }: { isBaseChanged: boolean },
 ): Promise<number> {
-  const older = ourApprovals(reviews).filter(
-    ({ commit_id: commit }) => commit !== context.links.headSha,
+  const outdated = ourApprovals(reviews).filter(
+    ({ commit_id: commit }) =>
+      isBaseChanged || commit !== context.links.headSha,
   );
   await takeBackApprovals(
     context,
-    older,
-    "This approval is for an older commit. The newest one gets its own review.",
+    outdated,
+    isBaseChanged
+      ? "This approval is for another base branch. The pull request gets a new review."
+      : "This approval is for an older commit. The newest one gets its own review.",
   );
-  return older.length;
+  return outdated.length;
 }

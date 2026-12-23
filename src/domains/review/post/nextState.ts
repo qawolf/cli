@@ -10,14 +10,18 @@ export function nextState({
   before,
   findings,
   lane,
+  reviewedBaseBranch,
   reviewedCommit,
+  reviewedMergeBase,
   verdict,
 }: {
   autoMergeBy: string | undefined;
   before: ReviewState;
   findings: FindingState[];
   lane: Lane;
+  reviewedBaseBranch: string;
   reviewedCommit: string;
+  reviewedMergeBase: string | undefined;
   verdict: Verdict;
 }): ReviewState {
   return {
@@ -27,7 +31,9 @@ export function nextState({
     lane,
     lastFix: before.lastFix,
     lessons: before.lessons,
+    reviewedBaseBranch,
     reviewedCommit,
+    reviewedMergeBase,
     verdict: {
       lane: verdict.lane,
       laneReason: verdict.laneReason,

@@ -1,6 +1,7 @@
 import type { ReviewAbilities } from "~/core/review/render/finding.js";
 import type { LinkBase } from "~/core/review/render/links.js";
 import type { ChangedFile } from "~/core/review/changedFile.js";
+import type { ReviewApp } from "~/core/review/names.js";
 import type { Summary } from "~/domains/review/pullRequest/readSummary.js";
 import type {
   PullRequest,
@@ -25,10 +26,10 @@ export type ReviewInputs = {
 
 export type Clients = {
   merge?: GitHubClient | undefined;
-  /** Posts as the QA Wolf app, or as github-actions without it. */
+  /** Posts as the app that the repository has, or as github-actions without one. */
   posting: GitHubClient;
-  /** The login's name in a check: `qa-wolf` or `github-actions`. */
-  postsAs: "github-actions" | "qa-wolf";
+  /** The login's name in a check: an app's or `github-actions`. */
+  postsAs: "github-actions" | ReviewApp;
   /** The workflow's own token. The app can't read or write code, so this one does. */
   workflow: GitHubClient | undefined;
 };
@@ -41,6 +42,7 @@ export type PostContext = {
   fixer: GitHubClient | undefined;
   links: LinkBase;
   log: (line: string) => void;
+  mergeBase: string | undefined;
   /** Adds something that failed without stopping the rest. The run then exits with an error. */
   reportProblem: (problem: string) => void;
   /** `/repos/owner/name` */

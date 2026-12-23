@@ -34,6 +34,7 @@ describe("requestAppToken", () => {
         Response.json({ expiresAt: "2026-12-22T04:10:00Z", token: "ghs_1" }),
     ]);
     expect(answer).toEqual({
+      app: "qa-wolf",
       expiresAt: "2026-12-22T04:10:00Z",
       token: "ghs_1",
       type: "app",
@@ -43,15 +44,31 @@ describe("requestAppToken", () => {
       "https://actions.example/token?v=1&audience=https%3A%2F%2Fapp.qawolf.com",
     );
     expect(fetch.mock.calls[1]?.[0]).toBe(
-      "https://app.qawolf.com/api/v1/code-review/token",
+      "https://app.qawolf.com/api/v1/code-review/token?accepts=qa-wolf-code",
     );
     expect(
       new Headers(fetch.mock.calls[1]?.[1].headers).get("authorization"),
     ).toBe("Bearer identity-secret");
   });
 
+  it("says when the token belongs to QA Wolf Code", async () => {
+    const { answer } = await request([
+      identity,
+      () =>
+        Response.json({
+          app: "qa-wolf-code",
+          expiresAt: "2026-12-22T04:10:00Z",
+          token: "ghs_1",
+        }),
+    ]);
+    expect(answer).toMatchObject({ app: "qa-wolf-code", token: "ghs_1" });
+  });
+
   it.each([
-    [404, "The QA Wolf app is not installed on this repository."],
+    [
+      404,
+      "Neither the QA Wolf app nor the QA Wolf Code app is installed on this repository.",
+    ],
     [401, "QA Wolf refused this workflow run (HTTP 401)."],
     [429, "QA Wolf is getting too many requests from this repository."],
     [503, "QA Wolf could not give a token (HTTP 503)."],

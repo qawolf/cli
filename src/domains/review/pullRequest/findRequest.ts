@@ -12,7 +12,11 @@ import type {
 import { isFixAllTicked, type ReviewTask } from "~/core/review/task.js";
 
 import type { Summary } from "./readSummary.js";
-import type { ReviewThread, ReviewThreadComment } from "./types.js";
+import type {
+  PullRequest,
+  ReviewThread,
+  ReviewThreadComment,
+} from "./types.js";
 
 type Nothing = { reason: string; type: "nothing" };
 const nothing = (reason: string): Nothing => ({ reason, type: "nothing" });
@@ -23,11 +27,24 @@ const nothing = (reason: string): Nothing => ({ reason, type: "nothing" });
  */
 export function reviewOf(
   summary: Summary | undefined,
-  headSha: string,
+  {
+    baseRef,
+    headSha,
+    mergeBase,
+  }: Pick<PullRequest, "baseRef" | "headSha"> & {
+    mergeBase: string | undefined;
+  },
 ): (ReviewState & { verdict: Verdict }) | undefined {
   const state = summary?.state;
-  return state?.verdict !== undefined && state.reviewedCommit === headSha
-    ? { ...state, verdict: state.verdict }
+  if (state?.verdict === undefined || state.reviewedCommit !== headSha)
+    return undefined;
+  const {
+    reviewedBaseBranch = baseRef,
+    reviewedMergeBase = mergeBase,
+    verdict,
+  } = state;
+  return reviewedBaseBranch === baseRef && reviewedMergeBase === mergeBase
+    ? { ...state, verdict }
     : undefined;
 }
 

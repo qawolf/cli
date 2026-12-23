@@ -17,15 +17,24 @@ const nextCommit = "77b1f3a".padEnd(40, "0");
 const statesOf = ({ reviews }: FakePullRequest) =>
   reviews.map(({ state }) => state);
 
-const takeBack = (
+const pushed = { action: "synchronize" };
+const baseChanged = {
+  action: "edited",
+  changes: { base: { ref: { from: "next" } } },
+};
+
+async function takeBack(
   pull: FakePullRequest,
-  { number = "12", withApp = true } = {},
-) =>
-  handleTakeBack(
-    makeCtx(),
+  { event = pushed as object, number = "12", withApp = true } = {},
+) {
+  const ctx = makeCtx();
+  await ctx.fs.writeFile("/event.json", JSON.stringify(event));
+  return handleTakeBack(
+    ctx,
     { pullRequest: number },
     connectDeps(pull, { event: "pull_request_target", withApp }).deps,
   );
+}
 
 async function approvedThenPushed() {
   const pull = makePullRequest();
@@ -79,6 +88,15 @@ describe("a push after our approval", () => {
       "APPROVED",
       "APPROVED",
     ]);
+  });
+
+  it("takes back the newest commit's approval when the base branch changed", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, makeResult());
+    await takeBack(pull);
+    expect(statesOf(pull)).toEqual(["APPROVED"]);
+    await takeBack(pull, { event: baseChanged });
+    expect(statesOf(pull)).toEqual(["DISMISSED"]);
   });
 
   it("fails when GitHub keeps the approval", async () => {

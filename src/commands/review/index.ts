@@ -24,6 +24,7 @@ type PostFlags = {
   approve: boolean;
   fix: boolean;
   headSha: string;
+  mergeBase?: string;
   result: string;
 };
 
@@ -79,7 +80,7 @@ Examples:
     );
 
   declareCommandKind(review.command("take-back", { hidden: true }), "write")
-    .description("Take back the approval of an older commit, in the workflow")
+    .description("Take back an approval that is out of date, in the workflow")
     .requiredOption("--pull-request <number>", "The pull request's number")
     .action((flags: { pullRequest: string }, command: Command) =>
       withContext(signals, (ctx) =>
@@ -91,18 +92,14 @@ Examples:
     .description("Post the agent's result, in the review workflow")
     .requiredOption("--result <file>", "The file the agent wrote")
     .requiredOption("--head-sha <sha>", "The commit that was reviewed")
+    .option("--merge-base <sha>", "Where the reviewed change starts")
     .option("--no-approve", "Never approve the pull request")
     .option("--no-fix", "Never push a fix to the pull request")
-    .action(({ approve, fix, headSha, result }: PostFlags, command: Command) =>
+    .action(({ result, ...flags }: PostFlags, command: Command) =>
       withContext(signals, (ctx) =>
         handleReviewPost(
           ctx,
-          {
-            approve,
-            fix,
-            headSha,
-            resultFile: result,
-          },
+          { ...flags, resultFile: result },
           makeDefaultPostDeps(),
         ),
       )({}, command),

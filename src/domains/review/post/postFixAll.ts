@@ -1,5 +1,4 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
-import { shortCommit } from "~/core/review/render/links.js";
 import type { ReviewTask } from "~/core/review/task.js";
 import type { WantedFix } from "~/domains/review/fix/prepareFixes.js";
 import { findSuggestions } from "~/domains/review/pullRequest/findRequest.js";
@@ -30,8 +29,7 @@ export async function postFixAll(
   });
   const fix = await chooseFixes(context, onlyPeopleChange, wanted);
   const outcome = await concludeWith({ findings, fix });
-  if (outcome.type === "moved")
-    return reviewPostMessages.moved(shortCommit(outcome.headSha));
+  if (outcome.type === "moved") return outcome.reason;
   return fix === undefined
     ? reviewPostMessages.nothingFixed
     : reviewPostMessages.posted(outcome.heading, outcome.url);

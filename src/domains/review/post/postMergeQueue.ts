@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { reviewApps } from "~/core/review/names.js";
 import { readPullRequest } from "~/domains/review/pullRequest/readPullRequest.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 
@@ -87,18 +88,27 @@ export async function postMergeQueue({
   const postAs = isQueued ? clients : withoutTheApp(clients);
   if (!isQueued) log(reviewPostMessages.notInQueue);
 
-  const read = (postedBy: Clients["postsAs"]) =>
-    findCheck({ client, commit: headSha, postedBy, repositoryPath });
-  // The app's own check wins: any workflow can post as github-actions.
-  const appCheck = await read("qa-wolf");
+  const read = (postedBy: readonly Clients["postsAs"][]) =>
+    findCheck({
+      client,
+      commit: headSha,
+      postedBy,
+      pullRequest,
+      repositoryPath,
+    });
+  // An app's own check wins: any workflow can post as github-actions.
+  const appCheck = await read(reviewApps);
   const check =
     appCheck ??
-    (postAs.postsAs === "qa-wolf" ? undefined : await read("github-actions"));
+    (postAs.postsAs === "github-actions"
+      ? await read(["github-actions"])
+      : undefined);
   const passed = check?.conclusion === "success";
   await postCheck({
     clients: postAs,
     commit: queueCommit,
     passed,
+    pullRequest,
     repositoryPath,
     text: passed
       ? "Passed on the pull request"

@@ -11,13 +11,17 @@ export async function prepareReview(input: PrepareInput): Promise<Prepared> {
   const { ref, runner } = input;
   const read = await readOpenPullRequest(ref);
   if (read.type === "nothing") return read;
-  const { pullRequest, summary } = read;
-  const { baseSha, headSha } = pullRequest;
+  const { mergeBase, pullRequest, summary } = read;
+  const { baseRef, baseSha, headSha } = pullRequest;
   // A second attempt means the first one stopped somewhere, maybe before the check.
   const isAskedFor =
     runner.GITHUB_EVENT_NAME === "workflow_dispatch" ||
     runner.GITHUB_RUN_ATTEMPT !== "1";
-  if (lastReviewedCommit(summary?.state) === headSha && !isAskedFor)
+  const isReviewed =
+    lastReviewedCommit(summary?.state) === headSha &&
+    summary?.state?.reviewedBaseBranch === baseRef &&
+    summary.state.reviewedMergeBase === mergeBase;
+  if (isReviewed && !isAskedFor)
     return { reason: "This commit is already reviewed.", type: "nothing" };
 
   const { changes, ...written } = await writeCode(input, pullRequest);
@@ -28,6 +32,7 @@ export async function prepareReview(input: PrepareInput): Promise<Prepared> {
   };
   const ready = {
     headSha,
+    mergeBase,
     resultFile: promptInput.files.result,
     type: "ready",
   } as const;
@@ -38,6 +43,8 @@ export async function prepareReview(input: PrepareInput): Promise<Prepared> {
         files: changes,
         from: lastReviewedCommit(state),
         headSha,
+        mergeBase,
+        mergeBaseBefore: state?.reviewedMergeBase ?? mergeBase,
       });
   if (changesSince === undefined)
     return {

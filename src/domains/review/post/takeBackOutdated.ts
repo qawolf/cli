@@ -3,17 +3,19 @@ import { readPullRequest } from "~/domains/review/pullRequest/readPullRequest.js
 
 import { readReviews } from "./readReviews.js";
 import { required } from "./required.js";
-import { takeBackOlderApprovals } from "./takeBack.js";
+import { takeBackOutdatedApprovals } from "./takeBack.js";
 import type { Clients, PostContext } from "./types.js";
 
-export async function takeBackOlder({
+export async function takeBackOutdated({
   clients,
+  isBaseChanged,
   pullRequest,
   reportProblem,
   repository,
   serverUrl,
 }: Pick<PostContext, "reportProblem"> & {
   clients: Clients;
+  isBaseChanged: boolean;
   pullRequest: number;
   repository: string;
   serverUrl: string;
@@ -24,7 +26,7 @@ export async function takeBackOlder({
     "show the pull request",
   );
   const reviews = required(await readReviews(ref), "list the reviews");
-  const count = await takeBackOlderApprovals(
+  const count = await takeBackOutdatedApprovals(
     {
       clients,
       links: { headSha, pullRequest, repository, serverUrl },
@@ -32,6 +34,7 @@ export async function takeBackOlder({
       repositoryPath: `/repos/${repository}`,
     },
     reviews,
+    { isBaseChanged },
   );
-  return reviewPostMessages.olderApprovals(count);
+  return reviewPostMessages.outdatedApprovals(count);
 }

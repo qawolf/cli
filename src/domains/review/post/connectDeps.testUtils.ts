@@ -1,5 +1,7 @@
 import { mock } from "bun:test";
 
+import type { ReviewApp } from "~/core/review/names.js";
+
 import { connect } from "./fakePullRequest.testUtils.js";
 import type { ReviewPostDeps } from "./index.js";
 import { type FakePullRequest, repository } from "./pullRequest.testUtils.js";
@@ -7,11 +9,13 @@ import { type FakePullRequest, repository } from "./pullRequest.testUtils.js";
 export function connectDeps(
   pull: FakePullRequest,
   {
+    appSlug = "qa-wolf",
     event,
     withApp,
     withMergeToken = false,
     withWorkflowToken = true,
   }: {
+    appSlug?: ReviewApp | undefined;
     event: string;
     withApp: boolean;
     withMergeToken?: boolean;
@@ -19,7 +23,7 @@ export function connectDeps(
   },
 ) {
   const workflow = connect(pull, "github-actions");
-  const app = connect(pull, "qa-wolf");
+  const app = connect(pull, appSlug);
   const merge = connect(pull, "merge-robot");
   const lines: string[] = [];
   const deps: ReviewPostDeps = {
@@ -38,7 +42,11 @@ export function connectDeps(
         url.startsWith("https://actions.example")
           ? Response.json({ value: "identity-token" })
           : withApp
-            ? Response.json({ expiresAt: "soon", token: "app-token" })
+            ? Response.json({
+                app: appSlug,
+                expiresAt: "soon",
+                token: "app-token",
+              })
             : Response.json({ error: "not_installed" }, { status: 404 }),
       ),
     ),

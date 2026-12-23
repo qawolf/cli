@@ -30,11 +30,11 @@ export async function getClients({
   const merge = mergeToken ? makeClient(mergeToken) : undefined;
   const answer = await requestAppToken({ apexUrl, env, fetch, mask });
   if (answer.type === "app") {
-    log(reviewPostMessages.appToken);
+    log(reviewPostMessages.appToken(answer.app));
     return {
       merge,
       posting: makeClient(answer.token),
-      postsAs: "qa-wolf",
+      postsAs: answer.app,
       workflow,
     };
   }

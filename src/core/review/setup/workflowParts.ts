@@ -1,9 +1,11 @@
 import { reviewWorkflowFileName } from "~/core/review/names.js";
 import { fixAllMarker } from "~/core/review/task.js";
 
+import { setupNode } from "./actionPins.js";
+
 export const triggers = `on:
   pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, closed]
+    types: [opened, edited, synchronize, reopened, ready_for_review, closed]
   issue_comment:
     types: [edited]
   pull_request_review_comment:
@@ -27,9 +29,13 @@ export const triggers = `on:
         default: ""
         type: string`;
 
+export const isNotOnlyText =
+  "(github.event.action != 'edited' || github.event.changes.base)";
+
 /** Forks and drafts are turned away here, so no runner starts for them. */
 export const reviewFilter = `      (github.event_name == 'pull_request_target' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
+      ${isNotOnlyText} &&
       (github.event.action == 'closed' || !github.event.pull_request.draft)) ||
       (github.event_name == 'workflow_dispatch' && !inputs.queue-commit) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
@@ -68,3 +74,14 @@ export const renderStartJob = (
           fi
           gh workflow run ${reviewWorkflowFileName} --repo "$REPOSITORY" --ref "$DEFAULT_BRANCH" \\
             -f pull-request="$PULL_REQUEST" -f comment-id="$COMMENT_ID" -f queue-commit="$QUEUE_COMMIT"`;
+
+export const nodeAndCli = (cliVersion: string) => `      - uses: ${setupNode}
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      # Installed, not run with npx: npx fails in a repository whose own package has this name.
+      - name: Install the QA Wolf CLI
+        run: npm install --global @qawolf/cli@${cliVersion}`;
+
+export const postQueue =
+  "qawolf-code-review-post-${{ github.event.pull_request.number || github.event.issue.number || inputs.pull-request }}";

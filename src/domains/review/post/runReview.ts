@@ -13,7 +13,7 @@ export async function runReview({
   const { fs, log, options } = input;
   const opened = await openRun(input, pullRequest);
   if (opened.type === "moved") return opened;
-  const { context, inputs, readHead } = opened;
+  const { context, inputs, readMove } = opened;
   const hasResult =
     options.headSha !== "" && (await fs.pathExists(options.resultFile));
   if (!hasResult) {
@@ -33,7 +33,7 @@ export async function runReview({
     log(reviewPostMessages.leftOut(parsed.leftOut));
   return postReview(context, inputs, {
     mayApprove: options.approve,
-    readHead,
+    readMove,
     result: parsed.result,
   });
 }

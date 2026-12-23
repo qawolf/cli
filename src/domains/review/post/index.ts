@@ -1,5 +1,4 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
-import { shortCommit } from "~/core/review/render/links.js";
 import type { ReviewTask } from "~/core/review/task.js";
 import type { CommandContext, CommandResult } from "~/shell/commandContext.js";
 import { exitCodes } from "~/shell/exit.js";
@@ -42,6 +41,8 @@ export function makeDefaultPostDeps(): ReviewPostDeps {
 
 type Answer = { said: string; task: ReviewTask["type"] };
 
+const isCommit = (value: string) => /^[0-9a-f]{40}$/.test(value);
+
 async function postTask(
   { apiBaseUrl, fs }: CommandContext,
   options: ReviewPostOptions,
@@ -55,11 +56,13 @@ async function postTask(
   if (task.type === "skip") return answer(task.reason);
 
   // Empty when the review job failed before it knew which commit to read.
-  const isKnown = /^[0-9a-f]{40}$/.test(options.headSha);
+  const isKnown = isCommit(options.headSha);
   const mayBeEmpty = task.type === "review" && options.headSha === "";
   const isAboutCommit = task.type !== "learn" && task.type !== "merge-queue";
   if (isAboutCommit && !isKnown && !mayBeEmpty)
     throw new PostingError(reviewPostMessages.badHeadSha);
+  if (options.mergeBase && !isCommit(options.mergeBase))
+    throw new PostingError(reviewPostMessages.badMergeBase);
   const clients = await getClients({
     apexUrl: apiBaseUrl,
     env,
@@ -78,7 +81,7 @@ async function postTask(
   const outcome = await runReview({ ...shared, ...task, options, run });
   return answer(
     outcome.type === "moved"
-      ? reviewPostMessages.moved(shortCommit(outcome.headSha))
+      ? outcome.reason
       : reviewPostMessages.posted(outcome.heading, outcome.url),
   );
 }

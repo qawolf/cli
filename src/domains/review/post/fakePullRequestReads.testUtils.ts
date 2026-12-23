@@ -1,4 +1,8 @@
-import { reviewSkillPath } from "~/core/review/names.js";
+import {
+  isReviewApp,
+  type ReviewApp,
+  reviewSkillPath,
+} from "~/core/review/names.js";
 import { answerObjects } from "~/domains/review/pullRequest/fakeTree.testUtils.js";
 import type { makeFakeGitHub } from "~/shell/github/fakeGitHub.testUtils.js";
 
@@ -24,7 +28,7 @@ const authorOf = (login: string) => ({
 });
 
 function answerGraphql(pull: FakePullRequest, body: unknown, actor: string) {
-  const canWriteCode = actor !== "qa-wolf";
+  const canWriteCode = !isReviewApp(actor);
   const autoMerge = canWriteCode
     ? answerAutoMerge(pull, body, actor)
     : undefined;
@@ -80,9 +84,9 @@ function answerGraphql(pull: FakePullRequest, body: unknown, actor: string) {
 export function answerReads(
   pull: FakePullRequest,
   handlers: Parameters<typeof makeFakeGitHub>[0],
-  actor: "github-actions" | "merge-robot" | "qa-wolf",
+  actor: "github-actions" | "merge-robot" | ReviewApp,
 ): void {
-  const canReadCode = actor !== "qa-wolf";
+  const canReadCode = !isReviewApp(actor);
   handlers[`GET ${root}/rules/branches/main`] = () => ({
     body: [
       {
@@ -98,7 +102,7 @@ export function answerReads(
   handlers[`GET ${root}/pulls/12`] = () => ({
     body: {
       additions: 2,
-      base: { ref: "main", sha: "base" },
+      base: { ref: pull.base, sha: "base" },
       deletions: 0,
       head: {
         ref: "fix",

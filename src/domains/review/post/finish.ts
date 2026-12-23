@@ -18,7 +18,7 @@ export type PostOutcome =
       type: "posted";
       url: string;
     }
-  | { headSha: string; type: "moved" };
+  | { reason: string; type: "moved" };
 
 /** The summary comes first, because the check links to it. */
 export async function finish(
@@ -26,14 +26,16 @@ export async function finish(
   inputs: ReviewInputs,
   { state, view }: { state: ReviewState; view: SummaryView },
 ): Promise<Extract<PostOutcome, { type: "posted" }>> {
-  const { clients, links, repositoryPath } = context;
+  const { clients, links, mergeBase, repositoryPath } = context;
   const body = renderSummary({ links, state, view });
   const { commentId, url } = await writeSummary(context, inputs.summary, body);
   const { text } = headingOf(view);
   await postCheck({
     clients,
     commit: links.headSha,
+    mergeBase,
     passed: view.type === "reviewed" && view.blocking.length === 0,
+    pullRequest: links.pullRequest,
     repositoryPath,
     text,
     url,
