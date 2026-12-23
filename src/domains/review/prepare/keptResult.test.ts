@@ -5,7 +5,7 @@ import {
   findingMarkerOf,
 } from "~/core/review/render/markers.js";
 import { parseReviewResult } from "~/core/review/result.js";
-import type { ReviewState } from "~/core/review/state.js";
+import type { FindingState, ReviewState } from "~/core/review/state.js";
 import { makeTmpDirTracker } from "~/shell/tmpDir.testUtils.js";
 
 import { workflowFor } from "./prepare.testUtils.js";
@@ -15,18 +15,18 @@ const tmp = makeTmpDirTracker("qawolf-kept-result-");
 afterEach(() => tmp.cleanup());
 
 const id = "3f2a9c01b7de";
+const finding: FindingState = {
+  commentId: 9,
+  file: "src/a.ts",
+  id,
+  level: "suggestion",
+  line: 2,
+  status: "open",
+  title: "Orders vanish",
+};
+const blocker: FindingState = { ...finding, level: "blocking" };
 const state: Partial<ReviewState> = {
-  findings: [
-    {
-      commentId: 9,
-      file: "src/a.ts",
-      id,
-      level: "blocking",
-      line: 2,
-      status: "open",
-      title: "Orders vanish",
-    },
-  ],
+  findings: [finding],
   verdict: {
     lane: "slow",
     laneReason: "It changes how orders are stored.",
@@ -93,6 +93,17 @@ describe("a push that changes nothing in the pull request", () => {
     });
   });
 
+  it("keeps it for a push without changes, with a blocking finding open", async () => {
+    const made = await makeReviewedPullRequest(await tmp.makeTmpDir());
+    await made.repository.commit({});
+    const { prompt } = await made.reviewPush({
+      compared,
+      state: { ...state, findings: [blocker] },
+      threads: thread(),
+    });
+    expect(prompt).toBe("");
+  });
+
   it("keeps it when every reply to an open finding has its answer", async () => {
     const review = await mergeNewerBase(elsewhere);
     const threads = thread(
@@ -106,6 +117,10 @@ describe("a push that changes nothing in the pull request", () => {
     [
       "a reply waits for an answer",
       { threads: thread(comment(10, "sam", "They come back.")) },
+    ],
+    [
+      "the base branch may have fixed a blocking finding",
+      { state: { ...state, findings: [blocker] } },
     ],
     ["someone runs it again", { env: { GITHUB_RUN_ATTEMPT: "2" } }],
     [

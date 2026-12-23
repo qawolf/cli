@@ -30,7 +30,7 @@ const countChangedLines = (numstat: string): number =>
     .reduce((total, count) => total + Number(count), 0);
 
 const nothingChanged =
-  "Nothing changed in this pull request. The new commits only bring in its base branch.\n";
+  "Nothing changed in this pull request. The new commits only bring in its base branch, which can settle a finding that is still open.\n";
 
 const bothChangedHeading =
   "The base branch changed these files of the pull request too. The patch leaves out what it changed there:";

@@ -21,9 +21,16 @@ import type { PrepareInput } from "./types.js";
 export async function writeEarlierFindings(
   { folder, fs, ref }: PrepareInput,
   known: readonly FindingState[],
-): Promise<EarlierFindings & { hasReplyToAnswer: boolean }> {
+): Promise<
+  EarlierFindings & { hasOpenBlocker: boolean; hasReplyToAnswer: boolean }
+> {
   if (known.length === 0)
-    return { hasReplyToAnswer: false, open: undefined, settled: undefined };
+    return {
+      hasOpenBlocker: false,
+      hasReplyToAnswer: false,
+      open: undefined,
+      settled: undefined,
+    };
   const threads = dataOf(await readReviewThreads(ref), "read the threads");
   const canPush = dataOf(
     await readWhoCanPush({ ...ref, logins: peopleIn(threads) }),
@@ -40,6 +47,7 @@ export async function writeEarlierFindings(
   const open = known.filter(isOpen);
   const settled = known.filter((finding) => !isOpen(finding));
   return {
+    hasOpenBlocker: open.some(({ level }) => level === "blocking"),
     hasReplyToAnswer: hasReplyToAnswer({ canPush, findings: open, threads }),
     open: await write(
       "open-findings.json",

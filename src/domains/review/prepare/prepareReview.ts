@@ -44,10 +44,11 @@ export async function prepareReview(
     mergeBase,
   });
   const left = compared.type === "ok" ? compared.data : [];
-  const { hasReplyToAnswer, ...earlier } = await writeEarlierFindings(
-    input,
-    findings.filter((finding) => !left.includes(finding)),
-  );
+  const { hasOpenBlocker, hasReplyToAnswer, ...earlier } =
+    await writeEarlierFindings(
+      input,
+      findings.filter((finding) => !left.includes(finding)),
+    );
   const promptInput: ReviewPromptInput = { ...written, earlier };
   const shared = { headSha, mergeBase, resultFile: written.files.result };
   const ready = { ...shared, type: "ready" } as const;
@@ -71,10 +72,12 @@ export async function prepareReview(
       what: "a full review",
     };
   const { hasNews, isSmall, path } = changesSince;
+  const canBaseSettleBlocker =
+    hasOpenBlocker && state?.reviewedMergeBase !== mergeBase;
   if (
     canKeepResult &&
     state?.verdict !== undefined &&
-    !(hasNews || hasReplyToAnswer || isAskedFor)
+    !(hasNews || hasReplyToAnswer || canBaseSettleBlocker || isAskedFor)
   )
     return {
       ...shared,
