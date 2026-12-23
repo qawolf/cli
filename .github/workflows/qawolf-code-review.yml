@@ -1,4 +1,4 @@
-# qawolf-review-init agent=codex model=gpt-6.2-sol cli=2.28.0 approve=false sha256=ac6e4d2827e79b65
+# qawolf-review-init agent=codex model=gpt-6.2-sol cli=2.29.1 approve=false sha256=d790329bd1178de8
 # `qawolf review init` updates this file only while you haven't edited it.
 # Reviews each pull request with your own agent. https://github.com/qawolf/cli
 # The agent, its model and its reasoning are set at the top of .agents/skills/code-review/SKILL.md.
@@ -6,7 +6,7 @@ name: QA Wolf Code Review
 
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, closed]
+    types: [opened, edited, synchronize, reopened, ready_for_review, closed]
   issue_comment:
     types: [edited]
   pull_request_review_comment:
@@ -39,6 +39,7 @@ jobs:
       (github.event_name == 'pull_request_target' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       !startsWith(github.event.pull_request.head.ref, 'changeset-release/') &&
+      (github.event.action != 'edited' || github.event.changes.base) &&
       (github.event.action == 'closed' || !github.event.pull_request.draft)) ||
       (github.event_name == 'workflow_dispatch' && !inputs.queue-commit) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
@@ -53,7 +54,8 @@ jobs:
     concurrency:
       group: >-
         qawolf-code-review-${{
-        ((github.event_name == 'pull_request_target' && github.event.action != 'closed') ||
+        ((github.event_name == 'pull_request_target' && github.event.action != 'closed' &&
+        (github.event.action != 'edited' || github.event.changes.base)) ||
         (github.event_name == 'workflow_dispatch' && !inputs.comment-id))
         && format('pull-request-{0}', github.event.pull_request.number || inputs.pull-request)
         || format('run-{0}', github.run_id) }}
@@ -63,6 +65,7 @@ jobs:
       pull-requests: read
     outputs:
       head-sha: ${{ steps.prepare.outputs.head-sha }}
+      merge-base: ${{ steps.prepare.outputs.merge-base }}
       run: ${{ steps.prepare.outputs.run }}
     steps:
       # The default branch, so the agent's instructions are ones that were reviewed.
@@ -76,7 +79,7 @@ jobs:
           package-manager-cache: false
       # Installed, not run with npx: npx fails in a repository whose own package has this name.
       - name: Install the QA Wolf CLI
-        run: npm install --global @qawolf/cli@2.28.0
+        run: npm install --global @qawolf/cli@2.29.1
       - name: Collect the pull request
         id: prepare
         env:
@@ -196,7 +199,7 @@ jobs:
           package-manager-cache: false
       # Installed, not run with npx: npx fails in a repository whose own package has this name.
       - name: Install the QA Wolf CLI
-        run: npm install --global @qawolf/cli@2.28.0
+        run: npm install --global @qawolf/cli@2.29.1
       - name: Fetch the result
         if: needs.review.result == 'success' && needs.review.outputs.run == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -208,7 +211,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           QAWOLF_MERGE_TOKEN: ${{ secrets.QAWOLF_MERGE_TOKEN }}
           HEAD_SHA: ${{ needs.review.outputs.head-sha || github.event.pull_request.head.sha }}
-        run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA" --no-approve
+          MERGE_BASE: ${{ needs.review.outputs.merge-base }}
+        run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA" --merge-base "$MERGE_BASE" --no-approve
 
   # For a reply and for the merge queue, GitHub runs a copy of this file that the pull request
   # can change. So this job holds one right: to start the default branch's copy.
