@@ -1,3 +1,5 @@
+import { posix } from "node:path";
+
 import { z } from "zod";
 
 import type { FindingState } from "~/core/review/state.js";
@@ -5,13 +7,25 @@ import type { GitHubAnswer } from "~/shell/github/types.js";
 
 import type { PullRequestRef } from "./types.js";
 
+const folderSchema = z
+  .object({
+    entries: z
+      .array(z.object({ mode: z.number(), name: z.string(), oid: z.string() }))
+      .nullish(),
+  })
+  .nullish();
 const answerSchema = z.object({
-  repository: z.record(z.string(), z.object({ oid: z.string() }).nullish()),
+  repository: z.record(z.string(), folderSchema),
 });
 
 function wasOnChangedLine({ commentId, status }: FindingState): boolean {
   const isUnsettled = status === "open" || status === "disputed";
   return isUnsettled && commentId !== undefined;
+}
+
+function folderOf(file: string): string {
+  const folder = posix.dirname(file);
+  return folder === "." ? "" : folder;
 }
 
 export async function readFindingsThatLeft(
@@ -24,14 +38,17 @@ export async function readFindingsThatLeft(
 ): Promise<GitHubAnswer<FindingState[]>> {
   const candidates = findings.filter(wasOnChangedLine);
   if (candidates.length === 0) return { data: [], type: "ok" };
-  const files = [...new Set(candidates.map(({ file }) => file))];
-  const objects = files.flatMap((file, index) => [
-    { expression: `${mergeBase}:${file}`, name: `base${String(index)}` },
-    { expression: `${headSha}:${file}`, name: `head${String(index)}` },
+  const folders = [...new Set(candidates.map(({ file }) => folderOf(file)))];
+  const trees = folders.flatMap((folder, index) => [
+    { expression: `${mergeBase}:${folder}`, name: `before${String(index)}` },
+    { expression: `${headSha}:${folder}`, name: `now${String(index)}` },
   ]);
-  const declared = objects.map(({ name }) => `$${name}: String!`).join(", ");
-  const selected = objects
-    .map(({ name }) => `${name}: object(expression: $${name}) { oid }`)
+  const declared = trees.map(({ name }) => `$${name}: String!`).join(", ");
+  const selected = trees
+    .map(
+      ({ name }) =>
+        `${name}: object(expression: $${name}) { ... on Tree { entries { mode name oid } } }`,
+    )
     .join("\n    ");
   const query = `query ($owner: String!, $name: String!, ${declared}) {
   repository(owner: $owner, name: $name) {
@@ -42,22 +59,21 @@ export async function readFindingsThatLeft(
   const answer = await github.graphql(answerSchema, query, {
     name,
     owner,
-    ...Object.fromEntries(
-      objects.map((object) => [object.name, object.expression]),
-    ),
+    ...Object.fromEntries(trees.map((tree) => [tree.name, tree.expression])),
   });
   if (answer.type === "failed") return answer;
+
   const contents = answer.data.repository;
-  const sameFiles = new Set(
-    files.filter((_, index) => {
-      const atHead = contents[`head${String(index)}`]?.oid;
-      return (
-        atHead !== undefined && atHead === contents[`base${String(index)}`]?.oid
-      );
-    }),
-  );
-  return {
-    data: candidates.filter(({ file }) => sameFiles.has(file)),
-    type: "ok",
+  const isUnchanged = ({ file }: FindingState) => {
+    const index = String(folders.indexOf(folderOf(file)));
+    const [before, now] = [`before${index}`, `now${index}`].map((tree) =>
+      contents[tree]?.entries?.find(
+        (entry) => entry.name === posix.basename(file),
+      ),
+    );
+    return (
+      now !== undefined && before?.oid === now.oid && before.mode === now.mode
+    );
   };
+  return { data: candidates.filter(isUnchanged), type: "ok" };
 }

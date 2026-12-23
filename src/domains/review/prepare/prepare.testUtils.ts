@@ -19,12 +19,10 @@ type Handlers = Parameters<typeof makeFakeGitHub>[0];
 
 export function answerGraphql(
   threads: { body: unknown },
-  files: Record<string, { oid: string }> = {},
+  folders: { body: unknown } = { body: { data: { repository: {} } } },
 ) {
   return ({ body }: FakeCall) =>
-    JSON.stringify(body).includes("reviewThreads")
-      ? threads
-      : { body: { data: { repository: files } } };
+    JSON.stringify(body).includes("reviewThreads") ? threads : folders;
 }
 
 /** Pull request 12 in `acme/shop`, with a real repository behind it. */

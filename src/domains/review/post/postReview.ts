@@ -26,9 +26,12 @@ async function readLeft(
   { clients, links, log, mergeBase }: PostContext,
   findings: readonly FindingState[],
 ): Promise<FindingState[]> {
-  if (mergeBase === undefined || clients.workflow === undefined) return [];
+  if (mergeBase === undefined) return [];
   const answer = await readFindingsThatLeft(
-    { github: clients.workflow, repository: links.repository },
+    {
+      github: clients.workflow ?? clients.posting,
+      repository: links.repository,
+    },
     { findings, headSha: links.headSha, mergeBase },
   );
   if (answer.type === "ok") return answer.data;

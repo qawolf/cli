@@ -1,3 +1,5 @@
+import { posix } from "node:path";
+
 import { type FakePullRequest, root } from "./pullRequest.testUtils.js";
 
 type Commit = {
@@ -44,17 +46,24 @@ export function answerCode(pull: FakePullRequest, body: unknown) {
   };
 }
 
-export function answerBlobs(
+export function answerFolders(
   { unchangedFiles }: FakePullRequest,
   variables: Record<string, unknown>,
 ) {
-  const repository: Record<string, { oid: string }> = {};
-  for (const [name, value] of Object.entries(variables)) {
-    const [, path = ""] = String(value).split(":");
-    if (unchangedFiles.includes(path)) repository[name] = { oid: path };
-    else if (name.startsWith("head")) repository[name] = { oid: `new ${path}` };
-  }
-  return { body: { data: { repository } } };
+  const folders = Object.entries(variables).map(([name, expression]) => {
+    const [, folder] = String(expression).split(":");
+    const entries = unchangedFiles
+      .filter((file) => posix.dirname(file) === folder)
+      .map((file) => ({
+        mode: 0o100644,
+        name: posix.basename(file),
+        oid: file,
+      }));
+    return [name, { entries }] as const;
+  });
+  return {
+    body: { data: { repository: Object.fromEntries(folders) } },
+  };
 }
 
 export function answerCompare(

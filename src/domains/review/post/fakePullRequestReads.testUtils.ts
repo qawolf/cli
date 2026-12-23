@@ -7,7 +7,7 @@ import { answerObjects } from "~/domains/review/pullRequest/fakeTree.testUtils.j
 import type { makeFakeGitHub } from "~/shell/github/fakeGitHub.testUtils.js";
 
 import { answerAutoMerge } from "./fakeAutoMerge.testUtils.js";
-import { answerBlobs, answerCode } from "./fakeCode.testUtils.js";
+import { answerCode, answerFolders } from "./fakeCode.testUtils.js";
 import {
   type FakePullRequest,
   queueCommit,
@@ -39,8 +39,8 @@ function answerGraphql(pull: FakePullRequest, body: unknown, actor: string) {
   };
   if (query.includes("createCommitOnBranch") || query.includes("isBinary"))
     return canWriteCode ? answerCode(pull, body) : noAccess;
-  if (query.includes("{ oid }") && variables["head0"] !== undefined)
-    return canWriteCode ? answerBlobs(pull, variables) : noAccess;
+  if (variables["before0"] !== undefined)
+    return canWriteCode ? answerFolders(pull, variables) : noAccess;
   if (query.includes("... on Tree")) {
     if (!canWriteCode) return noAccess;
     const skill = pull.skill === "" ? {} : { [reviewSkillPath]: pull.skill };
