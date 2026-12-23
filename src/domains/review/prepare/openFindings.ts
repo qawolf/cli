@@ -1,4 +1,5 @@
 import { reviewBotLogins } from "~/core/review/names.js";
+import { readAnswerMarker } from "~/core/review/render/markers.js";
 import type { FindingState } from "~/core/review/state.js";
 import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
 
@@ -27,6 +28,34 @@ function repliesIn(
         authorType === "person" && canPush.has(authorLogin),
     )
     .map(({ authorLogin, body }) => ({ author: authorLogin, body }));
+}
+
+export function hasReplyToAnswer({
+  canPush,
+  findings,
+  threads,
+}: {
+  canPush: ReadonlySet<string>;
+  findings: readonly FindingState[];
+  threads: readonly ReviewThread[];
+}): boolean {
+  return findings.some(({ commentId }) => {
+    const comments =
+      threads.find(
+        ({ comments: [first] }) =>
+          commentId !== undefined && first?.id === commentId,
+      )?.comments ?? [];
+    const reply = comments.findLast(
+      ({ authorLogin, authorType }) =>
+        authorType === "person" && canPush.has(authorLogin),
+    );
+    const isAnswered = comments.some(
+      ({ authorLogin, body }) =>
+        reviewBotLogins.includes(authorLogin) &&
+        readAnswerMarker(body)?.replyId === reply?.id,
+    );
+    return reply !== undefined && !isAnswered;
+  });
 }
 
 /** Pairs each finding with what people who can push replied in its thread. */

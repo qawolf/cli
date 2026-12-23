@@ -31,17 +31,22 @@ export async function makeReviewedPullRequest(root: string) {
     mergeBase = forkPoint,
     state = {},
     threads = threadsWith([]),
+    ...options
   }: {
     compared?: Answer;
     files?: readonly string[];
     mergeBase?: string;
     state?: Partial<ReviewState>;
     threads?: Answer;
-  } = {}) {
+  } & Pick<
+    NonNullable<Parameters<typeof prepare>[0]>,
+    "codingAgent" | "env"
+  > = {}) {
     await repository.pushPullRequest();
     const head = { ...pullRequest.head, sha: await git("rev-parse", "HEAD") };
     const base = "/repos/acme/shop";
-    const { read, result } = await prepare({
+    const { output, read, result } = await prepare({
+      ...options,
       handlers: {
         [`GET ${base}/compare/b...${head.sha}`]: {
           body: { merge_base_commit: { sha: mergeBase } },
@@ -66,6 +71,7 @@ export async function makeReviewedPullRequest(root: string) {
       },
     });
     return {
+      output,
       prompt: (await read("prompt.md")) ?? "",
       read,
       result,

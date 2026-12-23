@@ -15,10 +15,12 @@ type Since = {
   mergeBaseBefore: string;
 };
 
+export type ChangeSince = { hasNews: boolean; path: string };
+
 const nothingChanged =
   "Nothing changed in this pull request. The new commits only bring in its base branch.\n";
 
-const bothChanged =
+const bothChangedHeading =
   "The base branch changed these files of the pull request too. The patch leaves out what it changed there:";
 
 const isFullCommitId = (text: string): boolean =>
@@ -72,14 +74,14 @@ async function describeFilesBothChanged(
   const byPullRequest = await listChanged(mergeBase, headSha);
   const byBoth = byPullRequest.filter((name) => byBase.has(name));
   if (byBoth.length === 0) return "";
-  return `\n${bothChanged}\n${byBoth.map((name) => `- ${name}\n`).join("")}`;
+  return `\n${bothChangedHeading}\n${byBoth.map((name) => `- ${name}\n`).join("")}`;
 }
 
 /** Undefined when the whole pull request has to be read again. */
 export async function writeChangeSince(
   { folder, fs, git: deps, ref, runner }: PrepareInput,
   { from, headSha, mergeBase, mergeBaseBefore }: Since,
-): Promise<string | undefined> {
+): Promise<ChangeSince | undefined> {
   if (from === undefined || from === headSha) return undefined;
   const commits = [from, mergeBaseBefore, mergeBase];
   if (!commits.every(isFullCommitId)) return undefined;
@@ -104,10 +106,10 @@ export async function writeChangeSince(
     reviewed,
     headSha,
   ]);
-  const changed = diff === "" ? nothingChanged : diff;
-  const patch = `${changed}${await describeFilesBothChanged(deps, since)}`;
+  const bothChanged = await describeFilesBothChanged(deps, since);
+  const patch = `${diff === "" ? nothingChanged : diff}${bothChanged}`;
   if (patch.length > maxDiffLength) return undefined;
   const path = join(folder, "changes-since-last-review.patch");
   await fs.writeFile(path, patch);
-  return path;
+  return { hasNews: diff !== "" || bothChanged !== "", path };
 }
