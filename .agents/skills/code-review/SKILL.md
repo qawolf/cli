@@ -7,7 +7,7 @@ metadata:
   reasoning: "high"
   always-slow: "src/commands/auth/ src/domains/auth/ src/domains/gitCredential/ src/shell/workos/ src/core/review/ src/domains/review/ /package.json"
   auto-fix: "fast"
-  auto-merge: "fast"
+  auto-merge: "off"
 ---
 
 # Code review
