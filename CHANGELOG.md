@@ -1,5 +1,15 @@
 # @qawolf/cli
 
+## 2.29.0
+
+### Minor Changes
+
+- 211aa31: QA Wolf Code Review now posts as QA Wolf Code in a repository that gave QA Wolf code access, and as QA Wolf in one that installed only that app. Its check says which pull request and which change it is for, so two pull requests at the same commit keep their own results.
+
+### Patch Changes
+
+- 1597293: QA Wolf Code Review now reviews a pull request again after its base branch changes, and takes back its own approval first. Run `qawolf review init` again to update the workflow.
+
 ## 2.28.0
 
 ### Minor Changes
