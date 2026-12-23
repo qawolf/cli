@@ -13,7 +13,7 @@ export function renderSettledReply({
   replyTo,
 }: {
   commit: string;
-  how: "answered" | "fixed";
+  how: "answered" | "fixed" | "left";
   note: string;
   /** The reply that settled it, when one did. */
   replyTo?: number | undefined;

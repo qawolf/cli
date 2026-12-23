@@ -9,3 +9,6 @@ export type ChangedFile = {
   previousPath?: string;
   status: string;
 };
+
+export const namesOf = ({ path, previousPath }: ChangedFile): string[] =>
+  previousPath === undefined ? [path] : [path, previousPath];

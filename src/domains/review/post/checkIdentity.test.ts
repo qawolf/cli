@@ -107,6 +107,20 @@ describe("two pull requests at one commit", () => {
     expect(pull.checks[1]?.body["conclusion"]).toBe("failure");
   });
 
+  it("don't share an old check in the merge queue once one of them has its own", async () => {
+    const pull = withPassedCheck();
+    pull.checks.push({
+      app: "qa-wolf",
+      body: { conclusion: "failure", external_id: other },
+      commit: headSha,
+      id: 2,
+    });
+    await runPost(pull, undefined, {
+      payload: dispatchOf({ "queue-commit": queueCommit }),
+    });
+    expect(pull.checks[2]?.body["conclusion"]).toBe("failure");
+  });
+
   it("pass the merge queue on a check from a version that named no pull request", async () => {
     const pull = withPassedCheck();
     await runPost(pull, undefined, {

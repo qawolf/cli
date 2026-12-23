@@ -1,12 +1,12 @@
 import { join } from "node:path";
 
-import type { ChangedFile } from "~/core/review/changedFile.js";
+import { type ChangedFile, namesOf } from "~/core/review/changedFile.js";
 import { renderDiff } from "~/core/review/prompt/dataFiles.js";
 import {
   isWholeComparison,
   smallChangeSince,
 } from "~/core/review/secondLook.js";
-import type { ReviewState } from "~/core/review/state.js";
+import type { FindingState } from "~/core/review/state.js";
 import { compareCommits } from "~/domains/review/pullRequest/readChangedFiles.js";
 import { readWhoCanPush } from "~/domains/review/pullRequest/readPeople.js";
 import { readReviewThreads } from "~/domains/review/pullRequest/readReviewThreads.js";
@@ -21,9 +21,9 @@ import type { PrepareInput } from "./types.js";
  */
 export async function writeOpenFindings(
   { folder, fs, ref }: PrepareInput,
-  state: ReviewState | undefined,
+  known: readonly FindingState[],
 ): Promise<string | undefined> {
-  const findings = (state?.findings ?? []).filter(
+  const findings = known.filter(
     ({ status }) => status === "open" || status === "disputed",
   );
   if (findings.length === 0) return undefined;
@@ -37,9 +37,6 @@ export async function writeOpenFindings(
   await fs.writeFile(path, `${JSON.stringify(content, undefined, 2)}\n`);
   return path;
 }
-
-const namesOf = ({ path, previousPath }: ChangedFile): string[] =>
-  previousPath === undefined ? [path] : [path, previousPath];
 
 async function cameWithTheBaseBranch(
   ref: PrepareInput["ref"],

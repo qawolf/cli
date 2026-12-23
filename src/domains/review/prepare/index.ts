@@ -43,7 +43,7 @@ function prepareTask(input: PrepareInput, task: AgentTask): Promise<Prepared> {
     case "learn":
       return prepareLessons(input);
     case "review":
-      return prepareReview(input);
+      return prepareReview(input, { isBaseChanged: task.isBaseChanged });
     case "fix-all":
     case "reply":
       return prepareAnswer(input, task);

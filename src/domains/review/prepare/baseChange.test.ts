@@ -22,6 +22,10 @@ describe("a pull request that changed its base branch", () => {
       { reviewedBaseBranch: "next", reviewedMergeBase: "fork-point" },
     ],
     ["by a version that kept no base", {}],
+    [
+      "for this base before it was another one for a while",
+      { reviewedBaseBranch: "main", reviewedMergeBase: "fork-point" },
+    ],
   ])(
     "gets a full review of the same commit, reviewed %s",
     async (_, before) => {

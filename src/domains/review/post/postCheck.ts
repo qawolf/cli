@@ -42,11 +42,11 @@ export async function findCheck({
   const ours = checks
     .filter(({ app }) => postedBy.some((poster) => poster === app?.slug))
     .toSorted((a, b) => b.id - a.id);
-  return (
-    ours.find(({ external_id: identity }) =>
-      isCheckOf(pullRequest, identity ?? ""),
-    ) ?? ours.find(({ external_id: identity }) => !identity)
+  const own = ours.find(({ external_id: identity }) =>
+    isCheckOf(pullRequest, identity ?? ""),
   );
+  const hasNamedCheck = ours.some(({ external_id: identity }) => identity);
+  return own ?? (hasNamedCheck ? undefined : ours[0]);
 }
 
 /** A new check each time, because GitHub sends no event when a finished one changes. */

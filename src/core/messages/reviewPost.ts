@@ -76,6 +76,7 @@ export const reviewPostMessages = {
     "GitHub does not show this commit in the merge queue for that pull request, and there is no GH_TOKEN to post the check as github-actions, so nothing was posted.",
   moved: (now: string) =>
     `The pull request moved to ${now} while this review ran, so the rest was not posted. The run for that commit reviews it.`,
+  fileLeft: "The pull request no longer changes this file.",
   noResult: "The review job left no result file.",
   noToken:
     "There is no token to post with. Pass GH_TOKEN: ${{ github.token }} to this step.",
