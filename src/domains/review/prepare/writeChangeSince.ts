@@ -1,15 +1,14 @@
 import { join } from "node:path";
 
-import type { ChangedFile } from "~/core/review/changedFile.js";
 import { maxDiffLength } from "~/core/review/prompt/dataFiles.js";
 import { readCompareStatus } from "~/domains/review/pullRequest/readChangedFiles.js";
 
+import { PrepareFailure } from "./failure.js";
 import { fetchCommits } from "./fetchHead.js";
-import { makeGit } from "./git.js";
+import { type GitDeps, makeGit } from "./git.js";
 import type { PrepareInput } from "./types.js";
 
 type Since = {
-  files: readonly ChangedFile[];
   from: string | undefined;
   headSha: string;
   mergeBase: string;
@@ -17,13 +16,13 @@ type Since = {
 };
 
 const nothingChanged =
-  "Nothing changed in the files of this pull request. The new commits only bring in its base branch.\n";
+  "Nothing changed in this pull request. The new commits only bring in its base branch.\n";
+
+const bothChanged =
+  "The base branch changed these files of the pull request too. The patch leaves out what it changed there:";
 
 const isFullCommitId = (text: string): boolean =>
   /^[0-9a-f]{40,64}$/.test(text);
-
-const namesOf = ({ path, previousPath }: ChangedFile): string[] =>
-  previousPath === undefined ? [path] : [path, previousPath];
 
 async function isOnlyNewerBase(
   ref: PrepareInput["ref"],
@@ -34,51 +33,81 @@ async function isOnlyNewerBase(
   return answer.type === "ok" && answer.data.status === "ahead";
 }
 
+async function mergeNewerBase(
+  deps: GitDeps,
+  { from, mergeBase, mergeBaseBefore }: Since & { from: string },
+): Promise<string | undefined> {
+  if (mergeBase === mergeBaseBefore) return from;
+  const cleanOrConflicted = [0, 1];
+  const git = makeGit({ ...deps, successCodes: cleanOrConflicted });
+  try {
+    const merged = await git("merge the base branch again", [
+      "merge-tree",
+      "--write-tree",
+      "--no-messages",
+      `--merge-base=${mergeBaseBefore}`,
+      from,
+      mergeBase,
+    ]);
+    const [tree = ""] = merged.split("\n");
+    return isFullCommitId(tree) ? tree : undefined;
+  } catch (error) {
+    if (error instanceof PrepareFailure) return undefined;
+    throw error;
+  }
+}
+
+async function describeFilesBothChanged(
+  deps: GitDeps,
+  { headSha, mergeBase, mergeBaseBefore }: Omit<Since, "from">,
+): Promise<string> {
+  if (mergeBase === mergeBaseBefore) return "";
+  const git = makeGit(deps);
+  const listChanged = async (from: string, to: string) => {
+    const args = ["diff", "--name-only", "--no-renames", from, to];
+    const names = await git("list what the base branch changed", args);
+    return names.split("\n").filter((name) => name !== "");
+  };
+  const byBase = new Set(await listChanged(mergeBaseBefore, mergeBase));
+  const byPullRequest = await listChanged(mergeBase, headSha);
+  const byBoth = byPullRequest.filter((name) => byBase.has(name));
+  if (byBoth.length === 0) return "";
+  return `\n${bothChanged}\n${byBoth.map((name) => `- ${name}\n`).join("")}`;
+}
+
 /** Undefined when the whole pull request has to be read again. */
 export async function writeChangeSince(
   { folder, fs, git: deps, ref, runner }: PrepareInput,
-  { files, from, headSha, mergeBase, mergeBaseBefore }: Since,
+  { from, headSha, mergeBase, mergeBaseBefore }: Since,
 ): Promise<string | undefined> {
   if (from === undefined || from === headSha) return undefined;
-  if (![from, mergeBaseBefore].every(isFullCommitId)) return undefined;
+  const commits = [from, mergeBaseBefore, mergeBase];
+  if (!commits.every(isFullCommitId)) return undefined;
   const bases = { from: mergeBaseBefore, to: mergeBase };
   if (!(await isOnlyNewerBase(ref, bases))) return undefined;
   const isHere = await fetchCommits({
-    commits: [from, mergeBaseBefore],
+    commits,
     deps,
     serverUrl: runner.GITHUB_SERVER_URL,
     token: runner.GH_TOKEN,
   });
   if (!isHere) return undefined;
 
-  const git = makeGit(deps);
-  const compare = (what: string, args: readonly string[]) =>
-    git(what, [
-      "--literal-pathspecs",
-      "diff",
-      "--no-color",
-      "--no-ext-diff",
-      "--no-textconv",
-      ...args,
-    ]);
-  const before = await compare("list what the last review read", [
-    "--name-only",
-    "--no-renames",
-    "-z",
-    mergeBaseBefore,
-    from,
-  ]);
-  const names = before.split("\0").filter((name) => name !== "");
-  const paths = new Set([...names, ...files.flatMap(namesOf)]);
-  if (paths.size === 0) return undefined;
-  const diff = await compare("compare with the last review", [
-    from,
+  const since = { from, headSha, mergeBase, mergeBaseBefore };
+  const reviewed = await mergeNewerBase(deps, since);
+  if (reviewed === undefined) return undefined;
+  const diff = await makeGit(deps)("compare with the last review", [
+    "diff",
+    "--no-color",
+    "--no-ext-diff",
+    "--no-textconv",
+    reviewed,
     headSha,
-    "--",
-    ...paths,
   ]);
-  if (diff.length > maxDiffLength) return undefined;
+  const changed = diff === "" ? nothingChanged : diff;
+  const patch = `${changed}${await describeFilesBothChanged(deps, since)}`;
+  if (patch.length > maxDiffLength) return undefined;
   const path = join(folder, "changes-since-last-review.patch");
-  await fs.writeFile(path, diff === "" ? nothingChanged : diff);
+  await fs.writeFile(path, patch);
   return path;
 }

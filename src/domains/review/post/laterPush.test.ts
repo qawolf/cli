@@ -71,6 +71,34 @@ describe("a later push", () => {
     expect(checksOf(pull)[0]?.conclusion).toBe("failure");
   });
 
+  it.each([
+    ["blocking" as const, 2, "failure"],
+    ["suggestion" as const, 1, "success"],
+  ])(
+    "when an answered %s finding comes back, there are %d comments and the check says %s",
+    async (level, comments, conclusion) => {
+      const pull = makePullRequest();
+      const findings = [{ ...twiceSaved, level }];
+      await runPost(pull, makeResult({ findings }));
+      const id =
+        /finding ([0-9a-f]{12})/.exec(pull.threads[0]?.body ?? "")?.[1] ?? "";
+      const reply = { body: "Nothing calls this.", id: 4, login: "casey" };
+      pull.threads[0]?.replies.push(reply);
+      const settled = [{ how: "answered" as const, id, note: "Agreed." }];
+      await runPost(pull, makeResult({ settled }));
+      const answered = pull.comments[0]?.body ?? "";
+      await runPost(pull, makeResult({ findings }));
+      expect(pull.threads).toHaveLength(comments);
+      expect(checksOf(pull)[0]?.conclusion).toBe(conclusion);
+
+      const [summary] = pull.comments;
+      if (summary) summary.body = answered;
+      await runPost(pull, makeResult({ findings }));
+      expect(pull.threads).toHaveLength(comments);
+      expect(checksOf(pull)[0]?.conclusion).toBe(conclusion);
+    },
+  );
+
   it("still says what needs an answer, and why, when the next run doesn't repeat it", async () => {
     const pull = makePullRequest();
     const question = {

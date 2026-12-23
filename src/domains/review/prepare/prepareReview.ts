@@ -30,7 +30,7 @@ export async function prepareReview(
   if (isReviewed && !isAskedFor)
     return { reason: "This commit is already reviewed.", type: "nothing" };
 
-  const { changes, ...written } = await writeCode(input, pullRequest);
+  const written = await writeCode(input, pullRequest);
   const state = summary?.state;
   const findings = state?.findings ?? [];
   const compared = await readFindingsThatLeft(ref, {
@@ -60,7 +60,6 @@ export async function prepareReview(
   const changesSince = needsFullReview
     ? undefined
     : await writeChangeSince(input, {
-        files: changes,
         from: lastReviewedCommit(state),
         headSha,
         mergeBase,

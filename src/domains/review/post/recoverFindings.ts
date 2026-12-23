@@ -51,7 +51,8 @@ export function recoverFindings(
     if (found === undefined) continue;
     const before = byId.get(found.id);
     const cameBack =
-      before?.status === "fixed" && before.commentId !== found.commentId;
+      (before?.status === "fixed" || before?.status === "answered") &&
+      before.commentId !== found.commentId;
     if (before === undefined || cameBack) byId.set(found.id, found);
   }
   return [...byId.values()];

@@ -31,7 +31,35 @@ describe("what a push since the last review leads to", () => {
     await git("merge", "-q", "--no-edit", "newer-main");
     const { prompt, since } = await reviewPush({ mergeBase });
     expect(prompt).toContain(second);
-    expect(since).toContain("Nothing changed in the files");
+    expect(since).toContain("Nothing changed in this pull request");
+  });
+
+  it("names the files that a merge of the base branch changed too", async () => {
+    const { forkPoint, git, repository, reviewPush } = await setUp();
+    await git("checkout", "-q", "-b", "newer-main", forkPoint);
+    const mergeBase = await repository.commit({
+      "src/a.ts": "retry\none\ntwo\n",
+      "src/other.ts": "theirs\n",
+    });
+    await git("checkout", "-q", "main");
+    await git("merge", "-q", "--no-edit", "newer-main");
+    const { since } = await reviewPush({ mergeBase });
+    expect(since).toContain("- src/a.ts");
+    expect(since).not.toMatch(/retry|other/);
+  });
+
+  it.each([
+    ["that git could merge", "retry\none\ntwo\n"],
+    ["in a conflict", "one\nretry\n"],
+  ])("shows what a merge threw away %s", async (_, theirs) => {
+    const { forkPoint, git, repository, reviewPush } = await setUp();
+    await git("checkout", "-q", "-b", "newer-main", forkPoint);
+    const mergeBase = await repository.commit({ "src/a.ts": theirs });
+    await git("checkout", "-q", "main");
+    await git("merge", "-q", "--no-edit", "-s", "ours", "newer-main");
+    const { prompt, since } = await reviewPush({ mergeBase });
+    expect(prompt).toContain(second);
+    expect(since).toContain("-retry");
   });
 
   it("shows only the pull request's own changes after a rebase", async () => {
@@ -64,6 +92,12 @@ describe("what a push since the last review leads to", () => {
     await repository.commit({ "src/a.ts": "one\n2\n3\n" });
     const { prompt } = await reviewPush({ state: { reviewedCommit } });
     expect(prompt).toContain(full);
+  });
+
+  it("is a full review when the push is too long to read in one go", async () => {
+    const { repository, reviewPush } = await setUp();
+    await repository.commit({ "src/a.ts": "a long line\n".repeat(20_000) });
+    expect((await reviewPush()).prompt).toContain(full);
   });
 
   it("is a full review when the pull request also changed its base branch", async () => {
