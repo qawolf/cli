@@ -4,7 +4,7 @@ description: What QA Wolf Code Review checks in this repository, what it leaves 
 metadata:
   agent: "codex"
   model: "gpt-6.2-sol"
-  reasoning: "high"
+  reasoning: "medium"
   always-slow: "src/commands/auth/ src/domains/auth/ src/domains/gitCredential/ src/shell/workos/ src/core/review/ src/domains/review/ /package.json"
   auto-fix: "fast"
   auto-merge: "off"
