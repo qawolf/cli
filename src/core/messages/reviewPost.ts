@@ -68,6 +68,18 @@ export const reviewPostMessages = {
     passed
       ? "The pull request passed its review, so its commit in the merge queue passes too."
       : "The pull request has no passing review, so its commit in the merge queue fails.",
+  queueCheck: ({
+    isReviewStarted,
+    passed,
+  }: {
+    isReviewStarted: boolean;
+    passed: boolean;
+  }) => {
+    if (passed) return "Passed on the pull request";
+    return isReviewStarted
+      ? "This change had no review yet, so one started"
+      : "The pull request has no passing review";
+  },
   missing: (name: string) =>
     `${name} is not set. Run this command inside the review workflow.`,
   notInQueue:

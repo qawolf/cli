@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { reviewApps } from "~/core/review/names.js";
+import { startReview } from "~/domains/review/fix/startReview.js";
 import { readMergeBase } from "~/domains/review/pullRequest/readMergeBase.js";
 import { readPullRequest } from "~/domains/review/pullRequest/readPullRequest.js";
 import type { GitHubClient } from "~/shell/github/types.js";
@@ -63,6 +64,7 @@ export async function postMergeQueue({
   log,
   pullRequest,
   queueCommit,
+  reportProblem,
   repository,
   serverUrl,
 }: {
@@ -70,6 +72,7 @@ export async function postMergeQueue({
   log: (line: string) => void;
   pullRequest: number;
   queueCommit: string;
+  reportProblem: (problem: string) => void;
   repository: string;
   serverUrl: string;
 }): Promise<string> {
@@ -111,15 +114,24 @@ export async function postMergeQueue({
       ? await read(["github-actions"])
       : undefined);
   const passed = check?.conclusion === "success";
+  const started =
+    check === undefined && isQueued
+      ? await startReview({ github: reader, pullRequest, repository })
+      : undefined;
+  if (started?.type === "failed")
+    reportProblem(
+      reviewPostMessages.reviewNotStarted(pullRequest, started.message),
+    );
   await postCheck({
     clients: postAs,
     commit: queueCommit,
     passed,
     pullRequest,
     repositoryPath,
-    text: passed
-      ? "Passed on the pull request"
-      : "The pull request has no passing review",
+    text: reviewPostMessages.queueCheck({
+      isReviewStarted: started?.type === "ok",
+      passed,
+    }),
     url: check?.details_url ?? `${serverUrl}/${repository}/pull/${pullRequest}`,
   });
   return reviewPostMessages.mergeQueue(passed);
