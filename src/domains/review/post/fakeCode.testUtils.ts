@@ -44,6 +44,19 @@ export function answerCode(pull: FakePullRequest, body: unknown) {
   };
 }
 
+export function answerBlobs(
+  { unchangedFiles }: FakePullRequest,
+  variables: Record<string, unknown>,
+) {
+  const repository: Record<string, { oid: string }> = {};
+  for (const [name, value] of Object.entries(variables)) {
+    const [, path = ""] = String(value).split(":");
+    if (unchangedFiles.includes(path)) repository[name] = { oid: path };
+    else if (name.startsWith("head")) repository[name] = { oid: `new ${path}` };
+  }
+  return { body: { data: { repository } } };
+}
+
 export function answerCompare(
   pull: FakePullRequest,
   on: (route: string, run: () => { body: unknown }) => void,

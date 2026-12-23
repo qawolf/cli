@@ -77,6 +77,8 @@ export const reviewPostMessages = {
   moved: (now: string) =>
     `The pull request moved to ${now} while this review ran, so the rest was not posted. The run for that commit reviews it.`,
   fileLeft: "The pull request no longer changes this file.",
+  filesNotCompared: (reason: string) =>
+    `Findings on files that the pull request no longer changes stay open, because GitHub did not compare the files: ${reason}`,
   noResult: "The review job left no result file.",
   noToken:
     "There is no token to post with. Pass GH_TOKEN: ${{ github.token }} to this step.",

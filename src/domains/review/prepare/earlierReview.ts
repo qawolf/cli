@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { type ChangedFile, namesOf } from "~/core/review/changedFile.js";
+import type { ChangedFile } from "~/core/review/changedFile.js";
 import { renderDiff } from "~/core/review/prompt/dataFiles.js";
 import {
   isWholeComparison,
@@ -37,6 +37,9 @@ export async function writeOpenFindings(
   await fs.writeFile(path, `${JSON.stringify(content, undefined, 2)}\n`);
   return path;
 }
+
+const namesOf = ({ path, previousPath }: ChangedFile): string[] =>
+  previousPath === undefined ? [path] : [path, previousPath];
 
 async function cameWithTheBaseBranch(
   ref: PrepareInput["ref"],

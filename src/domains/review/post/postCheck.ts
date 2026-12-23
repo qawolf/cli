@@ -18,16 +18,18 @@ const checksSchema = z.object({ check_runs: z.array(checkSchema) });
 
 export type PostedCheck = z.infer<typeof checkSchema>;
 
-/** The newest check on a commit that one of these posted for this pull request. */
+/** The newest check on a commit that one of these posted for this pull request and base. */
 export async function findCheck({
   client,
   commit,
+  mergeBase,
   postedBy,
   pullRequest,
   repositoryPath,
 }: {
   client: GitHubClient;
   commit: string;
+  mergeBase: string;
   postedBy: readonly Clients["postsAs"][];
   pullRequest: number;
   repositoryPath: string;
@@ -43,7 +45,7 @@ export async function findCheck({
     .filter(({ app }) => postedBy.some((poster) => poster === app?.slug))
     .toSorted((a, b) => b.id - a.id);
   const own = ours.find(({ external_id: identity }) =>
-    isCheckOf(pullRequest, identity ?? ""),
+    isCheckOf({ mergeBase, pullRequest }, identity ?? ""),
   );
   const hasNamedCheck = ours.some(({ external_id: identity }) => identity);
   return own ?? (hasNamedCheck ? undefined : ours[0]);

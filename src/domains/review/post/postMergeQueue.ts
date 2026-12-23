@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { reviewApps } from "~/core/review/names.js";
+import { readMergeBase } from "~/domains/review/pullRequest/readMergeBase.js";
 import { readPullRequest } from "~/domains/review/pullRequest/readPullRequest.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 
@@ -74,24 +75,30 @@ export async function postMergeQueue({
 }): Promise<string> {
   const repositoryPath = `/repos/${repository}`;
   const client = clients.posting;
-  const { hasHeadInThisRepository, headSha } = required(
+  const found = required(
     await readPullRequest({ github: client, number: pullRequest, repository }),
     "show the pull request",
   );
-  if (!hasHeadInThisRepository)
+  if (!found.hasHeadInThisRepository)
     throw new PostingError(reviewPostMessages.fromFork);
-  const isQueued = await isInQueue(clients.workflow ?? client, {
+  const reader = clients.workflow ?? client;
+  const isQueued = await isInQueue(reader, {
     pullRequest,
     queueCommit,
     repository,
   });
   const postAs = isQueued ? clients : withoutTheApp(clients);
   if (!isQueued) log(reviewPostMessages.notInQueue);
+  const mergeBase = required(
+    await readMergeBase({ github: reader, repository }, found),
+    "compare the branches",
+  );
 
   const read = (postedBy: readonly Clients["postsAs"][]) =>
     findCheck({
       client,
-      commit: headSha,
+      commit: found.headSha,
+      mergeBase,
       postedBy,
       pullRequest,
       repositoryPath,

@@ -1,10 +1,11 @@
 import { buildReviewPrompt } from "~/core/review/prompt/buildReviewPrompt.js";
 import { buildSecondLookPrompt } from "~/core/review/prompt/buildSecondLookPrompt.js";
-import { findingsThatLeft } from "~/core/review/findingsThatLeft.js";
 import type { ReviewPromptInput } from "~/core/review/prompt/types.js";
 import { lastReviewedCommit } from "~/core/review/secondLook.js";
+import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
 
 import { writeOpenFindings, writeSmallChange } from "./earlierReview.js";
+import { dataOf } from "./failure.js";
 import type { Prepared, PrepareInput } from "./types.js";
 import { readOpenPullRequest, writeCode } from "./writeCode.js";
 
@@ -32,11 +33,10 @@ export async function prepareReview(
   const { changes, ...written } = await writeCode(input, pullRequest);
   const state = summary?.state;
   const findings = state?.findings ?? [];
-  const left = findingsThatLeft({
-    files: changes,
-    findings,
-    isListCut: written.isListCut,
-  });
+  const left = dataOf(
+    await readFindingsThatLeft(ref, { findings, headSha, mergeBase }),
+    "compare the files with findings",
+  );
   const promptInput: ReviewPromptInput = {
     ...written,
     openFindings: await writeOpenFindings(

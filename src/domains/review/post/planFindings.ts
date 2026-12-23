@@ -1,11 +1,9 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { findingIdOf } from "~/core/review/findingId.js";
-import { findingsThatLeft } from "~/core/review/findingsThatLeft.js";
 import type { Finding, ReviewResult } from "~/core/review/result.js";
 import type { FindingState } from "~/core/review/state.js";
 import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
 
-import { recoverFindings } from "./recoverFindings.js";
 import type { ReviewInputs } from "./types.js";
 
 export type NewFinding = { finding: Finding; id: string };
@@ -63,11 +61,16 @@ function planSettled(
 
 /** Decides what to post and what to settle, so a second run finds nothing left to do. */
 export function planFindings(
-  { canPush, changedFiles, isListCut, threads }: ReviewInputs,
+  { canPush, threads }: Conversation,
   {
+    leftPullRequest,
     previous,
     result,
-  }: { previous: readonly FindingState[]; result: ReviewResult },
+  }: {
+    leftPullRequest: readonly FindingState[];
+    previous: readonly FindingState[];
+    result: ReviewResult;
+  },
 ): FindingsPlan {
   const reported = new Map<string, Finding>();
   for (const finding of result.findings) {
@@ -75,15 +78,10 @@ export function planFindings(
     if (!reported.has(id) || finding.level === "blocking")
       reported.set(id, finding);
   }
-  const recovered = recoverFindings(previous, threads);
   // Found again in this commit, so it isn't settled, whatever else the agent says.
   const settled = (result.settled ?? []).filter(({ id }) => !reported.has(id));
-  const left = findingsThatLeft({
-    files: changedFiles,
-    findings: recovered,
-    isListCut,
-  }).filter(({ id }) => !reported.has(id));
-  const still = recovered.filter((finding) => !left.includes(finding));
+  const left = leftPullRequest.filter(({ id }) => !reported.has(id));
+  const still = previous.filter((finding) => !left.includes(finding));
   const { answeredByNobody, toSettle: settledByAgent } = planSettled(
     still,
     settled,
@@ -101,7 +99,7 @@ export function planFindings(
     ),
   ];
 
-  const known = recovered.map((finding): FindingState => {
+  const known = previous.map((finding): FindingState => {
     const done = toSettle.find((one) => one.finding.id === finding.id);
     if (done)
       return {
