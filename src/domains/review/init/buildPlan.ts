@@ -1,7 +1,14 @@
+import { posix } from "node:path";
+
 import { reviewInitMessages } from "~/core/messages/reviewInit.js";
-import { reviewSkillPath, reviewWorkflowPath } from "~/core/review/names.js";
+import { readAgentSettings } from "~/core/review/agentSettings.js";
+import { readAutoMerge, runsAfterMerge } from "~/core/review/autoMerge.js";
+import {
+  mergeTokenName,
+  reviewSkillPath,
+  reviewWorkflowPath,
+} from "~/core/review/names.js";
 import { agentFacts, type ReviewAgent } from "~/core/review/setup/agents.js";
-import { findRiskAreas } from "~/core/review/setup/findRiskAreas.js";
 import {
   findWorkflowAgents,
   pickAgent,
@@ -10,13 +17,18 @@ import {
   chooseVersions,
   planWorkflow,
 } from "~/core/review/setup/planReviewFiles.js";
-import { readRepositoryFacts } from "~/core/review/setup/readRepositoryFacts.js";
+import {
+  appliesAskedSettings,
+  readKeptAgent,
+} from "~/core/review/setup/planSkill.js";
 import type { PullRequestFacts } from "~/core/review/setup/renderPullRequestBody.js";
-import { renderReviewSkill } from "~/core/review/setup/renderReviewSkill.js";
 import { readWorkflowMark } from "~/core/review/setup/workflowMarker.js";
 
+import { findMissingSecrets } from "./findMissingSecrets.js";
 import { findSignedInAgents } from "./findSignedInAgents.js";
 import type { GitHubFacts } from "./github.js";
+import { planSkillFile } from "./planSkillFile.js";
+import { readOtherWorkflows } from "./readOtherWorkflows.js";
 import type { Source } from "./sources.js";
 import { InitFailure, type ToolDeps } from "./tools.js";
 
@@ -32,25 +44,6 @@ export type Plan = {
   /** True when a workflow was there before, so this is an update. */
   isUpdate: boolean;
 };
-
-async function readOtherWorkflows(source: Source) {
-  const paths = source.files.filter(
-    (path) =>
-      /^\.github\/workflows\/[^/]+\.ya?ml$/.test(path) &&
-      path !== reviewWorkflowPath,
-  );
-  return Promise.all(
-    paths.map(async (path) => ({
-      path,
-      text: (await source.read(path)) ?? "",
-    })),
-  );
-}
-
-const readCodeowners = async (source: Source) =>
-  (await source.read(".github/CODEOWNERS")) ??
-  (await source.read("CODEOWNERS")) ??
-  (await source.read("docs/CODEOWNERS"));
 
 export async function buildPlan({
   asked,
@@ -71,13 +64,16 @@ export async function buildPlan({
 }): Promise<Plan> {
   const existing = await source.read(reviewWorkflowPath);
   const mark = existing === undefined ? undefined : readWorkflowMark(existing);
-  const isDecided = Boolean(asked.agent ?? mark);
+  const skill = await source.read(reviewSkillPath);
+  const keptAgent = readKeptAgent({ inWorkflow: mark?.agent, skill });
+  const otherWorkflows = await readOtherWorkflows(source);
+  const isDecided = Boolean(asked.agent ?? keptAgent);
   const pick = pickAgent({
     asked: asked.agent,
-    existing: mark?.agent,
+    existing: keptAgent,
     secrets: github.secrets,
     signedIn: isDecided ? [] : await findSignedInAgents(deps),
-    workflowUses: findWorkflowAgents(await readOtherWorkflows(source)),
+    workflowUses: findWorkflowAgents(otherWorkflows),
   });
   const versions = chooseVersions({
     agent: pick.agent,
@@ -92,45 +88,55 @@ export async function buildPlan({
   });
   if (workflow.type === "foreign")
     throw new InitFailure(reviewInitMessages.foreignWorkflow);
-  if (workflow.type === "edited" && (asked.agent || asked.model))
-    throw new InitFailure(reviewInitMessages.settingsNotApplied);
 
   const writes =
     "content" in workflow
       ? [{ content: workflow.content, path: reviewWorkflowPath }]
       : [];
-  let areas: PullRequestFacts["areas"];
-  if ((await source.read(reviewSkillPath)) === undefined) {
-    areas = findRiskAreas({
-      codeowners: await readCodeowners(source),
-      files: source.files,
-    });
-    writes.push({
-      content: renderReviewSkill({
-        areas,
-        facts: readRepositoryFacts(source.files),
-      }),
-      path: source.resolve(reviewSkillPath),
-    });
-  }
+  const planned = await planSkillFile({
+    agent: pick.agent,
+    asked,
+    model: versions.model,
+    skill,
+    source,
+  });
+  const isApplied = appliesAskedSettings({
+    agent: pick.agent,
+    asked,
+    skill: planned.text,
+    workflow: existing ?? "",
+  });
+  if (workflow.type === "edited" && !isApplied)
+    throw new InitFailure(reviewInitMessages.settingsNotApplied);
+  writes.push(...planned.writes);
+  const chosen = readAgentSettings({
+    fallback: { agent: pick.agent, model: versions.model },
+    skill: planned.text,
+  });
   // What the file that will be there reads, whoever wrote it.
   const text = "content" in workflow ? workflow.content : (existing ?? "");
-  const read = new Set(
-    [...text.matchAll(/\bsecrets\.(\w+)/g)].flatMap(([, name]) =>
-      name && name !== "GITHUB_TOKEN" ? [name] : [],
-    ),
-  );
   return {
     facts: {
       ...github,
       ...versions,
       agent: pick.agent,
       agentWhy: pick.why,
-      areas,
+      areas: planned.areas,
+      autoMerge: readAutoMerge(planned.text),
       defaultBranch,
+      hasMergeToken: github.secrets.has(mergeTokenName),
+      isSkillUpdated: planned.isSkillUpdated,
       isWorkflowKept: workflow.type === "edited",
-      missingSecrets: [...read].filter((name) => !github.secrets.has(name)),
+      missingSecrets: findMissingSecrets({
+        agent: pick.agent,
+        secrets: github.secrets,
+        workflow: text,
+      }),
+      model: chosen.type === "ok" ? chosen.settings.model : versions.model,
       repository,
+      workflowsAfterMerge: otherWorkflows
+        .filter(({ text: workflowText }) => runsAfterMerge(workflowText))
+        .map(({ path }) => posix.basename(path)),
     },
     isUpdate: existing !== undefined,
     writes,

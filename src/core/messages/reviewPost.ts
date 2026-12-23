@@ -1,3 +1,6 @@
+import { listSome } from "~/core/review/listSome.js";
+import { mergeTokenName, reviewCheckName } from "~/core/review/names.js";
+
 const withoutPeriod = (reason: string) => reason.replace(/\.$/, "");
 
 /** What `qawolf review post` says in the team's Actions log. */
@@ -9,6 +12,20 @@ export const reviewPostMessages = {
     `GitHub refused the approval: ${withoutPeriod(reason)}. The review still counts, and a person has to approve.`,
   autoFixUnknown:
     "The review skill's auto-fix is neither fast nor all, so only Fast pull requests are fixed without being asked.",
+  autoMergeFailed: (reason: string) =>
+    `GitHub did not change auto-merge: ${withoutPeriod(reason)}. Check it on the pull request.`,
+  autoMergeNeedsCheck: (branch: string) =>
+    `This review does not turn on auto-merge, because its check is not required on ${branch}, so a new commit could merge before its review. Make ${reviewCheckName} required under Settings, Rules.`,
+  autoMergeNeedsReview: (branch: string) =>
+    `This review does not turn on auto-merge, because a person has to look at this pull request and ${branch} does not require a review.`,
+  autoMergeNeedsToken: (workflows: readonly string[]) =>
+    `This review does not turn on auto-merge, because GitHub starts no workflow after a merge by this workflow's own token, and these run after a merge: ${listSome(workflows)}. The author can turn it on. To let the review do it, add the ${mergeTokenName} secret, a token that can write contents and pull requests in this repository.`,
+  autoMergeNotAllowed:
+    "Auto-merge is off in this repository, so a person merges. Turn on Allow auto-merge under Settings, General.",
+  autoMergeRefused: (reason: string) =>
+    `GitHub did not turn on auto-merge: ${withoutPeriod(reason)}. A person merges this one.`,
+  autoMergeUnknown:
+    "The review skill's auto-merge is none of fast, all and off, so this review turns on auto-merge for no pull request.",
   badHeadSha:
     "--head-sha must be the full commit the review job read, 40 characters long.",
   badPullRequest: "--pull-request must be the pull request's number.",

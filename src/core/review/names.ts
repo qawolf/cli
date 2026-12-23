@@ -3,6 +3,7 @@ export const reviewWorkflowFileName = "qawolf-code-review.yml";
 export const reviewWorkflowPath = `.github/workflows/${reviewWorkflowFileName}`;
 export const reviewSkillPath = ".agents/skills/code-review/SKILL.md";
 export const reviewCheckName = "QA Wolf Code Review";
+export const mergeTokenName = "QAWOLF_MERGE_TOKEN";
 export const laneLabels = { fast: "fast lane", slow: "slow lane" } as const;
 
 /** Every login this review can post as. State is read only from comments these wrote. */

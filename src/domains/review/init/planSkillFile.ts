@@ -1,0 +1,62 @@
+import { reviewSkillPath } from "~/core/review/names.js";
+import type { ReviewAgent } from "~/core/review/setup/agents.js";
+import {
+  findRiskAreas,
+  type RiskArea,
+} from "~/core/review/setup/findRiskAreas.js";
+import { applyAskedSettings } from "~/core/review/setup/planSkill.js";
+import { readRepositoryFacts } from "~/core/review/setup/readRepositoryFacts.js";
+import { renderReviewSkill } from "~/core/review/setup/renderReviewSkill.js";
+
+import type { Asked } from "./buildPlan.js";
+import type { Source } from "./sources.js";
+
+const readCodeowners = async (source: Source) =>
+  (await source.read(".github/CODEOWNERS")) ??
+  (await source.read("CODEOWNERS")) ??
+  (await source.read("docs/CODEOWNERS"));
+
+type SkillPlan = {
+  areas: readonly RiskArea[] | undefined;
+  isSkillUpdated: boolean;
+  text: string;
+  writes: { content: string; path: string }[];
+};
+
+export async function planSkillFile({
+  agent,
+  asked,
+  model,
+  skill,
+  source,
+}: {
+  agent: ReviewAgent;
+  asked: Asked;
+  model: string;
+  skill: string | undefined;
+  source: Source;
+}): Promise<SkillPlan> {
+  const path = source.resolve(reviewSkillPath);
+  if (skill !== undefined) {
+    const text = applyAskedSettings({ agent, asked, model, skill });
+    const isSkillUpdated = text !== skill;
+    const writes = isSkillUpdated ? [{ content: text, path }] : [];
+    return { areas: undefined, isSkillUpdated, text, writes };
+  }
+  const areas = findRiskAreas({
+    codeowners: await readCodeowners(source),
+    files: source.files,
+  });
+  const text = renderReviewSkill({
+    agent,
+    areas,
+    facts: readRepositoryFacts(source.files),
+    model,
+  });
+  return {
+    areas,
+    isSkillUpdated: false,
+    text,
+    writes: [{ content: text, path }],
+  };
+}

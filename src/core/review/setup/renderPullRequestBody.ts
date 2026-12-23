@@ -1,3 +1,5 @@
+import type { AutoMerge } from "~/core/review/autoMerge.js";
+
 import { agentFacts, type ReviewAgent } from "./agents.js";
 import type { RiskArea } from "./findRiskAreas.js";
 import { renderStepsLeft } from "./renderStepsLeft.js";
@@ -21,6 +23,11 @@ export type PullRequestFacts = {
   hasApp: boolean;
   canActionsApprove: boolean;
   isCheckRequired: boolean;
+  autoMerge: AutoMerge | "unknown";
+  hasMergeToken: boolean;
+  isAutoMergeAllowed: boolean;
+  isSkillUpdated: boolean;
+  workflowsAfterMerge: readonly string[];
   /** Undefined when GitHub was not asked. */
   isPublic: boolean | undefined;
 };
@@ -36,7 +43,13 @@ const agentLimits: Record<ReviewAgent, string> = {
 
 type Row = [string, string, string];
 
-function skillRow({ areas }: PullRequestFacts): Row {
+function skillRow({ areas, isSkillUpdated }: PullRequestFacts): Row {
+  if (isSkillUpdated)
+    return [
+      "Review skill",
+      "Yours",
+      "Only its agent, model and reasoning changed.",
+    ];
   if (areas === undefined)
     return ["Review skill", "Yours", "You have one, so it wasn't touched."];
   const paths = areas.flatMap((area) =>
@@ -64,6 +77,23 @@ function approvalCells({
   ];
 }
 
+function mergingCells({ autoMerge }: PullRequestFacts): [string, string] {
+  if (autoMerge === "all")
+    return [
+      "Both lanes merge by themselves",
+      "Once every required check and approval is in. For the Fast lane only, set `auto-merge` to `fast` in the review skill. `off` leaves every merge to a person.",
+    ];
+  if (autoMerge === "fast")
+    return [
+      "Fast lane pull requests merge by themselves",
+      "Once every required check and approval is in. For the Slow lane too, after a person approves, set `auto-merge` to `all` in the review skill. `off` leaves every merge to a person.",
+    ];
+  return [
+    "A person merges",
+    "Set `auto-merge` to `fast` in the review skill, and Fast lane pull requests merge by themselves. With `all`, the Slow lane does too, after a person approves.",
+  ];
+}
+
 function choiceRows(facts: PullRequestFacts): Row[] {
   const { agent, model } = facts;
   const { label } = agentFacts[agent];
@@ -84,6 +114,7 @@ function choiceRows(facts: PullRequestFacts): Row[] {
       `${agentLimits[agent]} A second job, with no agent and no key, posts the review and pushes fixes.`,
     ],
     ["Approvals", ...approvalCells(facts)],
+    ["Merging", ...mergingCells(facts)],
     [
       "Fixes",
       "Fast lane pull requests",

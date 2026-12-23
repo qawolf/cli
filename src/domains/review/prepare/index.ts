@@ -1,12 +1,14 @@
 import { join } from "node:path";
 
 import { reviewPrepareMessages } from "~/core/messages/reviewPrepare.js";
+import { agentFacts, isReviewAgent } from "~/core/review/setup/agents.js";
 import type { CommandContext, CommandResult } from "~/shell/commandContext.js";
 import { createGitHubClient } from "~/shell/github/createGitHubClient.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 import { defaultSpawn, type SpawnFn } from "~/shell/spawn.js";
 
 import { type AgentTask, agentTaskOf, readTask } from "./agentTask.js";
+import { chooseAgent } from "./chooseAgent.js";
 import { PrepareFailure } from "./failure.js";
 import { prepareAnswer } from "./prepareAnswer.js";
 import { prepareLessons } from "./prepareLessons.js";
@@ -14,6 +16,8 @@ import { prepareReview } from "./prepareReview.js";
 import { type Env, readRunnerEnv, type RunnerEnv } from "./runnerEnv.js";
 import type { Prepared, PrepareInput } from "./types.js";
 import { writeRunnerValues } from "./writeRunnerValues.js";
+
+export type PrepareOptions = { codingAgent: string; model?: string };
 
 export type PrepareDeps = {
   connectGitHub: (options: { apiUrl: string; token: string }) => GitHubClient;
@@ -86,13 +90,27 @@ async function runTask(
   return prepared;
 }
 
+function fallbackOf(agent: string, model: string | undefined) {
+  if (!isReviewAgent(agent))
+    throw new PrepareFailure(
+      reviewPrepareMessages.agentSettings.unknownAgent(agent),
+    );
+  return { agent, model: model ?? agentFacts[agent].defaultModel };
+}
+
 /** `qawolf review prepare`: the step before the team's agent, in the job that can't write to GitHub. */
 export async function handleReviewPrepare(
   ctx: CommandContext,
+  { codingAgent, model }: PrepareOptions,
   deps: PrepareDeps,
 ): Promise<CommandResult> {
   try {
     const runner = readRunnerEnv(deps.env);
+    const settings = await chooseAgent({
+      checkout: deps.cwd,
+      fallback: fallbackOf(codingAgent, model),
+      fs: ctx.fs,
+    });
     const task = agentTaskOf(await readTask(ctx.fs, runner));
     const prepared =
       task.type === "nothing" ? task : await runTask(ctx, deps, runner, task);
@@ -101,9 +119,22 @@ export async function handleReviewPrepare(
       fs: ctx.fs,
       path: runner.GITHUB_OUTPUT,
       values: isReady
-        ? { "head-sha": prepared.headSha, run: "true", task: task.type }
+        ? {
+            ...settings,
+            "head-sha": prepared.headSha,
+            run: "true",
+            task: task.type,
+          }
         : { run: "false" },
     });
+    if (isReady)
+      ctx.ui.info(
+        reviewPrepareMessages.reviewsWith(
+          agentFacts[settings.agent].label,
+          settings.model,
+          settings.reasoning,
+        ),
+      );
     ctx.ui.info(
       isReady
         ? reviewPrepareMessages.ready(prepared.what, prepared.headSha)

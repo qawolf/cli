@@ -73,9 +73,12 @@ describe("a review job that failed early", () => {
 
 describe("the log", () => {
   it("hides every token before it says anything", async () => {
-    const { log } = await runPost(makePullRequest(), makeResult());
-    expect(log.split("\n")).toEqual([
+    const { log } = await runPost(makePullRequest(), makeResult(), {
+      withMergeToken: true,
+    });
+    expect(log.split("\n").slice(0, 5)).toEqual([
       "::add-mask::workflow-token",
+      "::add-mask::merge-token",
       "::add-mask::identity-token",
       "::add-mask::app-token",
       "Posting as the QA Wolf app.",

@@ -32,6 +32,7 @@ export type ReviewedView = {
   lane: Lane;
   laneReason: string;
   lastFix?: { commit: string; findings: SummaryFinding[] } | undefined;
+  mergesItself: boolean;
   reviewer?: SummaryReviewer | undefined;
   /** GitHub took none of the requests, so a person has to ask. */
   reviewerRefused: boolean;

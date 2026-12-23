@@ -1,3 +1,4 @@
+import type { ReviewAgent } from "./agents.js";
 import type { RiskArea } from "./findRiskAreas.js";
 import type { RepositoryFacts } from "./readRepositoryFacts.js";
 
@@ -14,11 +15,15 @@ function section(heading: string, lines: readonly string[]): string {
 
 /** The starting `.agents/skills/code-review/SKILL.md`. It holds only what is true for this repository. */
 export function renderReviewSkill({
+  agent,
   areas,
   facts: { linters, reviewSkills, ruleFiles },
+  model,
 }: {
+  agent: ReviewAgent;
   areas: readonly RiskArea[];
   facts: RepositoryFacts;
+  model: string;
 }): string {
   const check = [
     ...(ruleFiles.length > 0
@@ -48,12 +53,20 @@ export function renderReviewSkill({
     .flatMap(({ paths }) => paths)
     // The list is split at spaces and commas.
     .filter((path) => !/[\s,"']/.test(path));
+  const isChosenHere = agent !== "custom";
+  const settings = isChosenHere
+    ? `  agent: "${agent}"\n  model: "${model}"\n  reasoning: "default"\n`
+    : "";
+  const aboutSettings = isChosenHere
+    ? `\`agent\`, \`model\` and \`reasoning\` at the top say who reviews. \`agent\` is \`codex\`, \`claude\` or \`cursor\`, and each reads its own secret: \`OPENAI_API_KEY\`, \`ANTHROPIC_API_KEY\` or \`CURSOR_API_KEY\`. \`reasoning\` is a level the agent knows, such as \`high\`. \`default\` leaves the choice to the agent, and Cursor takes only that.\n\n`
+    : "";
   return `---
 name: code-review
 description: What QA Wolf Code Review checks in this repository, what it leaves alone, and which pull requests need a person.
 metadata:
-  always-slow: "${slowPaths.join(" ")}"
+${settings}  always-slow: "${slowPaths.join(" ")}"
   auto-fix: "fast"
+  auto-merge: "fast"
 ---
 
 # Code review
@@ -62,6 +75,8 @@ The review reads this file from the default branch. Add one plain line under a h
 
 \`auto-fix\` at the top says which pull requests get their blocking findings fixed without anyone asking: \`fast\` is only the Fast lane, \`all\` is the Slow lane too. In both lanes, someone who can push can reply to a finding and ask for its fix.
 
-${body}
+\`auto-merge\` at the top says which pull requests merge by themselves once every required check and approval is in: \`fast\` is only the Fast lane, \`all\` is the Slow lane too, after a person approves, and \`off\` is none. Whoever opened a pull request can always turn on GitHub's own auto-merge.
+
+${aboutSettings}${body}
 `;
 }

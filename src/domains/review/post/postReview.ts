@@ -27,7 +27,7 @@ export async function postReview(
   const { canPush, summary, threads } = inputs;
   const { findings: previous, fixPasses } = summary?.state ?? emptyReviewState;
   const rules = await readSkillRules(context);
-  const { alwaysSlow } = rules;
+  const { alwaysSlow, autoMerge } = rules;
   const plan = planFindings({ canPush, previous, result, threads });
   const { lane } = laneOf(inputs, result, { alwaysSlow, findings: plan.known });
   const fix = await chooseBlockingFixes(context, plan, {
@@ -47,6 +47,7 @@ export async function postReview(
   });
   return conclude(context, inputs, {
     alwaysSlow,
+    autoMerge,
     findings,
     fix,
     mayApprove,

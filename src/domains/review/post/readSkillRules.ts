@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { readAutoMerge } from "~/core/review/autoMerge.js";
 import { readAutoFix, type SkillRules } from "~/core/review/fix/autoFix.js";
 import { readAlwaysSlow } from "~/core/review/lane.js";
 import { readReviewSkill } from "~/domains/review/pullRequest/readReviewSkill.js";
@@ -22,7 +23,12 @@ export async function readSkillRules({
     "show the review skill",
   );
   if (skill === undefined)
-    return { alwaysSlow: [], autoFix: "fast", skillPaths: [] };
+    return {
+      alwaysSlow: [],
+      autoFix: "fast",
+      autoMerge: "fast",
+      skillPaths: [],
+    };
   const { path, text } = skill;
   const folder = posix.dirname(path);
   // Behind a link, the skill is not where the lane rules expect it.
@@ -33,9 +39,12 @@ export async function readSkillRules({
   const skillPaths = real.map((one) => `/${one}`);
   const autoFix = readAutoFix(text);
   if (autoFix === "unknown") log(reviewPostMessages.autoFixUnknown);
+  const autoMerge = readAutoMerge(text);
+  if (autoMerge === "unknown") log(reviewPostMessages.autoMergeUnknown);
   return {
     alwaysSlow: [...skillPaths, ...readAlwaysSlow(text)],
     autoFix: autoFix === "all" ? "all" : "fast",
+    autoMerge: autoMerge === "unknown" ? "off" : autoMerge,
     skillPaths,
   };
 }

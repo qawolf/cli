@@ -1,0 +1,40 @@
+import type { Lane } from "~/core/review/result.js";
+import type {
+  FindingState,
+  ReviewState,
+  Verdict,
+} from "~/core/review/state.js";
+
+export function nextState({
+  autoMergeBy,
+  before,
+  findings,
+  lane,
+  reviewedCommit,
+  verdict,
+}: {
+  autoMergeBy: string | undefined;
+  before: ReviewState;
+  findings: FindingState[];
+  lane: Lane;
+  reviewedCommit: string;
+  verdict: Verdict;
+}): ReviewState {
+  return {
+    autoMergeBy,
+    findings,
+    fixPasses: before.fixPasses,
+    lane,
+    lastFix: before.lastFix,
+    lessons: before.lessons,
+    reviewedCommit,
+    verdict: {
+      lane: verdict.lane,
+      laneReason: verdict.laneReason,
+      owners: verdict.owners,
+      risk: verdict.risk,
+      whereToLook: verdict.whereToLook,
+    },
+    version: 1,
+  };
+}

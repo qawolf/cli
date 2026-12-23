@@ -39,7 +39,8 @@ npx --yes @qawolf/cli@latest review init --no-pr --json
 ```
 
 Add `--agent codex`, `--agent claude`, `--agent cursor` or `--model <name>` only
-if the person asked for one. In a repository whose own package is named
+if the person asked for one. On a repository that is set up already, the same
+flags change the review skill. In a repository whose own package is named
 `@qawolf/cli`, `npx` fails: run `npm install --global @qawolf/cli@latest`, then
 `qawolf review init --no-pr --json`.
 
@@ -72,8 +73,17 @@ the four lists:
   thinks of a change.
 - **Always Fast**: paths where a mistake is cheap and easy to undo, such as docs.
 
-Leave `auto-fix` at the top as `fast`, unless the person asked for fixes in Slow
-pull requests too. Then set it to `all`.
+The other lines at the top are settings. Change one only if the person asked:
+
+- `agent`: `codex`, `claude` or `cursor`. Each reads its own secret:
+  `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `CURSOR_API_KEY`.
+- `model`: a name that agent knows, or `default`.
+- `reasoning`: a level that agent knows, such as `high`, or `default`. Cursor
+  takes only `default`, because its level is part of the model's name.
+- `auto-fix`: `fast` fixes blocking findings in Fast pull requests without being
+  asked, `all` in Slow ones too.
+- `auto-merge`: `fast` merges Fast pull requests once every required check
+  passes, `all` merges Slow ones too after a person approves, `off` merges none.
 
 One line each, plain words, with paths in backticks. Every line must be true of
 this repository: check that each path exists. Leave out what you aren't sure of.
@@ -98,3 +108,21 @@ and the body to paste.
 
 Then remove the worktree (`git worktree remove "$work"`) and tell the person the
 pull request's link and the steps under "What only you can do".
+
+## 5. Help with the merge token
+
+Skip this unless those steps ask for `QAWOLF_MERGE_TOKEN`. Tell the person what
+it is for: with it, the review can merge and their workflows still run. Offer to
+do it with them now. If they'd rather not, the author of each pull request turns
+on auto-merge.
+
+Only the person can create the token. If they say yes:
+
+1. Open the link from that step in their browser. The page is filled in. They
+   choose **Only select repositories** and this repository, then generate it.
+2. Ask them to run `gh secret set QAWOLF_MERGE_TOKEN --repo <owner>/<repo>` in
+   their own terminal and paste the token there, never in this chat.
+3. Check that `gh secret list --repo <owner>/<repo>` shows the name.
+
+Some organizations review new tokens. Then an admin has to approve it on GitHub
+before it works, so tell the person that.

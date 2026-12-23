@@ -28,6 +28,7 @@ const lessonStateSchema = z.object({
 });
 
 const reviewStateSchema = z.object({
+  autoMergeBy: z.string().optional(),
   findings: z.array(findingStateSchema),
   fixPasses: z.number().int().nonnegative(),
   lane: z.enum(["fast", "slow"]).optional(),

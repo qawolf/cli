@@ -12,12 +12,14 @@ export type GitHubFacts = {
   isSecretListRead: boolean;
   hasApp: boolean;
   canActionsApprove: boolean;
+  isAutoMergeAllowed: boolean;
   isCheckRequired: boolean;
 };
 
 const unknown: GitHubFacts = {
   canActionsApprove: false,
   hasApp: false,
+  isAutoMergeAllowed: false,
   isCheckRequired: false,
   isGhReady: false,
   isPublic: undefined,
@@ -56,7 +58,7 @@ export async function readGitHubFacts(
   const branch = encodeURIComponent(defaultBranch);
   const api = (path: string, ...rest: string[]) =>
     gh(["api", `repos/${name}/${path}`, ...rest]);
-  const [secrets, shared, suites, actions, rules, protection] =
+  const [secrets, shared, suites, actions, rules, protection, settings] =
     await Promise.all([
       gh(["secret", "list", "--repo", name, "--json", "name"]),
       api("actions/organization-secrets", "--jq", ".secrets"),
@@ -69,6 +71,7 @@ export async function readGitHubFacts(
       ),
       api(`rules/branches/${branch}`),
       api(`branches/${branch}/protection/required_status_checks`),
+      gh(["api", `repos/${name}`, "--jq", ".allow_auto_merge"]),
     ]);
   const own =
     secrets.exitCode === 0 ? parsed(secrets.stdout, secretsSchema) : undefined;
@@ -81,6 +84,7 @@ export async function readGitHubFacts(
         answer.exitCode === 0 &&
         answer.stdout.includes(JSON.stringify(reviewCheckName)),
     ),
+    isAutoMergeAllowed: settings.stdout.trim() === "true",
     isGhReady: true,
     isPublic: visibility === "PUBLIC",
     isSecretListRead: own !== undefined,

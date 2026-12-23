@@ -1,5 +1,6 @@
-import { lessonBranchPrefix } from "~/core/review/names.js";
+import { lessonBranchPrefix, mergeTokenName } from "~/core/review/names.js";
 
+import type { ReviewAgent } from "./agents.js";
 import type { AgentSteps } from "./agentSteps/types.js";
 import {
   checkout,
@@ -19,14 +20,16 @@ const nodeAndCli = (cliVersion: string) => `      - uses: ${setupNode}
         run: npm install --global @qawolf/cli@${cliVersion}`;
 
 export function renderReviewJob({
-  agent,
+  agents,
   cliVersion,
   defaultBranch,
+  fallback,
   filter,
 }: {
-  agent: AgentSteps;
+  agents: readonly AgentSteps[];
   cliVersion: string;
   defaultBranch: string;
+  fallback: { agent: ReviewAgent; model: string };
   /** The job's `if`. */
   filter: string;
 }): string {
@@ -58,13 +61,13 @@ ${filter}
           ref: ${JSON.stringify(defaultBranch)}
           persist-credentials: false
 ${nodeAndCli(cliVersion)}
-${agent.install}
       - name: Collect the pull request
         id: prepare
         env:
           GH_TOKEN: \${{ github.token }}
-        run: qawolf review prepare
-${agent.run}
+        run: qawolf review prepare --coding-agent ${fallback.agent} --model ${fallback.model}
+${agents.map(({ install }) => install).join("\n")}
+${agents.map(({ run }) => run).join("\n")}
       - name: Keep the result
         if: steps.prepare.outputs.run == 'true'
         uses: ${uploadArtifact}
@@ -141,6 +144,7 @@ ${nodeAndCli(cliVersion)}
       - name: Post the review
         env:
           GH_TOKEN: \${{ github.token }}
+          ${mergeTokenName}: \${{ secrets.${mergeTokenName} }}
           HEAD_SHA: \${{ needs.review.outputs.head-sha || github.event.pull_request.head.sha }}
         run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA"${noApprove}`;
 }

@@ -37,6 +37,29 @@ describe("handleReviewInit, leaving things alone and saying why", () => {
 
     expect(await readFile(path, "utf8")).toBe(edited);
     expect(said(repository)).toContain("has your edits");
+
+    await init(repository, { agent: "claude", pr: false });
+    expect(await readFile(path, "utf8")).toBe(edited);
+    expect(
+      await readFile(join(repository.root, reviewSkillPath), "utf8"),
+    ).toContain('agent: "claude"');
+  });
+
+  it.each([
+    ["the workflow doesn't read the skill's settings", "", undefined],
+    ["the skill has no place for them", "# mine\n", "our rules\n"],
+  ])("applies no settings when %s", async (_, added, skill) => {
+    const repository = await scratch();
+    await init(repository, { pr: false });
+    const path = join(repository.root, reviewWorkflowPath);
+    const written = await readFile(path, "utf8");
+    await repository.write(
+      reviewWorkflowPath,
+      added
+        ? `${written}${added}`
+        : written.replaceAll("steps.prepare.outputs.agent", "vars.AGENT"),
+    );
+    if (skill) await repository.write(reviewSkillPath, skill);
     expect(
       await refusal(init(repository, { agent: "claude", pr: false })),
     ).toContain("weren't applied");

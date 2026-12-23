@@ -9,11 +9,18 @@ export function connectDeps(
   {
     event,
     withApp,
+    withMergeToken = false,
     withWorkflowToken = true,
-  }: { event: string; withApp: boolean; withWorkflowToken?: boolean },
+  }: {
+    event: string;
+    withApp: boolean;
+    withMergeToken?: boolean;
+    withWorkflowToken?: boolean;
+  },
 ) {
   const workflow = connect(pull, "github-actions");
   const app = connect(pull, "qa-wolf");
+  const merge = connect(pull, "merge-robot");
   const lines: string[] = [];
   const deps: ReviewPostDeps = {
     env: {
@@ -24,6 +31,7 @@ export function connectDeps(
       GITHUB_EVENT_PATH: "/event.json",
       GITHUB_REPOSITORY: repository,
       GITHUB_RUN_ID: "77",
+      QAWOLF_MERGE_TOKEN: withMergeToken ? "merge-token" : "",
     },
     fetch: mock((url: string) =>
       Promise.resolve(
@@ -35,12 +43,16 @@ export function connectDeps(
       ),
     ),
     makeClient: (token) =>
-      token === "app-token" ? app.client : workflow.client,
+      token === "app-token"
+        ? app.client
+        : token === "merge-token"
+          ? merge.client
+          : workflow.client,
     writeLine: (line) => void lines.push(line),
   };
   return {
     deps,
     lines,
-    writes: () => [...app.writes(), ...workflow.writes()],
+    writes: () => [...app.writes(), ...merge.writes(), ...workflow.writes()],
   };
 }

@@ -11,10 +11,15 @@ const done: PullRequestFacts = {
   agentWhy: "You asked for it.",
   approve: true,
   areas: [],
+  autoMerge: "fast",
   canActionsApprove: true,
   cliVersion: "2.30.0",
   defaultBranch: "main",
   hasApp: true,
+  hasMergeToken: false,
+  isAutoMergeAllowed: true,
+  isSkillUpdated: false,
+  workflowsAfterMerge: [],
   isCheckRequired: true,
   isPublic: false,
   isSecretListRead: true,
@@ -56,6 +61,21 @@ describe("renderStepsLeft", () => {
     expect(never.join("\n")).not.toContain(setting);
   });
 
+  it("asks for a merge token only when a merge would skip a workflow", () => {
+    const workflowsAfterMerge = ["ci.yml", "release.yml"];
+    const [first] = steps({ workflowsAfterMerge });
+    expect(first).toContain("ci.yml, release.yml would not run");
+    expect(first).toContain("gh secret set QAWOLF_MERGE_TOKEN");
+    expect(first).toContain(
+      "target_name=acme&expires_in=365&contents=write&pull_requests=write",
+    );
+    for (const facts of [
+      { hasMergeToken: true },
+      { autoMerge: "off" },
+    ] as const)
+      expect(steps({ workflowsAfterMerge, ...facts })).toHaveLength(1);
+  });
+
   it("asks for the app and the required check when they are missing", () => {
     const all = steps({ hasApp: false, isCheckRequired: false }).join("\n");
     expect(all).toContain("https://github.com/apps/qa-wolf");
@@ -64,6 +84,16 @@ describe("renderStepsLeft", () => {
 });
 
 describe("renderPullRequestBody", () => {
+  it("says which lanes merge by themselves", () => {
+    const both = "Both lanes merge by themselves";
+    expect(renderPullRequestBody({ ...done, autoMerge: "all" })).toContain(
+      both,
+    );
+    const fast = renderPullRequestBody({ ...done, autoMerge: "fast" });
+    expect(fast).toContain("Fast lane pull requests merge by themselves");
+    expect(fast).not.toContain(both);
+  });
+
   it("doesn't promise an approval that GitHub won't let Actions give", () => {
     const until = "Until this repository lets GitHub Actions approve";
     expect(

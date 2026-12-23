@@ -2,6 +2,7 @@ import { reviewSkillPath } from "~/core/review/names.js";
 import { answerObjects } from "~/domains/review/pullRequest/fakeTree.testUtils.js";
 import type { makeFakeGitHub } from "~/shell/github/fakeGitHub.testUtils.js";
 
+import { answerAutoMerge } from "./fakeAutoMerge.testUtils.js";
 import { answerCode } from "./fakeCode.testUtils.js";
 import {
   type FakePullRequest,
@@ -22,11 +23,12 @@ const authorOf = (login: string) => ({
   login: login.replace("[bot]", ""),
 });
 
-function answerGraphql(
-  pull: FakePullRequest,
-  body: unknown,
-  canWriteCode: boolean,
-) {
+function answerGraphql(pull: FakePullRequest, body: unknown, actor: string) {
+  const canWriteCode = actor !== "qa-wolf";
+  const autoMerge = canWriteCode
+    ? answerAutoMerge(pull, body, actor)
+    : undefined;
+  if (autoMerge !== undefined) return autoMerge;
   const { query, variables } = body as {
     query: string;
     variables: Record<string, unknown> & { threadId?: string };
@@ -78,9 +80,21 @@ function answerGraphql(
 export function answerReads(
   pull: FakePullRequest,
   handlers: Parameters<typeof makeFakeGitHub>[0],
-  actor: "github-actions" | "qa-wolf",
+  actor: "github-actions" | "merge-robot" | "qa-wolf",
 ): void {
-  const canReadCode = actor === "github-actions";
+  const canReadCode = actor !== "qa-wolf";
+  handlers[`GET ${root}/rules/branches/main`] = () => ({
+    body: [
+      {
+        parameters: {
+          required_status_checks: pull.requiredChecks.map((context) => ({
+            context,
+          })),
+        },
+        type: "required_status_checks",
+      },
+    ],
+  });
   handlers[`GET ${root}/pulls/12`] = () => ({
     body: {
       additions: 2,
@@ -171,6 +185,5 @@ export function answerReads(
           })),
         }
       : noAccess;
-  handlers["POST /graphql"] = ({ body }) =>
-    answerGraphql(pull, body, canReadCode);
+  handlers["POST /graphql"] = ({ body }) => answerGraphql(pull, body, actor);
 }
