@@ -25,7 +25,7 @@ export function answerLabelsAndChecks(
     });
   const allowChanges = (check: FakePullRequest["checks"][number]) =>
     on(`PATCH ${root}/check-runs/${check.id}`, (body) => {
-      check.body = body;
+      check.body = { ...check.body, ...body };
       return {};
     });
   pull.checks.forEach(allowChanges);

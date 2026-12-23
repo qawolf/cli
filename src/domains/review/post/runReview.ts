@@ -5,6 +5,7 @@ import type { PostOutcome } from "./finish.js";
 import { openRun, type RunInput } from "./openRun.js";
 import { postNotReviewed } from "./postNotReviewed.js";
 import { postReview } from "./postReview.js";
+import { readRunStart } from "./readRunStart.js";
 
 export async function runReview({
   pullRequest,
@@ -13,7 +14,11 @@ export async function runReview({
   const { fs, log, options } = input;
   const opened = await openRun(input, pullRequest);
   if (opened.type === "moved") return opened;
-  const { context, inputs, readHead } = opened;
+  const { inputs, readHead } = opened;
+  const context = {
+    ...opened.context,
+    reviewStartedAt: await readRunStart(opened.context, input.run.runId),
+  };
   const hasResult =
     options.headSha !== "" && (await fs.pathExists(options.resultFile));
   if (!hasResult) {

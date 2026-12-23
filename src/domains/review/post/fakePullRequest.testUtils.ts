@@ -1,3 +1,4 @@
+import type { ReviewApp } from "~/core/review/names.js";
 import { makeFakeGitHub } from "~/shell/github/fakeGitHub.testUtils.js";
 
 import { answerStart } from "./fakeCode.testUtils.js";
@@ -27,10 +28,10 @@ const refuse = (message: string, status = 422) => ({
   status,
 });
 
-/** The same pull request seen by one of the two tokens. The app can't read code or resolve threads. */
+/** The same pull request seen by one of the tokens. An app can't read code or resolve threads. */
 export function connect(
   pull: FakePullRequest,
-  actor: "github-actions" | "merge-robot" | "qa-wolf",
+  actor: "github-actions" | "merge-robot" | ReviewApp,
 ) {
   const login = `${actor}[bot]`;
   let lastId =

@@ -1,20 +1,25 @@
 import { z } from "zod";
 
 import { isTimeoutError } from "~/core/errors.js";
+import { type ReviewApp, reviewApps } from "~/core/review/names.js";
 
 export type AppTokenAnswer =
-  | { expiresAt: string; token: string; type: "app" }
+  | { app: ReviewApp; expiresAt: string; token: string; type: "app" }
   /** `reason` is one plain sentence for the log. It never holds a token. */
   | { reason: string; type: "unavailable" };
 
 const audience = "https://app.qawolf.com";
 const secret = z.string().regex(/^\S+$/);
 const identitySchema = z.object({ value: secret });
-const tokenSchema = z.object({ expiresAt: z.string(), token: secret });
+const tokenSchema = z.object({
+  app: z.enum(reviewApps).default("qa-wolf"),
+  expiresAt: z.string(),
+  token: secret,
+});
 
 function reasonOf(status: number): string {
   if (status === 404)
-    return "The QA Wolf app is not installed on this repository.";
+    return "Neither the QA Wolf app nor the QA Wolf Code app is installed on this repository.";
   if (status === 429)
     return "QA Wolf is getting too many requests from this repository.";
   return status === 401 || status === 403
@@ -22,7 +27,7 @@ function reasonOf(status: number): string {
     : `QA Wolf could not give a token (HTTP ${status}).`;
 }
 
-/** Trades the run's proof of who it is for a token of the QA Wolf app. */
+/** Trades the run's proof of who it is for a token of the app that the repository has. */
 export async function requestAppToken({
   apexUrl,
   env,
@@ -65,15 +70,18 @@ export async function requestAppToken({
     mask(identity);
 
     asking = "QA Wolf";
-    const answer = await fetch(`${apexUrl}/api/v1/code-review/token`, {
-      headers: { Authorization: `Bearer ${identity}` },
-      method: "POST",
-      signal,
-    });
+    const answer = await fetch(
+      `${apexUrl}/api/v1/code-review/token?accepts=qa-wolf-code`,
+      {
+        headers: { Authorization: `Bearer ${identity}` },
+        method: "POST",
+        signal,
+      },
+    );
     if (answer.status !== 200) return unavailable(reasonOf(answer.status));
-    const { expiresAt, token } = tokenSchema.parse(await answer.json());
+    const { app, expiresAt, token } = tokenSchema.parse(await answer.json());
     mask(token);
-    return { expiresAt, token, type: "app" };
+    return { app, expiresAt, token, type: "app" };
   } catch (error) {
     // The error's own text stays out: it could quote what was sent or answered.
     if (isTimeoutError(error))

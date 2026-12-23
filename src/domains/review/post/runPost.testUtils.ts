@@ -1,3 +1,4 @@
+import type { ReviewApp } from "~/core/review/names.js";
 import type { AnswerResult, ReviewResult } from "~/core/review/result.js";
 import { makeCtx } from "~/shell/commandContext.testUtils.js";
 
@@ -40,6 +41,7 @@ export async function runPost(
   pull: FakePullRequest,
   result: AnswerResult | ReviewResult | string | undefined,
   options: {
+    appSlug?: ReviewApp;
     approve?: boolean;
     event?: string;
     fix?: boolean;
@@ -74,6 +76,7 @@ export async function runPost(
     lines,
     writes: allWrites,
   } = connectDeps(pull, {
+    appSlug: options.appSlug,
     event,
     withApp,
     withMergeToken,

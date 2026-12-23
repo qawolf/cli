@@ -9,6 +9,7 @@ import { PostingError } from "./required.js";
 
 export type Run = {
   repository: string;
+  runId: string;
   runUrl: string;
   serverUrl: string;
   task: ReviewTask;
@@ -33,6 +34,7 @@ export async function readRun(
     const payload: unknown = JSON.parse(await fs.readFile(eventPath));
     return {
       repository,
+      runId,
       runUrl: `${serverUrl}/${repository}/actions/runs/${runId}`,
       serverUrl,
       task: pickTask({ eventName, payload, repository }),

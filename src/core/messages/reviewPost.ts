@@ -1,5 +1,10 @@
 import { listSome } from "~/core/review/listSome.js";
-import { mergeTokenName, reviewCheckName } from "~/core/review/names.js";
+import {
+  mergeTokenName,
+  type ReviewApp,
+  reviewAppNames,
+  reviewCheckName,
+} from "~/core/review/names.js";
 
 const withoutPeriod = (reason: string) => reason.replace(/\.$/, "");
 
@@ -7,7 +12,7 @@ const withoutPeriod = (reason: string) => reason.replace(/\.$/, "");
 export const reviewPostMessages = {
   answerWithoutReply: (id: string) =>
     `Finding ${id} stays open: the review called it answered, but nobody replied to it.`,
-  appToken: "Posting as the QA Wolf app.",
+  appToken: (app: ReviewApp) => `Posting as the ${reviewAppNames[app]} app.`,
   approvalRefused: (reason: string) =>
     `GitHub refused the approval: ${withoutPeriod(reason)}. The review still counts, and a person has to approve.`,
   autoFixUnknown:
@@ -99,6 +104,8 @@ export const reviewPostMessages = {
     `GitHub refused to request ${handle}: ${withoutPeriod(reason)}.`,
   runReleased: (id: number) =>
     `Started the CI run ${id}, which GitHub held because this review pushed the commit.`,
+  runStartUnknown: (reason: string) =>
+    `Could not read when this review started: ${withoutPeriod(reason)}. The check shows the time it was posted.`,
   runsNotReleased: (reason: string) =>
     `Could not start the CI that GitHub holds on the fix: ${withoutPeriod(reason)}. Check that this job has actions: write, or approve the waiting runs on the pull request.`,
   slowNotFixed:

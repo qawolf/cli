@@ -33,6 +33,17 @@ describe("readGitHubFacts", () => {
     expect(facts.canActionsApprove).toBe(expected);
   });
 
+  it.each([
+    ["github-actions\nqa-wolf\n", true],
+    ["qa-wolf-code\n", true],
+    ["github-actions\nqa-wolf-spirit\n", false],
+  ])("finds either QA Wolf app: %j", async (stdout, expected) => {
+    const facts = await readFacts({
+      "api repos/acme/widgets/commits/main/check-suites": stdout,
+    });
+    expect(facts.hasApp).toBe(expected);
+  });
+
   it("doesn't take silence for a yes, because only an admin can read the setting", async () => {
     const facts = await readFacts({});
     expect(facts.isGhReady).toBe(true);

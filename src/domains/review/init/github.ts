@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { reviewCheckName } from "~/core/review/names.js";
+import { isReviewApp, reviewCheckName } from "~/core/review/names.js";
 
 import { makeTool, type Tool, type ToolDeps } from "./tools.js";
 
@@ -78,7 +78,7 @@ export async function readGitHubFacts(
   const all = [...(own ?? []), ...(parsed(shared.stdout, secretsSchema) ?? [])];
   return {
     canActionsApprove: actions.stdout.trim() === "true",
-    hasApp: suites.stdout.split("\n").includes("qa-wolf"),
+    hasApp: suites.stdout.split("\n").some(isReviewApp),
     isCheckRequired: [rules, protection].some(
       (answer) =>
         answer.exitCode === 0 &&

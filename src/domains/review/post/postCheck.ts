@@ -16,7 +16,7 @@ const checksSchema = z.object({ check_runs: z.array(checkSchema) });
 
 export type PostedCheck = z.infer<typeof checkSchema>;
 
-/** The newest check that one app posted on a commit. */
+/** The newest check on a commit that one of these posted. */
 export async function findCheck({
   client,
   commit,
@@ -25,7 +25,7 @@ export async function findCheck({
 }: {
   client: GitHubClient;
   commit: string;
-  postedBy: Clients["postsAs"];
+  postedBy: readonly Clients["postsAs"][];
   repositoryPath: string;
 }): Promise<PostedCheck | undefined> {
   const { check_runs: checks } = required(
@@ -36,7 +36,7 @@ export async function findCheck({
     "list the checks",
   );
   return checks
-    .filter(({ app }) => app?.slug === postedBy)
+    .filter(({ app }) => postedBy.some((poster) => poster === app?.slug))
     .toSorted((a, b) => b.id - a.id)[0];
 }
 
@@ -46,6 +46,7 @@ export async function postCheck({
   commit,
   passed,
   repositoryPath,
+  startedAt,
   text,
   url,
 }: {
@@ -53,20 +54,23 @@ export async function postCheck({
   commit: string;
   passed: boolean;
   repositoryPath: string;
+  startedAt?: string | undefined;
   text: string;
   url: string;
 }): Promise<void> {
   const existing = await findCheck({
     client: clients.posting,
     commit,
-    postedBy: clients.postsAs,
+    postedBy: [clients.postsAs],
     repositoryPath,
   });
   const body = {
+    completed_at: new Date().toISOString(),
     conclusion: passed ? "success" : "failure",
     details_url: url,
     output: { summary: `${text}. [Read the review](${url})`, title: text },
     status: "completed",
+    ...(startedAt === undefined ? {} : { started_at: startedAt }),
   };
   const path = `${repositoryPath}/check-runs`;
   required(

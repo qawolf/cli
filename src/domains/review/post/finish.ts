@@ -26,7 +26,7 @@ export async function finish(
   inputs: ReviewInputs,
   { state, view }: { state: ReviewState; view: SummaryView },
 ): Promise<Extract<PostOutcome, { type: "posted" }>> {
-  const { clients, links, repositoryPath } = context;
+  const { clients, links, repositoryPath, reviewStartedAt } = context;
   const body = renderSummary({ links, state, view });
   const { commentId, url } = await writeSummary(context, inputs.summary, body);
   const { text } = headingOf(view);
@@ -35,6 +35,7 @@ export async function finish(
     commit: links.headSha,
     passed: view.type === "reviewed" && view.blocking.length === 0,
     repositoryPath,
+    startedAt: reviewStartedAt,
     text,
     url,
   });

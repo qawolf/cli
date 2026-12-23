@@ -6,8 +6,18 @@ export const reviewCheckName = "QA Wolf Code Review";
 export const mergeTokenName = "QAWOLF_MERGE_TOKEN";
 export const laneLabels = { fast: "fast lane", slow: "slow lane" } as const;
 
+export const reviewApps = ["qa-wolf-code", "qa-wolf"] as const;
+export type ReviewApp = (typeof reviewApps)[number];
+export const isReviewApp = (slug: string): slug is ReviewApp =>
+  reviewApps.some((app) => app === slug);
+export const reviewAppNames: Record<ReviewApp, string> = {
+  "qa-wolf": "QA Wolf",
+  "qa-wolf-code": "QA Wolf Code",
+};
+
 /** Every login this review can post as. State is read only from comments these wrote. */
 export const reviewBotLogins: readonly string[] = [
+  "qa-wolf-code[bot]",
   "qa-wolf[bot]",
   "github-actions[bot]",
 ];
