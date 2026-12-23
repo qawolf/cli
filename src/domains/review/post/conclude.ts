@@ -31,8 +31,8 @@ export type Conclusion = {
   fix?: PreparedFixes | undefined;
   /** False with `--no-approve`. */
   mayApprove: boolean;
-  /** The pull request's head right now. */
-  readHead: () => Promise<string>;
+  /** Why the pull request is no longer the change that was read, if so. */
+  readMove: () => Promise<string | undefined>;
   verdict: Verdict;
 };
 
@@ -49,14 +49,17 @@ export async function conclude(
     findings,
     fix,
     mayApprove,
-    readHead,
+    readMove,
     verdict,
   } = conclusion;
   const { reviews } = inputs;
   const blocking = openFindings(findings, "blocking");
   const isClean = blocking.length === 0;
   const isDone = isClean && fix === undefined;
-  const { lane, reason } = laneOf(inputs, verdict, { alwaysSlow, findings });
+  const { lane, reason: laneReason } = laneOf(inputs, verdict, {
+    alwaysSlow,
+    findings,
+  });
   await setLaneLabel(context, lane);
 
   const { isStaleApprovalLeft } = await settleApprovals(context, reviews, {
@@ -70,8 +73,8 @@ export async function conclude(
       : undefined;
 
   // GitHub counts an approval of an older commit, so look once more right before.
-  const head = await readHead();
-  if (head !== headSha) return { headSha: head, type: "moved" };
+  const reason = await readMove();
+  if (reason !== undefined) return { reason, type: "moved" };
   if (isDone) await releaseHeldRuns(context, inputs);
   const approval =
     lane === "fast" && isDone && mayApprove
@@ -109,7 +112,7 @@ export async function conclude(
     fixing: 0,
     fixingSuggestions: 0,
     lane,
-    laneReason: reason,
+    laneReason,
     lastFix: lastFixOf(before, findings),
     mergesItself: autoMergeBy !== undefined,
     reviewer: pick?.approver ?? asked.reviewer,
@@ -123,7 +126,7 @@ export async function conclude(
 
   const pushed = await pushFix(context, inputs, {
     fix,
-    readHead,
+    readMove,
     state,
     view,
   });

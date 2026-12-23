@@ -7,6 +7,7 @@ import { readInputs } from "./readInputs.js";
 import type { Run } from "./readRun.js";
 import { PostingError, required } from "./required.js";
 import type { Clients, PostContext, ReviewInputs } from "./types.js";
+import { whyMoved } from "./whyMoved.js";
 
 export type ReviewPostOptions = {
   /** False with `--no-approve`. */
@@ -27,21 +28,21 @@ export type RunInput = Pick<PostContext, "log" | "reportProblem"> & {
 };
 
 type OpenRun =
-  | { headSha: string; type: "moved" }
+  | { reason: string; type: "moved" }
   | {
       context: PostContext;
       inputs: ReviewInputs;
-      /** The pull request's head right now. */
-      readHead: () => Promise<string>;
+      /** Why the pull request is no longer the change that was read, if so. */
+      readMove: () => Promise<string | undefined>;
       type: "open";
     };
 
-/** Reads the pull request, as long as it is still at the commit the agent read. */
+/** Reads the pull request, as long as it is still the change the agent read. */
 export async function openRun(
   {
     clients,
     log,
-    options: { fix, headSha: reviewed, mergeBase },
+    options: { fix, headSha: reviewed, mergeBase: reviewedBase },
     reportProblem,
     run: { repository, runUrl, serverUrl },
   }: RunInput,
@@ -57,8 +58,11 @@ export async function openRun(
   if (!found.hasHeadInThisRepository)
     throw new PostingError(reviewPostMessages.fromFork);
   const headSha = reviewed || found.headSha;
-  if (found.headSha !== headSha)
-    return { headSha: found.headSha, type: "moved" };
+  const mergeBase = reviewedBase || undefined;
+  const moveOf = (pullRequest: typeof found) =>
+    whyMoved({ clients, headSha, mergeBase, pullRequest, repository });
+  const reason = await moveOf(found);
+  if (reason !== undefined) return { reason, type: "moved" };
   const fixer = fix ? clients.workflow : undefined;
   return {
     context: {
@@ -74,13 +78,13 @@ export async function openRun(
       fixer,
       links: { headSha, pullRequest, repository, serverUrl },
       log,
-      mergeBase: mergeBase || undefined,
+      mergeBase,
       reportProblem,
       repositoryPath: `/repos/${repository}`,
       runUrl,
     },
     inputs: await readInputs(ref, found, others),
-    readHead: async () => (await read()).headSha,
+    readMove: async () => moveOf(await read()),
     type: "open",
   };
 }

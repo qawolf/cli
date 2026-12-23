@@ -102,7 +102,7 @@ export function answerReads(
   handlers[`GET ${root}/pulls/12`] = () => ({
     body: {
       additions: 2,
-      base: { ref: "main", sha: "base" },
+      base: { ref: pull.base, sha: "base" },
       deletions: 0,
       head: {
         ref: "fix",

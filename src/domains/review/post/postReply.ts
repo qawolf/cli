@@ -111,8 +111,7 @@ export async function postReply(
   }
   // Open again if it was disputed, so the check waits for the fix.
   const outcome = await concludeWith({ findings: withStatus("open"), fix });
-  if (outcome.type === "moved")
-    return reviewPostMessages.moved(shortCommit(outcome.headSha));
+  if (outcome.type === "moved") return outcome.reason;
   if (outcome.commit !== undefined)
     await say({
       kind,

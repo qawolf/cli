@@ -1,5 +1,4 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
-import { shortCommit } from "~/core/review/render/links.js";
 import type { ReviewTask } from "~/core/review/task.js";
 import type { CommandContext, CommandResult } from "~/shell/commandContext.js";
 import { exitCodes } from "~/shell/exit.js";
@@ -82,7 +81,7 @@ async function postTask(
   const outcome = await runReview({ ...shared, ...task, options, run });
   return answer(
     outcome.type === "moved"
-      ? reviewPostMessages.moved(shortCommit(outcome.headSha))
+      ? outcome.reason
       : reviewPostMessages.posted(outcome.heading, outcome.url),
   );
 }

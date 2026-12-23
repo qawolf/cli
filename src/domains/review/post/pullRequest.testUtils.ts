@@ -31,6 +31,7 @@ export function makePullRequest() {
     allowsAutoMerge: true,
     author: "casey",
     autoMergeBy: "",
+    base: "main",
     checks: [] as Check[],
     codeowners: "",
     /** What this workflow pushed, the oldest first. */
@@ -59,6 +60,7 @@ export function makePullRequest() {
     /** Who changed any file on the base branch, the newest first. */
     history: [] as string[],
     labels: [] as string[],
+    mergeBase,
     /** The commit GitHub shows in the merge queue. Empty when it isn't in one. */
     queueCommit,
     /** Runs right before GitHub takes a commit, such as a push by the author. */

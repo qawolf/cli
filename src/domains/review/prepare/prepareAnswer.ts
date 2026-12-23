@@ -35,8 +35,8 @@ export async function prepareAnswer(
   const read = await readOpenPullRequest(ref);
   if (read.type === "nothing") return read;
   const { mergeBase, pullRequest, summary } = read;
-  const { headSha } = pullRequest;
-  const review = reviewOf(summary, { headSha, mergeBase });
+  const { baseRef, headSha } = pullRequest;
+  const review = reviewOf(summary, { baseRef, headSha, mergeBase });
   if (review === undefined) return notReviewedYet;
 
   const threads = dataOf(await readReviewThreads(ref), "read the threads");

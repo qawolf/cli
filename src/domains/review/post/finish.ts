@@ -18,7 +18,7 @@ export type PostOutcome =
       type: "posted";
       url: string;
     }
-  | { headSha: string; type: "moved" };
+  | { reason: string; type: "moved" };
 
 /** The summary comes first, because the check links to it. */
 export async function finish(

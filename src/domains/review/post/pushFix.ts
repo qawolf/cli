@@ -23,12 +23,12 @@ export async function pushFix(
   inputs: ReviewInputs,
   {
     fix: { files, fixes },
-    readHead,
+    readMove,
     state,
     view,
   }: {
     fix: PreparedFixes;
-    readHead: () => Promise<string>;
+    readMove: () => Promise<string | undefined>;
     /** Without this fix. */
     state: ReviewState;
     view: ReviewedView;
@@ -60,13 +60,13 @@ export async function pushFix(
     repository,
   });
   if (pushed.type === "failed") {
-    const head = await readHead();
-    if (head === headSha) {
+    const reason = await readMove();
+    if (reason === undefined) {
       reportProblem(reviewPostMessages.fixRefused(pushed.reason));
       return { summary: { ...said.summary, state }, type: "refused" };
     }
     await finish(context, next, { state, view });
-    return { outcome: { headSha: head, type: "moved" }, type: "done" };
+    return { outcome: { reason, type: "moved" }, type: "done" };
   }
 
   const { commit } = pushed;

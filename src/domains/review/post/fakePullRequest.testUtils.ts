@@ -1,7 +1,7 @@
 import type { ReviewApp } from "~/core/review/names.js";
 import { makeFakeGitHub } from "~/shell/github/fakeGitHub.testUtils.js";
 
-import { answerStart } from "./fakeCode.testUtils.js";
+import { answerCompare, answerStart } from "./fakeCode.testUtils.js";
 import { answerHeldRuns } from "./fakeHeldRuns.testUtils.js";
 import { answerLabelsAndChecks } from "./fakeLabelsAndChecks.testUtils.js";
 import { answerReads } from "./fakePullRequestReads.testUtils.js";
@@ -137,6 +137,7 @@ export function connect(
   );
   answerLabelsAndChecks(pull, on, { actor, nextId });
   if (actor === "github-actions") {
+    answerCompare(pull, on);
     answerStart(pull, on);
     answerHeldRuns(pull, on);
   }

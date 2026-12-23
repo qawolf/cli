@@ -1,5 +1,4 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
-import { shortCommit } from "~/core/review/render/links.js";
 import { type AnswerResult, parseAnswerResult } from "~/core/review/result.js";
 import type { ReviewTask } from "~/core/review/task.js";
 import {
@@ -58,14 +57,14 @@ export async function runAnswer({
     task.pullRequest,
     task.type === "fix-all" ? [task.tickedBy] : [],
   );
-  if (opened.type === "moved")
-    return reviewPostMessages.moved(shortCommit(opened.headSha));
-  const { inputs, readHead } = opened;
+  if (opened.type === "moved") return opened.reason;
+  const { inputs, readMove } = opened;
   const { headSha } = opened.context.links;
   const { mergeBase } = opened.context;
   const skipped = reasonToSkip(inputs.pullRequest);
   if (skipped !== undefined) return skipped;
-  const review = reviewOf(inputs.summary, { headSha, mergeBase });
+  const { baseRef } = inputs.pullRequest;
+  const review = reviewOf(inputs.summary, { baseRef, headSha, mergeBase });
   if (review === undefined) return notReviewedYet.reason;
   const context = { ...opened.context, mergeBase: review.reviewedMergeBase };
 
@@ -77,7 +76,7 @@ export async function runAnswer({
         alwaysSlow,
         autoMerge,
         mayApprove: input.options.approve,
-        readHead,
+        readMove,
         verdict: review.verdict,
       }),
     context,

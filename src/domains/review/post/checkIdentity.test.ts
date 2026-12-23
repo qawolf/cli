@@ -47,6 +47,7 @@ describe("which change a check is for", () => {
   it("names the new base once the same commit is reviewed again", async () => {
     const pull = makePullRequest();
     await runPost(pull, makeResult());
+    pull.mergeBase = otherBase;
     await runPost(pull, makeResult(), { mergeBase: otherBase });
     expect(identitiesOf(pull)).toEqual([
       `pull/12/merge-base/${mergeBase}`,
@@ -63,6 +64,7 @@ describe("which change a check is for", () => {
   it("does not let a reply pass a change that nobody reviewed", async () => {
     const pull = makePullRequest();
     await runPost(pull, makeResult({ findings: [twiceSaved] }));
+    pull.mergeBase = otherBase;
     const { writes } = await runPost(pull, undefined, {
       ...replyTo(pull, "This is on purpose."),
       mergeBase: otherBase,

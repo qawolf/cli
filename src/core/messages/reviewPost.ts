@@ -31,6 +31,8 @@ export const reviewPostMessages = {
     `GitHub did not turn on auto-merge: ${withoutPeriod(reason)}. A person merges this one.`,
   autoMergeUnknown:
     "The review skill's auto-merge is none of fast, all and off, so this review turns on auto-merge for no pull request.",
+  baseMoved:
+    "The pull request's base changed while this review ran, so the rest was not posted. The run for the new base reviews it. If there is none, run the review workflow by hand.",
   badHeadSha:
     "--head-sha must be the full commit the review job read, 40 characters long.",
   badMergeBase:
