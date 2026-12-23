@@ -12,7 +12,7 @@ import {
 import { defaultSpawn } from "~/shell/spawn.js";
 
 import { handleReviewPrepare } from "./index.js";
-import { makeRepository } from "./repository.testUtils.js";
+import { makeRepository, runGit } from "./repository.testUtils.js";
 
 const base = "/repos/acme/shop";
 type Handlers = Parameters<typeof makeFakeGitHub>[0];
@@ -28,6 +28,7 @@ export function answerGraphql(
 /** Pull request 12 in `acme/shop`, with a real repository behind it. */
 export async function makePullRequest(root: string) {
   const repository = await makeRepository(root);
+  const forkPoint = await runGit(repository.work, "rev-parse", "HEAD");
   const first = await repository.commit({ "src/a.ts": "one\n2\n" });
   await repository.pushPullRequest();
   const changedFile = {
@@ -60,7 +61,7 @@ export async function makePullRequest(root: string) {
     env = {},
     eventName = "pull_request_target",
     handlers = {},
-    mergeBase = "fork-point",
+    mergeBase = forkPoint,
     payload = event("synchronize"),
     state,
   }: {
@@ -126,5 +127,13 @@ export async function makePullRequest(root: string) {
       result,
     };
   }
-  return { changedFile, event, first, prepare, pullRequest, repository };
+  return {
+    changedFile,
+    event,
+    first,
+    forkPoint,
+    prepare,
+    pullRequest,
+    repository,
+  };
 }

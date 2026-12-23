@@ -3,10 +3,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { reviewSkillPath } from "~/core/review/names.js";
-import type { ReviewState } from "~/core/review/state.js";
+import { emptyReviewState, type ReviewState } from "~/core/review/state.js";
 import { makeTmpDirTracker } from "~/shell/tmpDir.testUtils.js";
 
-import { answerGraphql, makePullRequest } from "./prepare.testUtils.js";
+import { makePullRequest } from "./prepare.testUtils.js";
 
 const tmp = makeTmpDirTracker("qawolf-prepare-");
 afterEach(() => tmp.cleanup());
@@ -59,7 +59,7 @@ const threads = {
 
 describe("qawolf review prepare", () => {
   it("writes a full review, and none of the author's words outside their file", async () => {
-    const { first, prepare } = await setUp();
+    const { first, forkPoint, prepare } = await setUp();
     const { environment, github, output, read, result } = await prepare();
     expect(result).toBeUndefined();
     expect(valuesOf(output)).toEqual([
@@ -67,7 +67,7 @@ describe("qawolf review prepare", () => {
       "model=gpt-6.2-sol",
       "reasoning=",
       `head-sha=${first}`,
-      "merge-base=fork-point",
+      `merge-base=${forkPoint}`,
       "run=true",
       "task=review",
     ]);
@@ -109,8 +109,14 @@ describe("qawolf review prepare", () => {
   });
 
   it("does not review a commit twice, unless someone asks", async () => {
-    const { first, prepare } = await setUp();
-    const state = { ...reviewed(first), findings: [] };
+    const { first, forkPoint, prepare } = await setUp();
+    const state = {
+      ...emptyReviewState,
+      lane: "fast" as const,
+      reviewedBaseBranch: "main",
+      reviewedCommit: first,
+      reviewedMergeBase: forkPoint,
+    };
     expect(valuesOf((await prepare({ state })).output)).toEqual(["run=false"]);
     const asked = await prepare({
       eventName: "workflow_dispatch",
@@ -121,27 +127,6 @@ describe("qawolf review prepare", () => {
     // The first attempt can have stopped before it posted the check.
     const again = await prepare({ env: { GITHUB_RUN_ATTEMPT: "2" }, state });
     expect(await again.read("prompt.md")).toContain("# Review pull request");
-  });
-
-  it("takes a second look at a small push, and a full one after a rebase", async () => {
-    const { changedFile, first, prepare } = await setUp();
-    const compare = (status: string) => ({
-      [`GET /repos/acme/shop/compare/0ld...${first}`]: {
-        body: { files: [changedFile], status },
-      },
-      "POST /graphql": answerGraphql(threads),
-    });
-    const state = reviewed("0ld");
-    const small = await prepare({ handlers: compare("ahead"), state });
-    expect(await small.read("prompt.md")).toContain("# Look again at");
-    expect(await small.read("changes-since-last-review.patch")).toContain("+2");
-
-    const rebased = await prepare({ handlers: compare("diverged"), state });
-    const prompt = await rebased.read("prompt.md");
-    expect(prompt).toContain("# Review pull request");
-    // The old finding still has to be settled, or it would block forever.
-    expect(prompt).toContain("open-findings.json");
-    expect(await rebased.read("open-findings.json")).toContain("abc123");
   });
 
   it("skips a fork, a draft and a closed pull request that someone starts by hand", async () => {

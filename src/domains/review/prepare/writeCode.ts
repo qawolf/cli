@@ -45,9 +45,7 @@ export async function readOpenPullRequest(ref: PrepareInput["ref"]): Promise<
 export async function writeCode(
   { folder, fs, git, ref, runner }: PrepareInput,
   pullRequest: PullRequest,
-): Promise<
-  Omit<ReviewPromptInput, "openFindings"> & { changes: ChangedFile[] }
-> {
+): Promise<Omit<ReviewPromptInput, "earlier"> & { changes: ChangedFile[] }> {
   const { files, isCut } = dataOf(
     await readChangedFiles(ref),
     "read the changed files",

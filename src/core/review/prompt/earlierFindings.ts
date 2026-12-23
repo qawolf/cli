@@ -1,4 +1,9 @@
-export function describeOpenFindings(openFindings: string): string[] {
+import type { EarlierFindings } from "./types.js";
+
+export const earlierFiles = ({ open, settled }: EarlierFindings): string[] =>
+  [open, settled].filter((path) => path !== undefined);
+
+function describeOpenFindings(openFindings: string): string[] {
   return [
     "## The findings that are still open",
     "",
@@ -19,5 +24,26 @@ export function describeOpenFindings(openFindings: string): string[] {
     "```",
     "",
     "`findings` holds only new problems. Never repeat an open finding there, in the same words or in others.",
+  ];
+}
+
+function describeSettledFindings(settledFindings: string): string[] {
+  return [
+    "## The findings that are already settled",
+    "",
+    `\`${settledFindings}\` lists what earlier reviews found in this pull request that is settled now, with what was said about it. The author has read each one. Seeing it again in other words wastes their time, so compare every new finding with this list before you keep it:`,
+    "",
+    "- **`answered`:** a person gave a reason, and it was accepted. Don't raise it again, in the same words or in others. When the same reason answers it in another file, don't raise it there either.",
+    "- **`fixed`:** don't raise it again, unless you can show in the code as it is now that the problem still happens. Then say in `why` what the fix missed.",
+  ];
+}
+
+export function describeEarlierFindings({
+  open,
+  settled,
+}: EarlierFindings): string[][] {
+  return [
+    ...(open === undefined ? [] : [describeOpenFindings(open)]),
+    ...(settled === undefined ? [] : [describeSettledFindings(settled)]),
   ];
 }

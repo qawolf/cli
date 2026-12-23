@@ -1,7 +1,7 @@
 import { reviewPrepareMessages } from "~/core/messages/reviewPrepare.js";
 
 import { PrepareFailure } from "./failure.js";
-import { type GitDeps, makeGit } from "./git.js";
+import { type Git, type GitDeps, makeGit } from "./git.js";
 
 const headRef = "refs/qawolf-code-review/head";
 const depth = 50;
@@ -32,6 +32,53 @@ async function readFiltersOff(deps: GitDeps): Promise<string[]> {
   ]);
 }
 
+async function readDepth(git: Git): Promise<string[]> {
+  // A depth would cut the history of a checkout that has all of it.
+  const isShallow = await git("read this checkout", [
+    "rev-parse",
+    "--is-shallow-repository",
+  ]);
+  return isShallow.trim() === "true" ? [`--depth=${String(depth)}`] : [];
+}
+
+const succeeds = (work: Promise<string>): Promise<boolean> =>
+  work.then(
+    () => true,
+    () => false,
+  );
+
+export async function fetchCommits({
+  commits,
+  deps,
+  serverUrl,
+  token,
+}: {
+  commits: readonly string[];
+  deps: GitDeps;
+  serverUrl: string;
+  token: string;
+}): Promise<boolean> {
+  const git = makeGit(deps);
+  const isHere = (commit: string) =>
+    succeeds(
+      git("find an earlier commit", ["cat-file", "-e", `${commit}^{commit}`]),
+    );
+  const found = await Promise.all(commits.map(isHere));
+  const missing = commits.filter((_, index) => found[index] === false);
+  if (missing.length === 0) return true;
+  const fetchGit = makeGit({ ...deps, auth: { serverUrl, token } });
+  return succeeds(
+    fetchGit("fetch an earlier commit", [
+      "fetch",
+      "--no-tags",
+      "--no-recurse-submodules",
+      ...(await readDepth(git)),
+      "origin",
+      ...missing,
+    ]),
+  );
+}
+
 /** Puts the pull request's code at `folder`, at exactly `commit`, and runs nothing from it. */
 export async function fetchHead({
   commit,
@@ -51,16 +98,11 @@ export async function fetchHead({
   const git = makeGit({ ...deps, config: await readFiltersOff(deps) });
   const fetchGit = makeGit({ ...deps, auth: { serverUrl, token } });
 
-  // A depth would cut the history of a checkout that has all of it.
-  const isShallow = await git("read this checkout", [
-    "rev-parse",
-    "--is-shallow-repository",
-  ]);
   await fetchGit("fetch the pull request's code", [
     "fetch",
     "--no-tags",
     "--no-recurse-submodules",
-    ...(isShallow.trim() === "true" ? [`--depth=${String(depth)}`] : []),
+    ...(await readDepth(git)),
     "origin",
     `+refs/pull/${String(pullRequest)}/head:${headRef}`,
   ]);

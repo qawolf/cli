@@ -4,8 +4,9 @@ import type { ReviewPromptInput } from "~/core/review/prompt/types.js";
 import { lastReviewedCommit } from "~/core/review/secondLook.js";
 import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
 
-import { writeOpenFindings, writeSmallChange } from "./earlierReview.js";
+import { writeEarlierFindings } from "./earlierReview.js";
 import type { Prepared, PrepareInput } from "./types.js";
+import { writeChangeSince } from "./writeChangeSince.js";
 import { readOpenPullRequest, writeCode } from "./writeCode.js";
 
 export async function prepareReview(
@@ -16,7 +17,7 @@ export async function prepareReview(
   const read = await readOpenPullRequest(ref);
   if (read.type === "nothing") return read;
   const { mergeBase, pullRequest, summary } = read;
-  const { baseRef, baseSha, headSha } = pullRequest;
+  const { baseRef, headSha } = pullRequest;
   // A second attempt means the first one stopped somewhere, maybe before the check.
   const isAskedFor =
     isBaseChanged ||
@@ -40,7 +41,7 @@ export async function prepareReview(
   const left = compared.type === "ok" ? compared.data : [];
   const promptInput: ReviewPromptInput = {
     ...written,
-    openFindings: await writeOpenFindings(
+    earlier: await writeEarlierFindings(
       input,
       findings.filter((finding) => !left.includes(finding)),
     ),
@@ -52,11 +53,13 @@ export async function prepareReview(
     type: "ready",
   } as const;
   const needsFullReview =
-    written.isListCut || compared.type === "failed" || left.length > 0;
+    written.isListCut ||
+    compared.type === "failed" ||
+    left.length > 0 ||
+    (state?.reviewedBaseBranch ?? baseRef) !== baseRef;
   const changesSince = needsFullReview
     ? undefined
-    : await writeSmallChange(input, {
-        baseSha,
+    : await writeChangeSince(input, {
         files: changes,
         from: lastReviewedCommit(state),
         headSha,
