@@ -1,6 +1,6 @@
 import { mergesLane } from "~/core/review/autoMerge.js";
 import type { ReviewedView } from "~/core/review/render/summaryView.js";
-import { holdsTheMerge } from "~/core/review/secondLook.js";
+import { holdsTheMerge, noteSettled } from "~/core/review/secondLook.js";
 import { emptyReviewState } from "~/core/review/state.js";
 
 import { approve } from "./approve.js";
@@ -32,14 +32,20 @@ export async function conclude(
     autoMerge,
     findings,
     fix,
-    lastLook,
     mayApprove,
     readMove,
     verdict,
   } = conclusion;
+  const before = inputs.summary?.state ?? emptyReviewState;
+  const lastLook =
+    conclusion.lastLook &&
+    noteSettled(conclusion.lastLook, {
+      before: before.findings,
+      now: findings,
+    });
   const isRestDue = lastLook !== undefined && !findings.some(holdsTheMerge);
   if (isRestDue && fix === undefined)
-    return lookAtTheRest(context, inputs, conclusion);
+    return lookAtTheRest(context, inputs, { ...conclusion, lastLook });
   const { reviews } = inputs;
   const blocking = openFindings(findings, "blocking");
   const isClean = blocking.length === 0;
@@ -81,7 +87,6 @@ export async function conclude(
     needsPerson: lane === "slow" || !mayApprove || approval === "refused",
   });
 
-  const before = inputs.summary?.state ?? emptyReviewState;
   const state = nextState({
     autoMergeBy,
     before,
@@ -134,6 +139,6 @@ export async function conclude(
   return conclude(
     context,
     { ...inputs, reviews: now, summary: pushed.summary },
-    { ...conclusion, fix: undefined },
+    { ...conclusion, fix: undefined, lastLook },
   );
 }

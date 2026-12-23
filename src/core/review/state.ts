@@ -37,7 +37,11 @@ const reviewStateSchema = z.object({
     .object({ commit: z.string(), findings: z.array(z.string()) })
     .optional(),
   lastLook: z
-    .object({ commit: z.string(), mergeBase: z.string().optional() })
+    .object({
+      commit: z.string(),
+      mergeBase: z.string().optional(),
+      settledSince: z.array(z.string()),
+    })
     .optional(),
   lessons: z.array(lessonStateSchema),
   reviewedBaseBranch: z.string().optional(),

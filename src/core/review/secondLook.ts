@@ -1,7 +1,28 @@
-import type { FindingState, ReviewState } from "./state.js";
+import type { FindingState, LastLook, ReviewState } from "./state.js";
 
 export const holdsTheMerge = ({ level, status }: FindingState): boolean =>
   level === "blocking" && status === "open";
+
+export const isUnsettled = ({ status }: FindingState): boolean =>
+  status === "open" || status === "disputed";
+
+export function noteSettled(
+  lastLook: LastLook,
+  {
+    before,
+    now,
+  }: { before: readonly FindingState[]; now: readonly FindingState[] },
+): LastLook {
+  const wasUnsettled = new Set(before.filter(isUnsettled).map(({ id }) => id));
+  const settled = now.filter(
+    (finding) => !isUnsettled(finding) && wasUnsettled.has(finding.id),
+  );
+  const settledSince = new Set([
+    ...lastLook.settledSince,
+    ...settled.map(({ id }) => id),
+  ]);
+  return { ...lastLook, settledSince: [...settledSince] };
+}
 
 /** The commit a second look can start from, when an earlier review got to a result. */
 export function lastReviewedCommit(

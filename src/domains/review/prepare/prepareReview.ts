@@ -50,10 +50,10 @@ export async function prepareReview(
   });
   const left = compared.type === "ok" ? compared.data : [];
   const { hasOpenBlocker, hasReplyToAnswer, ...earlier } =
-    await writeEarlierFindings(
-      input,
-      findings.filter((finding) => !left.includes(finding)),
-    );
+    await writeEarlierFindings(input, {
+      known: findings.filter((finding) => !left.includes(finding)),
+      settledSince: state?.lastLook?.settledSince ?? [],
+    });
   const promptInput: ReviewPromptInput = { ...written, earlier };
   const shared = { headSha, mergeBase, resultFile: written.files.result };
   const ready = { ...shared, type: "ready" } as const;

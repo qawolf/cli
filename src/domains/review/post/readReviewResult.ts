@@ -16,7 +16,11 @@ function lastLookOf(
   if (lastLook !== undefined) return lastLook;
   if (reviewedCommit === undefined || reviewedCommit === headSha)
     return undefined;
-  return { commit: reviewedCommit, mergeBase: reviewedMergeBase };
+  return {
+    commit: reviewedCommit,
+    mergeBase: reviewedMergeBase,
+    settledSince: [],
+  };
 }
 
 export function readReviewResult(

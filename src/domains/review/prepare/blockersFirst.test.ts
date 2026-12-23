@@ -37,7 +37,7 @@ async function pushTwice() {
   const { first, forkPoint, repository } = made;
   const between = await repository.commit({ "src/b.ts": "in between\n" });
   await repository.pushPullRequest();
-  const lastLook = { commit: first, mergeBase: forkPoint };
+  const lastLook = { commit: first, mergeBase: forkPoint, settledSince: [] };
   const state = { ...blocked, lastLook, reviewedCommit: between };
   return { ...made, state };
 }
@@ -104,6 +104,25 @@ describe("a review once no blocking finding holds the merge", () => {
       });
       expect(prompt).toContain(look);
       expect(since).toContain("+in between");
+    },
+  );
+
+  it.each([
+    ["since the last look", [finding.id], true],
+    ["before the last look", [], false],
+  ])(
+    "asks whether a finding that was settled %s is back only when it can be",
+    async (_, settledSince, mayBeBack) => {
+      const { reviewPush, state } = await pushTwice();
+      const lastLook = { ...state.lastLook, settledSince };
+      const findings = [{ ...finding, status: "fixed" as const }];
+      const { prompt, read } = await reviewPush({
+        compared,
+        state: { ...state, findings, lastLook },
+      });
+      const settled = await read("settled-findings.json");
+      expect(prompt.includes("**`mayBeBack`:**")).toBe(mayBeBack);
+      expect(settled?.includes('"mayBeBack": true')).toBe(mayBeBack);
     },
   );
 });

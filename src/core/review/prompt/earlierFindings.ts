@@ -33,7 +33,15 @@ function describeOpenFindings(openFindings: string): string[] {
   ];
 }
 
-function describeSettledFindings(settledFindings: string): string[] {
+const howToFindWhatIsBack = [
+  "",
+  "**`mayBeBack`:** these were settled after your last look at everything. A later push may have undone that, and the patch can't show it, because it leaves out code that went back to how it was. When the patch shows the fix, it is still there. Otherwise read the code. If the problem happens again, or the accepted reason is no longer true, report it as a new finding, and say in `why` that a later push brought it back.",
+];
+
+function describeSettledFindings(
+  settledFindings: string,
+  { mayBeBack }: { mayBeBack: boolean },
+): string[] {
   return [
     "## The findings that are already settled",
     "",
@@ -41,15 +49,19 @@ function describeSettledFindings(settledFindings: string): string[] {
     "",
     "- **`answered`:** a person gave a reason, and it was accepted. Don't raise it again, in the same words or in others. When the same reason answers it in another file, don't raise it there either. The one exception is when a later change to the code makes the reason untrue. Then say in the title and in `why` what changed.",
     "- **`fixed`:** don't raise it again, unless you can show in the code as it is now that the problem still happens. Then say in `why` what the fix missed.",
+    ...(mayBeBack ? howToFindWhatIsBack : []),
   ];
 }
 
 export function describeEarlierFindings({
+  mayBeBack = false,
   open,
   settled,
 }: EarlierFindings): string[][] {
   return [
     ...(open === undefined ? [] : [describeOpenFindings(open)]),
-    ...(settled === undefined ? [] : [describeSettledFindings(settled)]),
+    ...(settled === undefined
+      ? []
+      : [describeSettledFindings(settled, { mayBeBack })]),
   ];
 }

@@ -13,7 +13,7 @@ import { makeResult, twiceSaved, weakTest } from "./results.testUtils.js";
 import { checksOf, replyTo, runPost, seen } from "./runPost.testUtils.js";
 
 const nextHead = "7c0de11".padEnd(40, "0");
-const lastLook = { commit: headSha, mergeBase };
+const lastLook = { commit: headSha, mergeBase, settledSince: [] };
 const stateOf = ({ comments }: FakePullRequest) =>
   readStateBlock(comments[0]?.body ?? "");
 const newestCheck = (pull: FakePullRequest) => checksOf(pull).at(-1);
@@ -52,7 +52,7 @@ describe("a check of the open findings", () => {
   });
 
   it("starts the look at the rest once the last one is fixed, and passes only after it", async () => {
-    const { post, pull, settled } = await pushed();
+    const { id, post, pull, settled } = await pushed();
     await post({ settled, version: 1 });
     expect(pull.threads[0]?.isResolved).toBe(true);
     expect(newestCheck(pull)).toMatchObject({
@@ -61,7 +61,10 @@ describe("a check of the open findings", () => {
     });
     expect(pull.reviews.map(({ state }) => state)).not.toContain("APPROVED");
     expect(pull.started).toEqual([{ "pull-request": "12" }]);
-    expect(stateOf(pull)?.lastLook).toEqual(lastLook);
+    expect(stateOf(pull)?.lastLook).toEqual({
+      ...lastLook,
+      settledSince: [id],
+    });
 
     await post(makeResult());
     expect(newestCheck(pull)?.conclusion).toBe("success");
@@ -103,6 +106,20 @@ describe("a check of the open findings", () => {
     expect(newestCheck(pull)?.title).toBe("Reviewing");
     expect(pull.started).toEqual([{ "pull-request": "12" }]);
     expect(pull.threads[0]?.replies).toHaveLength(2);
+  });
+
+  it("remembers what each check settled until the look at the rest", async () => {
+    const other = { ...twiceSaved, line: 40, title: "A total is lost" };
+    const { post, pull } = await pushed([twiceSaved, other]);
+    const [first = "", second = ""] =
+      stateOf(pull)?.findings.map(({ id }) => id) ?? [];
+    const fixed = (id: string) => ({
+      settled: [{ how: "fixed", id, note: "Done." }],
+      version: 1,
+    });
+    await post(fixed(first));
+    await post(fixed(second));
+    expect(stateOf(pull)?.lastLook?.settledSince).toEqual([first, second]);
   });
 
   it("doesn't pass when GitHub refuses a fix while the rest has no review", async () => {
