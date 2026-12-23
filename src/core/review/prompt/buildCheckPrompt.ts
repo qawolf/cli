@@ -55,7 +55,7 @@ export function buildCheckPrompt({
       "",
       isBaseNewer
         ? "The base branch moved too, and that alone can fix a finding. So read the code of every blocking one as it is now, also when the new commits don't touch it."
-        : "You saw each of them open before these commits, so start from what changed. When none of it bears on a finding, and no reply gives a reason to settle it, the finding is still open. Don't read its code again to prove that.",
+        : "You saw each of them open before these commits, so start from what changed. When none of it bears on a finding and `replies` is empty, the finding is still open. Don't read its code again to prove that. When someone replied, read its code: an earlier commit may have fixed it.",
       "",
       "For each finding that may be settled, read the code it is about, and only what you need to be sure: a caller, a type, a test. Take the blocking ones first.",
       "",
