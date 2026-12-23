@@ -108,3 +108,21 @@ and the body to paste.
 
 Then remove the worktree (`git worktree remove "$work"`) and tell the person the
 pull request's link and the steps under "What only you can do".
+
+## 5. Help with the merge token
+
+Skip this unless those steps ask for `QAWOLF_MERGE_TOKEN`. Tell the person what
+it is for: with it, the review can merge and their workflows still run. Offer to
+do it with them now. If they'd rather not, the author of each pull request turns
+on auto-merge.
+
+Only the person can create the token. If they say yes:
+
+1. Open the link from that step in their browser. The page is filled in. They
+   choose **Only select repositories** and this repository, then generate it.
+2. Ask them to run `gh secret set QAWOLF_MERGE_TOKEN --repo <owner>/<repo>` in
+   their own terminal and paste the token there, never in this chat.
+3. Check that `gh secret list --repo <owner>/<repo>` shows the name.
+
+Some organizations review new tokens. Then an admin has to approve it on GitHub
+before it works, so tell the person that.

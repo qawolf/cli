@@ -4,9 +4,20 @@ import { mergeTokenName, reviewCheckName } from "~/core/review/names.js";
 import type { PullRequestFacts } from "./renderPullRequestBody.js";
 
 const appUrl = "https://github.com/apps/qa-wolf";
-const tokenUrl = "https://github.com/settings/personal-access-tokens/new";
 const policyUrl =
   "https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2";
+
+function tokenUrl(repository: string): string {
+  const [owner = ""] = repository.split("/");
+  const filledIn = new URLSearchParams({
+    name: "QA Wolf Code Review merges",
+    target_name: owner,
+    expires_in: "365",
+    contents: "write",
+    pull_requests: "write",
+  });
+  return `https://github.com/settings/personal-access-tokens/new?${filledIn.toString()}`;
+}
 
 function mergeSteps({
   autoMerge,
@@ -25,7 +36,7 @@ function mergeSteps({
     ...(hasMergeToken || workflowsAfterMerge.length === 0
       ? []
       : [
-          `Let the review merge without skipping your workflows. GitHub starts none after a merge by the review's own token, so ${listSome(workflowsAfterMerge)} would not run. [Make a fine-grained token](${tokenUrl}) that can read and write Contents and Pull requests in this repository, then run \`gh secret set ${mergeTokenName} --repo ${repository}\` and paste it. Without it, the author turns on auto-merge.`,
+          `Let the review merge without skipping your workflows. GitHub starts none after a merge by the review's own token, so ${listSome(workflowsAfterMerge)} would not run. [Make a token](${tokenUrl(repository)}): the page is filled in, so choose only this repository under **Repository access** and generate it. Then run \`gh secret set ${mergeTokenName} --repo ${repository}\` and paste it. It lasts a year. Without it, the author turns on auto-merge.`,
         ]),
   ];
 }

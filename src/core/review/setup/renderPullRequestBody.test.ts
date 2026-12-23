@@ -66,6 +66,9 @@ describe("renderStepsLeft", () => {
     const [first] = steps({ workflowsAfterMerge });
     expect(first).toContain("ci.yml, release.yml would not run");
     expect(first).toContain("gh secret set QAWOLF_MERGE_TOKEN");
+    expect(first).toContain(
+      "target_name=acme&expires_in=365&contents=write&pull_requests=write",
+    );
     for (const facts of [
       { hasMergeToken: true },
       { autoMerge: "off" },
