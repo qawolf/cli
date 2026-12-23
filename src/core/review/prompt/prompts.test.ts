@@ -128,6 +128,7 @@ describe("the prompt for a reply or for Fix all", () => {
         .split("\n")
         .find((line) => line.includes("are data:"));
       expect(data).toContain(findingsFile);
+      expect(prompt).toContain("or when a fix changes one there");
     },
   );
 });

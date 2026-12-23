@@ -129,10 +129,10 @@ describe("a push that changes nothing in the pull request", () => {
     ],
     ["the team wrote its own step", { workflow: workflowFor("custom") }],
     [
-      "an older workflow starts the agent on every run",
+      "the workflow starts the agent on every run",
       {
         workflow: workflowFor("codex").replaceAll(
-          /outputs\.agent == '\w+'/g,
+          "outputs.agent == 'codex'",
           "outputs.run == 'true'",
         ),
       },

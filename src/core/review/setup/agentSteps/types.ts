@@ -8,8 +8,5 @@ export type AgentSteps = {
 
 export const chosenModel = "${{ steps.prepare.outputs.model }}";
 export const chosenReasoning = "${{ steps.prepare.outputs.reasoning }}";
-const chosenAgent = "steps.prepare.outputs.agent";
 export const whenAgentIs = (agent: "claude" | "codex" | "cursor") =>
-  `${chosenAgent} == '${agent}'`;
-export const startsOnlyChosenAgent = (workflow: string): boolean =>
-  workflow.includes(chosenAgent);
+  `steps.prepare.outputs.agent == '${agent}'`;

@@ -1,5 +1,6 @@
 import { join } from "node:path";
 
+import type { ReviewAgent } from "~/core/review/setup/agents.js";
 import type { Fs } from "~/shell/fs.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 import type { SpawnFn } from "~/shell/spawn.js";
@@ -23,10 +24,12 @@ export type PrepareDeps = {
 };
 
 async function prepareTask({
+  agent,
   cwd,
   input,
   task,
 }: {
+  agent: ReviewAgent;
   cwd: string;
   input: PrepareInput;
   task: AgentTask;
@@ -36,7 +39,7 @@ async function prepareTask({
       return prepareLessons(input);
     case "review":
       return prepareReview(input, {
-        canKeepResult: await canSkipAgent({ cwd, fs: input.fs }),
+        canKeepResult: await canSkipAgent({ agent, cwd, fs: input.fs }),
         isBaseChanged: task.isBaseChanged,
       });
     case "fix-all":
@@ -46,11 +49,13 @@ async function prepareTask({
 }
 
 export async function runTask({
+  agent,
   deps: { connectGitHub, cwd, env, platform, spawn },
   fs,
   runner,
   task,
 }: {
+  agent: ReviewAgent;
   deps: PrepareDeps;
   fs: Fs;
   runner: RunnerEnv;
@@ -75,7 +80,7 @@ export async function runTask({
     },
     runner,
   };
-  const prepared = await prepareTask({ cwd, input, task });
+  const prepared = await prepareTask({ agent, cwd, input, task });
   if (prepared.type === "nothing") return prepared;
   if (prepared.type === "kept") {
     await fs.writeFile(prepared.resultFile, JSON.stringify(prepared.result));

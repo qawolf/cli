@@ -4,7 +4,6 @@ import {
 } from "~/core/review/skillSetting.js";
 
 import { isReviewAgent, type ReviewAgent } from "./agents.js";
-import { startsOnlyChosenAgent } from "./agentSteps/types.js";
 
 export function readKeptAgent({
   inWorkflow,
@@ -68,7 +67,7 @@ export function appliesAskedSettings({
 }): boolean {
   if (asked.agent === undefined && asked.model === undefined) return true;
   return (
-    startsOnlyChosenAgent(workflow) &&
+    workflow.includes("steps.prepare.outputs.agent") &&
     readSkillSetting(skill, "agent").toLowerCase() === agent &&
     (asked.model === undefined ||
       readSkillSetting(skill, "model") === asked.model)

@@ -66,7 +66,7 @@ export function describeRulesForAnswer({ nearby, skill }: RuleFiles): string[] {
         ]),
     ...nearby.map(
       (path) =>
-        `- \`${path}\`: read it only when a finding is about a file in its folder.`,
+        `- \`${path}\`: read it only when a finding is about a file in its folder, or when a fix changes one there.`,
     ),
   ];
 }
