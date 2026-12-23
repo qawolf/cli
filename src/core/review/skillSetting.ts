@@ -24,6 +24,21 @@ export function readSkillSetting(skill: string, name: SkillSetting): string {
   return quoted?.[2] ?? value.replace(/(^|\s+)#.*$/, "");
 }
 
+const metadataPattern = /^metadata:[ \t]*(?:#.*)?(?:\r?\n[ \t]+\S.*)*$/m;
+
+function addSetting(frontmatter: string, setting: string): string {
+  if (metadataPattern.test(frontmatter))
+    return frontmatter.replace(metadataPattern, (metadata) => {
+      const indent = /\n([ \t]+)/.exec(metadata)?.[1] ?? "  ";
+      return `${metadata}\n${indent}${setting}`;
+    });
+  if (/^metadata:/m.test(frontmatter)) return frontmatter;
+  return frontmatter.replace(
+    /\r?\n---$/,
+    (end) => `\nmetadata:\n  ${setting}${end}`,
+  );
+}
+
 export function replaceSkillSetting({
   name,
   skill,
@@ -34,10 +49,12 @@ export function replaceSkillSetting({
   value: string;
 }): string {
   const line = findLine(skill, name);
-  if (line === undefined || readSkillSetting(skill, name) === value)
+  if (line !== undefined && readSkillSetting(skill, name) === value)
     return skill;
-  const indent = /^\s*/.exec(line)?.[0] ?? "";
+  const indent = /^\s*/.exec(line ?? "")?.[0] ?? "";
   return skill.replace(frontmatterPattern, (frontmatter) =>
-    frontmatter.replace(line, () => `${indent}${name}: "${value}"`),
+    line === undefined
+      ? addSetting(frontmatter, `${name}: "${value}"`)
+      : frontmatter.replace(line, () => `${indent}${name}: "${value}"`),
   );
 }

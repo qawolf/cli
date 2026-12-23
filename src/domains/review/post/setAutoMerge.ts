@@ -30,26 +30,26 @@ export async function setAutoMerge(
   }
   const merging = read.data;
   const { autoMergeRequest, id } = merging.pullRequest;
-  if (autoMergeRequest) {
-    const isOurs =
-      before !== undefined && autoMergeRequest.enabledBy?.login === before;
-    if (!isOurs) return undefined;
-    if (isReady) return before;
+  const isOurs =
+    before !== undefined && autoMergeRequest?.enabledBy?.login === before;
+  if (autoMergeRequest && !isOurs) return undefined;
+  const obstacle = isReady
+    ? await findMergeObstacle(github, context, {
+        branch,
+        merging,
+        needsPerson,
+      })
+    : undefined;
+  if (obstacle !== undefined) log(obstacle);
+  const mayMerge = isReady && obstacle === undefined;
+  if (isOurs) {
+    if (mayMerge) return before;
     const off = await github.graphql(z.unknown(), turnOffMutation, { id });
     if (off.type === "ok") return undefined;
     reportProblem(reviewPostMessages.autoMergeFailed(off.message));
     return before;
   }
-  if (!isReady) return undefined;
-  const obstacle = await findMergeObstacle(github, context, {
-    branch,
-    merging,
-    needsPerson,
-  });
-  if (obstacle !== undefined) {
-    log(obstacle);
-    return undefined;
-  }
+  if (!mayMerge) return undefined;
   const on = await github.graphql(z.unknown(), turnOnMutation, {
     head: links.headSha,
     id,

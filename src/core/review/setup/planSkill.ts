@@ -30,19 +30,46 @@ export function applyAskedSettings({
 }): string {
   const isAsked = asked.agent !== undefined || asked.model !== undefined;
   if (agent === "custom" || !isAsked) return skill;
-  if (readSkillSetting(skill, "agent").toLowerCase() === agent)
-    return asked.model === undefined
+  const inSkill = readSkillSetting(skill, "agent").toLowerCase();
+  const isSwitched = asked.agent !== undefined && inSkill !== agent;
+  const newModel = isSwitched ? model : asked.model;
+  const withAgent =
+    inSkill === agent
       ? skill
-      : replaceSkillSetting({ name: "model", skill, value: asked.model });
-  const withAgent = replaceSkillSetting({ name: "agent", skill, value: agent });
-  const withModel = replaceSkillSetting({
-    name: "model",
-    skill: withAgent,
-    value: model,
-  });
-  return replaceSkillSetting({
-    name: "reasoning",
-    skill: withModel,
-    value: "default",
-  });
+      : replaceSkillSetting({ name: "agent", skill, value: agent });
+  const withModel =
+    newModel === undefined
+      ? withAgent
+      : replaceSkillSetting({
+          name: "model",
+          skill: withAgent,
+          value: newModel,
+        });
+  return isSwitched
+    ? replaceSkillSetting({
+        name: "reasoning",
+        skill: withModel,
+        value: "default",
+      })
+    : withModel;
+}
+
+export function appliesAskedSettings({
+  agent,
+  asked,
+  skill,
+  workflow,
+}: {
+  agent: ReviewAgent;
+  asked: { agent: ReviewAgent | undefined; model: string | undefined };
+  skill: string;
+  workflow: string;
+}): boolean {
+  if (asked.agent === undefined && asked.model === undefined) return true;
+  return (
+    workflow.includes("steps.prepare.outputs.agent") &&
+    readSkillSetting(skill, "agent").toLowerCase() === agent &&
+    (asked.model === undefined ||
+      readSkillSetting(skill, "model") === asked.model)
+  );
 }

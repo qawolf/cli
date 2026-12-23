@@ -8,11 +8,7 @@ import {
   reviewSkillPath,
   reviewWorkflowPath,
 } from "~/core/review/names.js";
-import {
-  agentFacts,
-  type ReviewAgent,
-  reviewAgents,
-} from "~/core/review/setup/agents.js";
+import { agentFacts, type ReviewAgent } from "~/core/review/setup/agents.js";
 import {
   findWorkflowAgents,
   pickAgent,
@@ -21,10 +17,14 @@ import {
   chooseVersions,
   planWorkflow,
 } from "~/core/review/setup/planReviewFiles.js";
-import { readKeptAgent } from "~/core/review/setup/planSkill.js";
+import {
+  appliesAskedSettings,
+  readKeptAgent,
+} from "~/core/review/setup/planSkill.js";
 import type { PullRequestFacts } from "~/core/review/setup/renderPullRequestBody.js";
 import { readWorkflowMark } from "~/core/review/setup/workflowMarker.js";
 
+import { findMissingSecrets } from "./findMissingSecrets.js";
 import { findSignedInAgents } from "./findSignedInAgents.js";
 import type { GitHubFacts } from "./github.js";
 import { planSkillFile } from "./planSkillFile.js";
@@ -88,8 +88,6 @@ export async function buildPlan({
   });
   if (workflow.type === "foreign")
     throw new InitFailure(reviewInitMessages.foreignWorkflow);
-  if (workflow.type === "edited" && (asked.agent || asked.model))
-    throw new InitFailure(reviewInitMessages.settingsNotApplied);
 
   const writes =
     "content" in workflow
@@ -102,6 +100,14 @@ export async function buildPlan({
     skill,
     source,
   });
+  const isApplied = appliesAskedSettings({
+    agent: pick.agent,
+    asked,
+    skill: planned.text,
+    workflow: existing ?? "",
+  });
+  if (workflow.type === "edited" && !isApplied)
+    throw new InitFailure(reviewInitMessages.settingsNotApplied);
   writes.push(...planned.writes);
   const chosen = readAgentSettings({
     fallback: { agent: pick.agent, model: versions.model },
@@ -109,15 +115,6 @@ export async function buildPlan({
   });
   // What the file that will be there reads, whoever wrote it.
   const text = "content" in workflow ? workflow.content : (existing ?? "");
-  const secretsOfOthers = reviewAgents
-    .filter((agent) => agent !== pick.agent)
-    .map((agent) => agentFacts[agent].secret);
-  const notNeeded = ["GITHUB_TOKEN", mergeTokenName, ...secretsOfOthers];
-  const read = new Set(
-    [...text.matchAll(/\bsecrets\.(\w+)/g)].flatMap(([, name]) =>
-      name && !notNeeded.includes(name) ? [name] : [],
-    ),
-  );
   return {
     facts: {
       ...github,
@@ -130,7 +127,11 @@ export async function buildPlan({
       hasMergeToken: github.secrets.has(mergeTokenName),
       isSkillUpdated: planned.isSkillUpdated,
       isWorkflowKept: workflow.type === "edited",
-      missingSecrets: [...read].filter((name) => !github.secrets.has(name)),
+      missingSecrets: findMissingSecrets({
+        agent: pick.agent,
+        secrets: github.secrets,
+        workflow: text,
+      }),
       model: chosen.type === "ok" ? chosen.settings.model : versions.model,
       repository,
       workflowsAfterMerge: otherWorkflows

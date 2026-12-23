@@ -16,7 +16,8 @@ export async function takeBackApprovals(
   { clients, links, repositoryPath, reportProblem }: TakeBackContext,
   reviews: readonly Review[],
   why: string,
-): Promise<void> {
+): Promise<boolean> {
+  const refused: number[] = [];
   for (const { id } of ourApprovals(reviews)) {
     const answer = await withEitherClient(clients, (client) =>
       client.request(z.unknown(), {
@@ -25,15 +26,17 @@ export async function takeBackApprovals(
         path: `${repositoryPath}/pulls/${links.pullRequest}/reviews/${id}/dismissals`,
       }),
     );
-    if (answer.type === "failed")
-      reportProblem(
-        reviewPostMessages.refused(
-          "take back this review's earlier approval",
-          answer.message,
-          answer.status,
-        ),
-      );
+    if (answer.type === "ok") continue;
+    refused.push(id);
+    reportProblem(
+      reviewPostMessages.refused(
+        "take back this review's earlier approval",
+        answer.message,
+        answer.status,
+      ),
+    );
   }
+  return refused.length === 0;
 }
 
 export async function takeBackOlderApprovals(

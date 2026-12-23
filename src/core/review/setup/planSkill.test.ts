@@ -40,6 +40,33 @@ describe("applyAskedSettings", () => {
     expect(changed).toBe(skill.replace("gpt-6.2-sol", "gpt-6.1-terra"));
   });
 
+  it("adds the settings to a skill from before they existed", () => {
+    const changed = applyAskedSettings({
+      agent: "claude",
+      asked: { agent: "claude", model: undefined },
+      model: "sonnet",
+      skill:
+        '---\nname: code-review\nmetadata:\n  always-slow: "/src/billing/"\n  auto-fix: "all"\nlicense: MIT\n---\n# Our rules\n',
+    });
+    expect(changed).toBe(
+      '---\nname: code-review\nmetadata:\n  always-slow: "/src/billing/"\n  auto-fix: "all"\n  agent: "claude"\n  model: "sonnet"\n  reasoning: "default"\nlicense: MIT\n---\n# Our rules\n',
+    );
+  });
+
+  it("adds a block for them where there is none, and touches no text without a header", () => {
+    const change = (text: string) =>
+      applyAskedSettings({
+        agent: "codex",
+        asked: { agent: undefined, model: "gpt-6.1-terra" },
+        model: "gpt-6.1-terra",
+        skill: text,
+      });
+    expect(change("---\nname: code-review\n---\n")).toBe(
+      '---\nname: code-review\nmetadata:\n  agent: "codex"\n  model: "gpt-6.1-terra"\n---\n',
+    );
+    expect(change("our rules\n")).toBe("our rules\n");
+  });
+
   it("leaves the skill alone when nothing was asked", () => {
     const changed = applyAskedSettings({
       agent: "claude",

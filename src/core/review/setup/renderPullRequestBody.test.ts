@@ -84,6 +84,16 @@ describe("renderStepsLeft", () => {
 });
 
 describe("renderPullRequestBody", () => {
+  it("says which lanes merge by themselves", () => {
+    const both = "Both lanes merge by themselves";
+    expect(renderPullRequestBody({ ...done, autoMerge: "all" })).toContain(
+      both,
+    );
+    const fast = renderPullRequestBody({ ...done, autoMerge: "fast" });
+    expect(fast).toContain("Fast lane pull requests merge by themselves");
+    expect(fast).not.toContain(both);
+  });
+
   it("doesn't promise an approval that GitHub won't let Actions give", () => {
     const until = "Until this repository lets GitHub Actions approve";
     expect(

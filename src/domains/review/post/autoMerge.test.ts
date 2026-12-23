@@ -106,6 +106,32 @@ describe("auto-merge", () => {
     expect(pull.autoMergeBy).toBe("");
   });
 
+  it("looks again on every commit, and turns it off when a rule no longer holds", async () => {
+    const unguarded = protectedPullRequest({
+      requiresReview: false,
+      skill: skillWith("auto-merge: all"),
+    });
+    await runPost(unguarded, makeResult());
+    expect(unguarded.autoMergeBy).toBe("github-actions");
+    const { log } = await runPost(unguarded, slowResult);
+    expect(unguarded.autoMergeBy).toBe("");
+    expect(log).toContain("does not require a review");
+
+    const pull = protectedPullRequest();
+    await runPost(pull, makeResult());
+    pull.requiredChecks = [];
+    await runPost(pull, makeResult());
+    expect(pull.autoMergeBy).toBe("");
+  });
+
+  it("turns it off for a Slow commit while its older approval still counts", async () => {
+    const pull = protectedPullRequest({ skill: skillWith("auto-merge: all") });
+    await runPost(pull, makeResult());
+    pull.refusesDismissal = true;
+    await runPost(pull, slowResult);
+    expect(pull.autoMergeBy).toBe("");
+  });
+
   it("never turns off what a person turned on", async () => {
     const pull = protectedPullRequest({ autoMergeBy: "casey" });
     await runPost(pull, makeResult());

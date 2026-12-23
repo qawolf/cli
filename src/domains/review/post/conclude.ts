@@ -18,7 +18,7 @@ import { releaseHeldRuns } from "./releaseHeldRuns.js";
 import { required } from "./required.js";
 import { setAutoMerge } from "./setAutoMerge.js";
 import { setLaneLabel } from "./setLaneLabel.js";
-import { takeBackApprovals, takeBackOlderApprovals } from "./takeBack.js";
+import { settleApprovals } from "./settleApprovals.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 import { lastFixOf, openFindings } from "./updateFindings.js";
 
@@ -59,17 +59,11 @@ export async function conclude(
   const { lane, reason } = laneOf(inputs, verdict, { alwaysSlow, findings });
   await setLaneLabel(context, lane);
 
-  if (lane === "slow" || !isDone)
-    await takeBackApprovals(
-      context,
-      reviews,
-      isDone
-        ? "The newest commit is in the Slow lane, so a person has to approve it."
-        : isClean
-          ? "A fix is being pushed, so the approval waits for its review."
-          : "The newest commit has a blocking finding.",
-    );
-  else await takeBackOlderApprovals(context, reviews);
+  const { isStaleApprovalLeft } = await settleApprovals(context, reviews, {
+    isClean,
+    isDone,
+    lane,
+  });
   const pick =
     lane === "slow"
       ? await pickReviewer(context, inputs, verdict.owners ?? [])
@@ -92,7 +86,7 @@ export async function conclude(
         };
 
   const autoMergeBy = await setAutoMerge(context, inputs, {
-    isReady: isDone && mergesLane(autoMerge, lane),
+    isReady: isDone && !isStaleApprovalLeft && mergesLane(autoMerge, lane),
     needsPerson: lane === "slow" || !mayApprove || approval === "refused",
   });
 
