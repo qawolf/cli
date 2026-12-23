@@ -107,6 +107,42 @@ describe("two pull requests at one commit", () => {
     expect(pull.checks[1]?.body["conclusion"]).toBe("failure");
   });
 
+  it.each([
+    ["another base", `pull/12/merge-base/${otherBase}`, [], 1],
+    [
+      "this base, before a run that got no result",
+      `pull/12/merge-base/${mergeBase}`,
+      [{ conclusion: "failure", external_id: "pull/12" }],
+      0,
+    ],
+  ])(
+    "don't pass the merge queue on a review of %s",
+    async (_, own, later, reviews) => {
+      const pull = withPassedCheck(own);
+      for (const body of later)
+        pull.checks.push({ app: "qa-wolf", body, commit: headSha, id: 2 });
+      await runPost(pull, undefined, {
+        payload: dispatchOf({ "queue-commit": queueCommit }),
+      });
+      expect(pull.checks.at(-1)?.body["conclusion"]).toBe("failure");
+      expect(pull.started).toHaveLength(reviews);
+    },
+  );
+
+  it("don't share an old check in the merge queue once one of them has its own", async () => {
+    const pull = withPassedCheck();
+    pull.checks.push({
+      app: "qa-wolf",
+      body: { conclusion: "failure", external_id: other },
+      commit: headSha,
+      id: 2,
+    });
+    await runPost(pull, undefined, {
+      payload: dispatchOf({ "queue-commit": queueCommit }),
+    });
+    expect(pull.checks[2]?.body["conclusion"]).toBe("failure");
+  });
+
   it("pass the merge queue on a check from a version that named no pull request", async () => {
     const pull = withPassedCheck();
     await runPost(pull, undefined, {

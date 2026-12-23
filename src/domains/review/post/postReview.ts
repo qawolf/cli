@@ -1,6 +1,8 @@
 import { maxFixPasses } from "~/core/review/names.js";
 import type { ReviewResult } from "~/core/review/result.js";
-import { emptyReviewState } from "~/core/review/state.js";
+import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { emptyReviewState, type FindingState } from "~/core/review/state.js";
+import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
 
 import { chooseBlockingFixes } from "./chooseFixes.js";
 import { conclude } from "./conclude.js";
@@ -8,6 +10,7 @@ import type { PostOutcome } from "./finish.js";
 import { laneOf } from "./laneOf.js";
 import { planFindings } from "./planFindings.js";
 import { readSkillRules } from "./readSkillRules.js";
+import { recoverFindings } from "./recoverFindings.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 import { updateFindings } from "./updateFindings.js";
 
@@ -19,16 +22,35 @@ type Request = {
   result: ReviewResult;
 };
 
+async function readLeft(
+  { clients, links, log, mergeBase }: PostContext,
+  findings: readonly FindingState[],
+): Promise<FindingState[]> {
+  if (mergeBase === undefined) return [];
+  const answer = await readFindingsThatLeft(
+    {
+      github: clients.workflow ?? clients.posting,
+      repository: links.repository,
+    },
+    { findings, headSha: links.headSha, mergeBase },
+  );
+  if (answer.type === "ok") return answer.data;
+  log(reviewPostMessages.filesNotCompared(answer.message));
+  return [];
+}
+
 export async function postReview(
   context: PostContext,
   inputs: ReviewInputs,
   { mayApprove, readMove, result }: Request,
 ): Promise<PostOutcome> {
-  const { canPush, summary, threads } = inputs;
-  const { findings: previous, fixPasses } = summary?.state ?? emptyReviewState;
+  const { summary, threads } = inputs;
+  const { findings: known, fixPasses } = summary?.state ?? emptyReviewState;
+  const previous = recoverFindings(known, threads);
+  const leftPullRequest = await readLeft(context, previous);
   const rules = await readSkillRules(context);
   const { alwaysSlow, autoMerge } = rules;
-  const plan = planFindings({ canPush, previous, result, threads });
+  const plan = planFindings(inputs, { leftPullRequest, previous, result });
   const { lane } = laneOf(inputs, result, { alwaysSlow, findings: plan.known });
   const fix = await chooseBlockingFixes(context, plan, {
     fixPasses,

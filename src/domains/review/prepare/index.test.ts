@@ -6,7 +6,7 @@ import { reviewSkillPath } from "~/core/review/names.js";
 import type { ReviewState } from "~/core/review/state.js";
 import { makeTmpDirTracker } from "~/shell/tmpDir.testUtils.js";
 
-import { makePullRequest } from "./prepare.testUtils.js";
+import { answerGraphql, makePullRequest } from "./prepare.testUtils.js";
 
 const tmp = makeTmpDirTracker("qawolf-prepare-");
 afterEach(() => tmp.cleanup());
@@ -129,7 +129,7 @@ describe("qawolf review prepare", () => {
       [`GET /repos/acme/shop/compare/0ld...${first}`]: {
         body: { files: [changedFile], status },
       },
-      "POST /graphql": threads,
+      "POST /graphql": answerGraphql(threads),
     });
     const state = reviewed("0ld");
     const small = await prepare({ handlers: compare("ahead"), state });

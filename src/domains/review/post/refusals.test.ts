@@ -103,10 +103,19 @@ describe("the merge queue", () => {
     });
   });
 
-  it("fails when nothing reviewed the pull request", async () => {
+  it("fails and starts a review when nothing reviewed the pull request", async () => {
     const pull = makePullRequest();
     await runPost(pull, undefined, { payload });
     expect(checksOf(pull)[0]).toMatchObject({ conclusion: "failure" });
+    expect(pull.started).toEqual([{ "pull-request": "12" }]);
+  });
+
+  it("says how to start the review when it can't", async () => {
+    const pull = makePullRequest();
+    pull.refusesToStart = true;
+    const { answer } = await runPost(pull, undefined, { payload });
+    expect(checksOf(pull)[0]).toMatchObject({ conclusion: "failure" });
+    expect(answer?.error).toContain("pull request 12");
   });
 
   it("never puts the app's check on a commit that isn't in the queue", async () => {

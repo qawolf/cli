@@ -29,7 +29,7 @@ describe("pickTask", () => {
   it("reviews a pull request, and learns from it when it closes", () => {
     expect(
       pick("pull_request_target", pullRequestEvent({ action: "opened" })),
-    ).toEqual({ pullRequest: 12, type: "review" });
+    ).toEqual({ isBaseChanged: false, pullRequest: 12, type: "review" });
     expect(
       pick("pull_request_target", pullRequestEvent({ action: "closed" })),
     ).toEqual({ pullRequest: 12, type: "learn" });
@@ -69,7 +69,7 @@ describe("pickTask", () => {
       pick("workflow_dispatch", {
         inputs: { "comment-id": "", "pull-request": "12" },
       }),
-    ).toEqual({ pullRequest: 12, type: "review" });
+    ).toEqual({ isBaseChanged: false, pullRequest: 12, type: "review" });
     expect(
       pick("workflow_dispatch", {
         inputs: { "comment-id": "99", "pull-request": "12" },

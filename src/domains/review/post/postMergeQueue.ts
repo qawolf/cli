@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { reviewApps } from "~/core/review/names.js";
+import { startReview } from "~/domains/review/fix/startReview.js";
+import { readMergeBase } from "~/domains/review/pullRequest/readMergeBase.js";
 import { readPullRequest } from "~/domains/review/pullRequest/readPullRequest.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 
@@ -62,6 +64,7 @@ export async function postMergeQueue({
   log,
   pullRequest,
   queueCommit,
+  reportProblem,
   repository,
   serverUrl,
 }: {
@@ -69,29 +72,36 @@ export async function postMergeQueue({
   log: (line: string) => void;
   pullRequest: number;
   queueCommit: string;
+  reportProblem: (problem: string) => void;
   repository: string;
   serverUrl: string;
 }): Promise<string> {
   const repositoryPath = `/repos/${repository}`;
   const client = clients.posting;
-  const { hasHeadInThisRepository, headSha } = required(
+  const found = required(
     await readPullRequest({ github: client, number: pullRequest, repository }),
     "show the pull request",
   );
-  if (!hasHeadInThisRepository)
+  if (!found.hasHeadInThisRepository)
     throw new PostingError(reviewPostMessages.fromFork);
-  const isQueued = await isInQueue(clients.workflow ?? client, {
+  const reader = clients.workflow ?? client;
+  const isQueued = await isInQueue(reader, {
     pullRequest,
     queueCommit,
     repository,
   });
   const postAs = isQueued ? clients : withoutTheApp(clients);
   if (!isQueued) log(reviewPostMessages.notInQueue);
+  const mergeBase = required(
+    await readMergeBase({ github: reader, repository }, found),
+    "compare the branches",
+  );
 
   const read = (postedBy: readonly Clients["postsAs"][]) =>
     findCheck({
       client,
-      commit: headSha,
+      commit: found.headSha,
+      mergeBase,
       postedBy,
       pullRequest,
       repositoryPath,
@@ -104,15 +114,24 @@ export async function postMergeQueue({
       ? await read(["github-actions"])
       : undefined);
   const passed = check?.conclusion === "success";
+  const started =
+    check === undefined && isQueued
+      ? await startReview({ github: reader, pullRequest, repository })
+      : undefined;
+  if (started?.type === "failed")
+    reportProblem(
+      reviewPostMessages.reviewNotStarted(pullRequest, started.message),
+    );
   await postCheck({
     clients: postAs,
     commit: queueCommit,
     passed,
     pullRequest,
     repositoryPath,
-    text: passed
-      ? "Passed on the pull request"
-      : "The pull request has no passing review",
+    text: reviewPostMessages.queueCheck({
+      isReviewStarted: started?.type === "ok",
+      passed,
+    }),
     url: check?.details_url ?? `${serverUrl}/${repository}/pull/${pullRequest}`,
   });
   return reviewPostMessages.mergeQueue(passed);

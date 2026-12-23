@@ -6,7 +6,7 @@ import {
   isWholeComparison,
   smallChangeSince,
 } from "~/core/review/secondLook.js";
-import type { ReviewState } from "~/core/review/state.js";
+import type { FindingState } from "~/core/review/state.js";
 import { compareCommits } from "~/domains/review/pullRequest/readChangedFiles.js";
 import { readWhoCanPush } from "~/domains/review/pullRequest/readPeople.js";
 import { readReviewThreads } from "~/domains/review/pullRequest/readReviewThreads.js";
@@ -21,9 +21,9 @@ import type { PrepareInput } from "./types.js";
  */
 export async function writeOpenFindings(
   { folder, fs, ref }: PrepareInput,
-  state: ReviewState | undefined,
+  known: readonly FindingState[],
 ): Promise<string | undefined> {
-  const findings = (state?.findings ?? []).filter(
+  const findings = known.filter(
     ({ status }) => status === "open" || status === "disputed",
   );
   if (findings.length === 0) return undefined;

@@ -5,7 +5,10 @@ import { summaryMarker } from "~/core/review/render/markers.js";
 import { renderStateBlock, type ReviewState } from "~/core/review/state.js";
 import { makeCtx } from "~/shell/commandContext.testUtils.js";
 import { makeDefaultFs } from "~/shell/fs.js";
-import { makeFakeGitHub } from "~/shell/github/fakeGitHub.testUtils.js";
+import {
+  type FakeCall,
+  makeFakeGitHub,
+} from "~/shell/github/fakeGitHub.testUtils.js";
 import { defaultSpawn } from "~/shell/spawn.js";
 
 import { handleReviewPrepare } from "./index.js";
@@ -13,6 +16,14 @@ import { makeRepository } from "./repository.testUtils.js";
 
 const base = "/repos/acme/shop";
 type Handlers = Parameters<typeof makeFakeGitHub>[0];
+
+export function answerGraphql(
+  threads: { body: unknown },
+  folders: { body: unknown } = { body: { data: { repository: {} } } },
+) {
+  return ({ body }: FakeCall) =>
+    JSON.stringify(body).includes("reviewThreads") ? threads : folders;
+}
 
 /** Pull request 12 in `acme/shop`, with a real repository behind it. */
 export async function makePullRequest(root: string) {
