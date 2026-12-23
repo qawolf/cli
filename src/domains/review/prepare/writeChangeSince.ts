@@ -18,6 +18,9 @@ type Since = {
 const nothingChanged =
   "Nothing changed in this pull request. The new commits only bring in its base branch.\n";
 
+const bothChanged =
+  "The base branch changed these files of the pull request too. The patch leaves out what it changed there:";
+
 const isFullCommitId = (text: string): boolean =>
   /^[0-9a-f]{40,64}$/.test(text);
 
@@ -54,6 +57,24 @@ async function mergeNewerBase(
   }
 }
 
+async function describeFilesBothChanged(
+  deps: GitDeps,
+  { headSha, mergeBase, mergeBaseBefore }: Omit<Since, "from">,
+): Promise<string> {
+  if (mergeBase === mergeBaseBefore) return "";
+  const git = makeGit(deps);
+  const listChanged = async (from: string, to: string) => {
+    const args = ["diff", "--name-only", "--no-renames", from, to];
+    const names = await git("list what the base branch changed", args);
+    return names.split("\n").filter((name) => name !== "");
+  };
+  const byBase = new Set(await listChanged(mergeBaseBefore, mergeBase));
+  const byPullRequest = await listChanged(mergeBase, headSha);
+  const byBoth = byPullRequest.filter((name) => byBase.has(name));
+  if (byBoth.length === 0) return "";
+  return `\n${bothChanged}\n${byBoth.map((name) => `- ${name}\n`).join("")}`;
+}
+
 /** Undefined when the whole pull request has to be read again. */
 export async function writeChangeSince(
   { folder, fs, git: deps, ref, runner }: PrepareInput,
@@ -72,12 +93,8 @@ export async function writeChangeSince(
   });
   if (!isHere) return undefined;
 
-  const reviewed = await mergeNewerBase(deps, {
-    from,
-    headSha,
-    mergeBase,
-    mergeBaseBefore,
-  });
+  const since = { from, headSha, mergeBase, mergeBaseBefore };
+  const reviewed = await mergeNewerBase(deps, since);
   if (reviewed === undefined) return undefined;
   const diff = await makeGit(deps)("compare with the last review", [
     "diff",
@@ -89,6 +106,8 @@ export async function writeChangeSince(
   ]);
   if (diff.length > maxDiffLength) return undefined;
   const path = join(folder, "changes-since-last-review.patch");
-  await fs.writeFile(path, diff === "" ? nothingChanged : diff);
+  const patch = diff === "" ? nothingChanged : diff;
+  const alsoChanged = await describeFilesBothChanged(deps, since);
+  await fs.writeFile(path, `${patch}${alsoChanged}`);
   return path;
 }

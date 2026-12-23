@@ -43,6 +43,8 @@ export function buildSecondLookPrompt({
       "Every new finding has to come from these changes: they cause the problem or make it worse. The rest had its review, and the author can't finish when each push brings new remarks about code that didn't change. The one exception is a blocking problem that you come across there while you check these changes. Report it, but don't go looking for more.",
       "",
       "When the base branch was merged in, the patch leaves out what the merge brought. It shows only what the author did differently from an automatic merge. Removed lines with markers such as `<<<<<<<` were a conflict, and the added lines are how the author solved it: check that nothing from either side got lost.",
+      "",
+      "When the patch ends with a list of files that the base branch changed too, read those files. Check that what this pull request does there still works with what came in. A problem between the two counts as coming from these changes.",
     ],
     howToReview,
     howToPickLevel,

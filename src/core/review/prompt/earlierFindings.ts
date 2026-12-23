@@ -33,7 +33,7 @@ function describeSettledFindings(settledFindings: string): string[] {
     "",
     `\`${settledFindings}\` lists what earlier reviews found in this pull request that is settled now, with what was said about it. The author has read each one. Seeing it again in other words wastes their time, so compare every new finding with this list before you keep it:`,
     "",
-    "- **`answered`:** a person gave a reason, and it was accepted. Don't raise it again, in the same words or in others. When the same reason answers it in another file, don't raise it there either. The one exception is when a later change to the code makes the reason untrue. Then say in `why` what changed.",
+    "- **`answered`:** a person gave a reason, and it was accepted. Don't raise it again, in the same words or in others. When the same reason answers it in another file, don't raise it there either. The one exception is when a later change to the code makes the reason untrue. Then give it a new title that names what changed: under its old title it stays answered, and nobody sees it.",
     "- **`fixed`:** don't raise it again, unless you can show in the code as it is now that the problem still happens. Then say in `why` what the fix missed.",
   ];
 }
