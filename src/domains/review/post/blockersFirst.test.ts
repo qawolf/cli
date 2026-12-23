@@ -46,6 +46,7 @@ describe("a check of the open findings", () => {
     expect(seen(pull.comments[0]?.body)).toContain(
       "Checked these findings in 7c0de11.",
     );
+    expect(pull.comments[0]?.body).not.toMatch(/\*\*(Fast|Slow):/);
     expect(pull.started).toEqual([]);
     expect(stateOf(pull)).toMatchObject({ lastLook, reviewedCommit: nextHead });
   });

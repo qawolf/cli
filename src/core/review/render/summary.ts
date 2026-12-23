@@ -31,7 +31,7 @@ function partsOfReviewed(
     renderFindings(view, links),
     renderLastFix(view, links),
     renderFixAll(view),
-    renderLane(view),
+    isRestUnseen ? undefined : renderLane(view),
     ...(isReviewersTurn
       ? [renderReviewer(view), renderWhereToLook(view, links)]
       : []),
