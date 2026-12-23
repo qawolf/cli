@@ -94,6 +94,12 @@ describe("what a push since the last review leads to", () => {
     expect(prompt).toContain(full);
   });
 
+  it("is a full review when the push is too long to read in one go", async () => {
+    const { repository, reviewPush } = await setUp();
+    await repository.commit({ "src/a.ts": "a long line\n".repeat(20_000) });
+    expect((await reviewPush()).prompt).toContain(full);
+  });
+
   it("is a full review when the pull request also changed its base branch", async () => {
     const { repository, reviewPush } = await setUp();
     await repository.commit({ "src/a.ts": "one\n2\n3\n" });

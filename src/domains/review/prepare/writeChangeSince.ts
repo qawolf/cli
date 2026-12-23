@@ -104,10 +104,10 @@ export async function writeChangeSince(
     reviewed,
     headSha,
   ]);
-  if (diff.length > maxDiffLength) return undefined;
+  const changed = diff === "" ? nothingChanged : diff;
+  const patch = `${changed}${await describeFilesBothChanged(deps, since)}`;
+  if (patch.length > maxDiffLength) return undefined;
   const path = join(folder, "changes-since-last-review.patch");
-  const patch = diff === "" ? nothingChanged : diff;
-  const alsoChanged = await describeFilesBothChanged(deps, since);
-  await fs.writeFile(path, `${patch}${alsoChanged}`);
+  await fs.writeFile(path, patch);
   return path;
 }
