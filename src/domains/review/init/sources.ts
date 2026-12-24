@@ -1,5 +1,6 @@
 import { join, posix } from "node:path";
 
+import { maxLinks } from "~/domains/review/pullRequest/readReviewSkill.js";
 import type { Fs } from "~/shell/fs.js";
 
 import type { Repository } from "./readRepository.js";
@@ -32,16 +33,26 @@ export async function commitSource(
       if (!isAbsolute)
         links.set(path, posix.join(posix.dirname(path), target.stdout));
     }
-  const resolve = (path: string): string => {
+  const follow = ({
+    linksLeft,
+    path,
+  }: {
+    linksLeft: number;
+    path: string;
+  }): string => {
     const parts = path.split("/");
     for (let end = 1; end <= parts.length; end += 1) {
       const target = links.get(parts.slice(0, end).join("/"));
       // A link out of the repository is left to fail loudly at the write.
-      if (target && !target.startsWith(".."))
-        return posix.join(target, ...parts.slice(end));
+      if (linksLeft > 0 && target && !target.startsWith(".."))
+        return follow({
+          linksLeft: linksLeft - 1,
+          path: posix.join(target, ...parts.slice(end)),
+        });
     }
     return path;
   };
+  const resolve = (path: string) => follow({ linksLeft: maxLinks, path });
   const files = entries.map(({ path }) => path);
   const tracked = new Set(files);
   return {

@@ -92,29 +92,33 @@ describe("handleReviewInit, opening the pull request", () => {
     );
   });
 
-  it("reads and updates the file that a linked skill points to", async () => {
-    const skill =
-      '---\nname: code-review\nmetadata:\n  agent: "codex"\n  auto-fix: "off"\n---\n';
-    const repository = await scratch({ "docs/review.md": skill });
-    await repository.write("target.txt", "../../../docs/review.md");
-    const target = await repository.git("hash-object", "-w", "target.txt");
-    const link = `120000,${target},${reviewSkillPath}`;
-    await repository.git("update-index", "--add", "--cacheinfo", link);
-    await repository.git("commit", "-qm", "link");
-    await repository.git("push", "-q", "origin", "main");
+  it.each(["../../../docs/review.md", "../../../rules/review.md"])(
+    "reads and updates the file that a skill linked to %s ends at",
+    async (linkedTo) => {
+      const skill =
+        '---\nname: code-review\nmetadata:\n  agent: "codex"\n  auto-fix: "off"\n---\n';
+      const repository = await scratch({ "docs/review.md": skill });
+      const links = { [reviewSkillPath]: linkedTo, rules: "docs" };
+      for (const [path, to] of Object.entries(links)) {
+        await repository.write("target.txt", to);
+        const target = await repository.git("hash-object", "-w", "target.txt");
+        const link = `120000,${target},${path}`;
+        await repository.git("update-index", "--add", "--cacheinfo", link);
+      }
+      await repository.git("commit", "-qm", "links");
+      await repository.git("push", "-q", "origin", "main");
 
-    await init(repository, { agent: "claude" });
+      await init(repository, { agent: "claude" });
 
-    expect(repository.github.created[0]?.body).toContain(
-      "| Fixes | Only when someone asks |",
-    );
-    expect(await onBranch(repository, "docs/review.md")).toContain(
-      'agent: "claude"',
-    );
-    expect(await onBranch(repository, reviewSkillPath)).toBe(
-      "../../../docs/review.md",
-    );
-  });
+      expect(repository.github.created[0]?.body).toContain(
+        "| Fixes | Only when someone asks |",
+      );
+      expect(await onBranch(repository, "docs/review.md")).toContain(
+        'agent: "claude"',
+      );
+      expect(await onBranch(repository, reviewSkillPath)).toBe(linkedTo);
+    },
+  );
 
   it("starts a new branch once the earlier pull request is merged", async () => {
     const repository = await scratch();
