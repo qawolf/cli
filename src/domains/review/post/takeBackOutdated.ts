@@ -1,6 +1,7 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { readPullRequest } from "~/domains/review/pullRequest/readPullRequest.js";
 
+import { postCheck } from "./postCheck.js";
 import { readReviews } from "./readReviews.js";
 import { required } from "./required.js";
 import { takeBackOutdatedApprovals } from "./takeBack.js";
@@ -26,12 +27,24 @@ export async function takeBackOutdated({
     "show the pull request",
   );
   const reviews = required(await readReviews(ref), "list the reviews");
+  const repositoryPath = `/repos/${repository}`;
+  if (isBaseChanged)
+    await postCheck({
+      clients,
+      commit: headSha,
+      conclusion: "pending",
+      pullRequest,
+      repositoryPath,
+      text: reviewPostMessages.baseChangedCheck,
+      url: `${serverUrl}/${repository}/pull/${String(pullRequest)}`,
+      what: "Open the pull request",
+    });
   const count = await takeBackOutdatedApprovals(
     {
       clients,
       links: { headSha, pullRequest, repository, serverUrl },
       reportProblem,
-      repositoryPath: `/repos/${repository}`,
+      repositoryPath,
     },
     reviews,
     { isBaseChanged },

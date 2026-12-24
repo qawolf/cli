@@ -13,6 +13,7 @@ type Step = {
 };
 type Job = {
   if: string;
+  needs?: string | string[];
   outputs: Record<string, string>;
   permissions: Record<string, string>;
   steps: Step[];
@@ -54,6 +55,7 @@ describe.each([...reviewAgents])("the workflow for %s", (agent) => {
     });
     expect(start.permissions).toEqual({ actions: "write" });
     expect(takeBack.permissions).toEqual({
+      checks: "write",
       "id-token": "write",
       "pull-requests": "write",
     });
@@ -95,6 +97,14 @@ describe.each([...reviewAgents])("the workflow for %s", (agent) => {
 });
 
 describe("renderReviewWorkflow", () => {
+  it("posts only after the job that holds an old result back", () => {
+    expect(parse(render("codex")).jobs.post.needs).toEqual([
+      "review",
+      "take-back-approval",
+    ]);
+    expect(parse(render("codex", false)).jobs.post.needs).toBe("review");
+  });
+
   it("passes --no-approve and has no approval to take back only when approvals are off", () => {
     expect(render("codex", false)).toContain("--no-approve");
     expect(parse(render("codex", false)).jobs).not.toHaveProperty(

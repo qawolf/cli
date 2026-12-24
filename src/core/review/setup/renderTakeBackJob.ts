@@ -12,6 +12,7 @@ export const renderTakeBackJob = (cliVersion: string) => `  take-back-approval:
       group: ${postQueue}
       queue: max
     permissions:
+      checks: write
       id-token: write
       pull-requests: write
     steps:

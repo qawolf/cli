@@ -10,7 +10,7 @@ import {
   makePullRequest,
 } from "./pullRequest.testUtils.js";
 import { makeResult } from "./results.testUtils.js";
-import { runPost } from "./runPost.testUtils.js";
+import { checksOf, runPost } from "./runPost.testUtils.js";
 
 const nextCommit = "77b1f3a".padEnd(40, "0");
 
@@ -97,6 +97,21 @@ describe("a push after our approval", () => {
     expect(statesOf(pull)).toEqual(["APPROVED"]);
     await takeBack(pull, { event: baseChanged });
     expect(statesOf(pull)).toEqual(["DISMISSED"]);
+  });
+
+  it("holds the old result back until the new base branch has its review", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, makeResult());
+    await takeBack(pull);
+    expect(checksOf(pull)).toMatchObject([{ conclusion: "success" }]);
+    await takeBack(pull, { event: baseChanged });
+    expect(pull.checks.at(-1)).toMatchObject({
+      body: { external_id: "pull/12", status: "in_progress" },
+      commit: headSha,
+    });
+    expect(checksOf(pull)).toMatchObject([{ conclusion: undefined }]);
+    await runPost(pull, makeResult());
+    expect(checksOf(pull)).toMatchObject([{ conclusion: "success" }]);
   });
 
   it("fails when GitHub keeps the approval", async () => {
