@@ -92,6 +92,7 @@ export async function conclude(
   const state = nextState({
     autoMergeBy,
     before,
+    checkedComments: conclusion.checkedComments,
     findings,
     lane,
     lastLook,

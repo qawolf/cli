@@ -6,9 +6,9 @@ import type { FindingState } from "~/core/review/state.js";
 import { isTeamReply } from "~/domains/review/pullRequest/isTeamReply.js";
 import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
 
+import { chooseThreads, type NewFinding } from "./chooseThreads.js";
 import type { ReviewInputs } from "./types.js";
 
-export type NewFinding = { finding: Finding; id: string };
 export type SettledFinding = {
   finding: FindingState;
   how: "answered" | "deferred" | "fixed" | "left";
@@ -53,7 +53,8 @@ function planSettled(
     const how =
       said === "deferred" && finding.level === "suggestion" ? "answered" : said;
     const thread = threadOf(finding, threads);
-    const replies = thread?.comments.filter(isTeamReply(canPush)) ?? [];
+    const replies =
+      thread?.comments.slice(1).filter(isTeamReply(canPush)) ?? [];
     const reply =
       replies.findLast(({ authorLogin }) => authorLogin === author) ??
       replies.at(-1);
@@ -132,8 +133,9 @@ export function planFindings(
         status !== "fixed" &&
         !(status === "answered" && level === "blocking"),
     );
-  const toPost = [...reported]
+  const isNew = [...reported]
     .filter((one) => !isPosted(one))
     .map(([id, finding]) => ({ finding, id }));
+  const toPost = chooseThreads(isNew, { canPush, known, threads });
   return { answeredByNobody, known, reported, toPost, toSettle };
 }

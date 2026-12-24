@@ -5,6 +5,7 @@ import type { PreparedFixes } from "~/domains/review/fix/prepareFixes.js";
 export type Conclusion = {
   alwaysSlow: readonly string[];
   autoMerge: AutoMerge;
+  checkedComments?: readonly string[] | undefined;
   /** As they now stand. */
   findings: FindingState[];
   /** Pushed last, once the summary says so. */

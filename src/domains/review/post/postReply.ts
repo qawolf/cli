@@ -17,7 +17,7 @@ import { replyInThread, settleFindings } from "./settleFindings.js";
 
 /** It argues once. After that a person decides, and a suggestion is the author's own choice. */
 function kindOf(
-  { action }: Answer,
+  { action }: Exclude<Answer, { action: "none" }>,
   { finding, hasHeld }: FoundReply,
 ): AnswerKind {
   const isBlocking = finding.level === "blocking";
@@ -41,6 +41,7 @@ export async function postReply(
     answered === undefined
       ? (await readAnswers()).find(({ id }) => id === finding.id)
       : undefined;
+  if (answer?.action === "none") return "The reply needs no answer.";
   const kind = answered ?? (answer && kindOf(answer, found));
   if (kind === undefined)
     throw new PostingError(

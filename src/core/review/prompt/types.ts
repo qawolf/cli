@@ -24,6 +24,7 @@ export type ReviewPromptInput = {
   earlier: EarlierFindings;
   files: PromptFiles;
   isListCut: boolean;
+  otherComments?: string | undefined;
   rules: RuleFiles;
   /** Such as `pull request #12 in acme/shop`. Never the author's words. */
   subject: string;

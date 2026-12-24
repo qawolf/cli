@@ -13,12 +13,14 @@ import {
   describeTrust,
 } from "./trust.js";
 import { describeEarlierFindings, earlierFiles } from "./earlierFindings.js";
+import { describeOtherComments } from "./otherComments.js";
 import type { ReviewPromptInput, SecondLook } from "./types.js";
 
 export function buildSecondLookPrompt({
   earlier,
   files,
   isListCut,
+  otherComments,
   rules,
   secondLook: { changesSince, isSmallPush, previousLane },
   subject,
@@ -33,9 +35,16 @@ export function buildSecondLookPrompt({
       ...describeFiles(files, describeReviewFolders(files.codeFolder)),
       `- \`${changesSince}\`: what changed since your last review.`,
     ],
-    describeTrust(files, [...earlierFiles(earlier), changesSince]),
+    describeTrust(files, [
+      ...earlierFiles(earlier),
+      ...(otherComments === undefined ? [] : [otherComments]),
+      changesSince,
+    ]),
     isSmallPush ? describeRulesForSmallPush(rules) : describeRuleFiles(rules),
     ...describeEarlierFindings(earlier),
+    ...(otherComments === undefined
+      ? []
+      : [describeOtherComments(otherComments)]),
     [
       "## What changed since",
       "",

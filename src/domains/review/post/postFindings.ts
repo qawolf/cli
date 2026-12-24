@@ -8,7 +8,8 @@ import { readFindingMarker } from "~/core/review/render/markers.js";
 import type { Finding } from "~/core/review/result.js";
 
 import type { FindingFixes } from "./chooseFixes.js";
-import type { NewFinding } from "./planFindings.js";
+import type { NewFinding } from "./chooseThreads.js";
+import { abilitiesFor } from "./findingAbilities.js";
 import { required } from "./required.js";
 import type { PostContext } from "./types.js";
 
@@ -57,21 +58,16 @@ export async function postFindings(
   findings: readonly NewFinding[],
   { files, fixes }: { files: readonly ChangedFile[]; fixes: FindingFixes },
 ): Promise<Map<string, number>> {
-  const { abilities, clients, links, log, repositoryPath } = context;
-  const comments = findings.flatMap(({ finding, id }): Comment[] => {
+  const { clients, links, log, repositoryPath } = context;
+  const comments = findings.flatMap((one): Comment[] => {
+    const { finding, id } = one;
     const placed = placeOnDiff(finding, files);
     if (placed === undefined) return [];
     const { file, line, startLine } = placed;
     return [
       {
         body: renderFinding({
-          abilities: {
-            ...abilities,
-            // The question ends in “Reply and I’ll fix it”.
-            answersReplies:
-              abilities.answersReplies && fixes.onRequest(finding.level),
-            fixesBlocking: abilities.fixesBlocking && fixes.now.has(id),
-          },
+          abilities: abilitiesFor(one, context, fixes),
           finding: placed,
           id,
           links,

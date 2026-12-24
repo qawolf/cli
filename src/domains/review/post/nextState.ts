@@ -9,6 +9,7 @@ import type {
 export function nextState({
   autoMergeBy,
   before,
+  checkedComments = [],
   findings,
   lane,
   lastLook,
@@ -19,6 +20,7 @@ export function nextState({
 }: {
   autoMergeBy: string | undefined;
   before: ReviewState;
+  checkedComments: readonly string[] | undefined;
   findings: FindingState[];
   lane: Lane;
   lastLook: LastLook | undefined;
@@ -29,6 +31,9 @@ export function nextState({
 }): ReviewState {
   return {
     autoMergeBy,
+    checkedComments: [
+      ...new Set([...(before.checkedComments ?? []), ...checkedComments]),
+    ],
     findings,
     fixPasses: before.fixPasses,
     lane,

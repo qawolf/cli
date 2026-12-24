@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { maxPlacesToLook } from "./names.js";
 
-const sentence = z.string().trim().min(1).max(600);
+export const sentence = z.string().trim().min(1).max(600);
 const repositoryPath = z
   .string()
   .min(1)
@@ -13,6 +13,7 @@ const repositoryPath = z
     "must be a path inside the repository",
   );
 const lineNumber = z.number().int().positive();
+const otherCommentId = z.string().regex(/^\d{1,19}$/, "must be a comment's id");
 
 /** `jperl`, or `acme/billing` for a team. */
 const ownerSchema = z
@@ -56,6 +57,7 @@ const findingSchema = z
         text: sentence,
       })
       .optional(),
+    sameAs: otherCommentId.optional(),
     startLine: lineNumber.optional(),
     steps: z.string().trim().max(4000).optional(),
     title: z.string().trim().min(1).max(200),
@@ -87,6 +89,7 @@ export const checkResultSchema = z.object({
 });
 
 export const reviewResultSchema = z.object({
+  checkedComments: z.array(otherCommentId).max(200).optional(),
   findings: z.array(findingSchema).max(50),
   lane: z.enum(["fast", "slow"]),
   laneReason: sentence,
@@ -99,31 +102,6 @@ export const reviewResultSchema = z.object({
     .array(z.object({ file: repositoryPath, line: lineNumber, note: sentence }))
     .max(maxPlacesToLook)
     .optional(),
-});
-
-const findingId = z.string().min(1).max(64);
-
-/** What the agent makes of a reply, or of the suggestions someone asked to fix. */
-export const answerResultSchema = z.object({
-  answers: z
-    .array(
-      z.discriminatedUnion("action", [
-        z.object({
-          action: z.literal("fix"),
-          edits: z.array(editSchema).min(1).max(20),
-          id: findingId,
-          note: sentence,
-        }),
-        z.object({
-          action: z.enum(["settle", "defer", "hold"]),
-          edits: z.undefined("only a fix has edits").optional(),
-          id: findingId,
-          note: sentence,
-        }),
-      ]),
-    )
-    .max(50),
-  version: z.literal(1),
 });
 
 export const learnResultSchema = z.object({

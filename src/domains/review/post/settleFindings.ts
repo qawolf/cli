@@ -41,6 +41,10 @@ export async function settleFindings(
   const { clients, links, log } = context;
   for (const { finding, how, note, replyTo, thread } of settled) {
     if (thread === undefined || finding.commentId === undefined) continue;
+    const isOurThread = finding.startedBy === undefined;
+    const nobodyAsked =
+      finding.level === "suggestion" || how === "fixed" || how === "left";
+    if (!isOurThread && nobodyAsked) continue;
     const saysSo = (body: string) => {
       if (how !== "deferred") return body.startsWith(settledMarker);
       const answer = readAnswerMarker(body);
@@ -55,10 +59,10 @@ export async function settleFindings(
       await replyInThread(
         context,
         finding.commentId,
-        renderSettledReply({ commit, how, note, replyTo }),
+        renderSettledReply({ commit, how, isOurThread, note, replyTo }),
       );
     }
-    if (thread.isResolved) continue;
+    if (thread.isResolved || !isOurThread) continue;
     const answer = await withEitherClient(clients, (client) =>
       client.graphql(z.unknown(), resolve, { threadId: thread.id }),
     );

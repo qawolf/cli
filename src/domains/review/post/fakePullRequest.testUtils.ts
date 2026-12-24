@@ -58,6 +58,12 @@ export function connect(
         ?.replies.push({ body: reply.body, id: nextId(), login });
       return { status: 201 };
     });
+    on(`POST ${root}/pulls/comments/${id}/reactions`, (reaction) => {
+      if (pull.refusesReactions) return refuse("Not accessible", 403);
+      const content = String(reaction["content"]);
+      pull.reactions.push({ by: login, comment: id, content });
+      return { status: 201 };
+    });
   };
   pull.threads.forEach(({ id }) => allowReplies(id));
   const addThread = ({ body, line, path }: InlineComment, review?: number) => {
