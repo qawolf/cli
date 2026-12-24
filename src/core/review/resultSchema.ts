@@ -72,7 +72,7 @@ const findingSchema = z
 const settledSchema = z
   .array(
     z.object({
-      how: z.enum(["fixed", "answered"]),
+      how: z.enum(["fixed", "answered", "deferred"]),
       id: z.string().min(1).max(64),
       note: sentence,
     }),
@@ -115,7 +115,7 @@ export const answerResultSchema = z.object({
           note: sentence,
         }),
         z.object({
-          action: z.enum(["settle", "hold"]),
+          action: z.enum(["settle", "defer", "hold"]),
           edits: z.undefined("only a fix has edits").optional(),
           id: findingId,
           note: sentence,

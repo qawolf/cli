@@ -94,6 +94,7 @@ describe("a reply the review disagrees with", () => {
     await runPost(pull, hold, replyTo(pull, "Still disagree."));
     expect(ourReplies(pull)).toHaveLength(2);
     expect(pull.labels).toEqual(["slow lane"]);
+    expect(checksOf(pull)[0]?.conclusion).toBe("neutral");
     expect(stateOf(pull)?.findings[0]?.status).toBe("disputed");
     expect(seen(pull.comments[0]?.body)).toContain(
       "**Slow:** the author disagrees with a blocking finding.",

@@ -113,7 +113,8 @@ export async function postMergeQueue({
     (postAs.postsAs === "github-actions"
       ? await read(["github-actions"])
       : undefined);
-  const passed = check?.conclusion === "success";
+  const passed =
+    check?.conclusion === "success" || check?.conclusion === "neutral";
   const started =
     check === undefined && isQueued
       ? await startReview({ github: reader, pullRequest, repository })
@@ -125,7 +126,7 @@ export async function postMergeQueue({
   await postCheck({
     clients: postAs,
     commit: queueCommit,
-    passed,
+    conclusion: passed ? "success" : "failure",
     pullRequest,
     repositoryPath,
     text: reviewPostMessages.queueCheck({

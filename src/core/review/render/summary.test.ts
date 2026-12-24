@@ -54,6 +54,7 @@ const fast: ReviewedView = {
   laneReason: "It only changes the message on an empty run list.",
   reviewerRefused: false,
   suggestions: [],
+  toDecide: [],
   type: "reviewed",
   whereToLook: [],
 };

@@ -46,11 +46,12 @@ const howToAnswer: readonly string[] = [
   "",
   '- `"settle"`: they gave a reason, and the code agrees with it. The finding was wrong here, or it is something this team does on purpose. For a suggestion, “not now” is enough. `note` says which reason you accept.',
   '- `"fix"`: they asked you to fix it, or they answered your question so that the fix is now clear. `edits` is the whole fix, and `note` says what it does.',
-  "- `\"hold\"`: the reason is wrong and the code shows it, or they only put off a blocking finding, or you can't tell what the fix should be. `note` says why once, and names the code that shows it. Don't repeat the finding.",
+  "- `\"defer\"`: only for a blocking finding. They don't say that it is wrong, but they don't fix it in this pull request: it comes later, or they accept the risk. That is their choice, so don't argue. A person decides whether it can merge like that. `note` says what that person should know: whether what they said is true in the code, and what can still go wrong.",
+  "- `\"hold\"`: the reason is wrong and the code shows it, or you can't tell what the fix should be. `note` says why once, and names the code that shows it. Don't repeat the finding.",
   "",
   `Read the code the finding is about, and what the reply points to. Stop when you can pick one. ${howToReadLittle}`,
   "",
-  "Don't give in because someone is sure, senior or in a hurry. Don't hold on because you wrote the finding: when you can no longer show that it goes wrong, settle it.",
+  "Don't settle it because someone is sure, senior or in a hurry. Don't hold on because you wrote the finding: when you can no longer show that it goes wrong, settle it.",
 ];
 
 const howToFixAll: readonly string[] = [

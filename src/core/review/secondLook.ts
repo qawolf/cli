@@ -3,8 +3,11 @@ import type { FindingState, LastLook, ReviewState } from "./state.js";
 export const holdsTheMerge = ({ level, status }: FindingState): boolean =>
   level === "blocking" && status === "open";
 
-export const isUnsettled = ({ status }: FindingState): boolean =>
-  status === "open" || status === "disputed";
+export const isUpToPerson = ({ status }: FindingState): boolean =>
+  status === "deferred" || status === "disputed";
+
+export const isUnsettled = (finding: FindingState): boolean =>
+  finding.status === "open" || isUpToPerson(finding);
 
 export function noteSettled(
   lastLook: LastLook,

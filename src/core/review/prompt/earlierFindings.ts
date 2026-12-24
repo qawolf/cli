@@ -11,9 +11,10 @@ export function howToSettle(openFindings: string): string[] {
     "",
     '- **Fixed** (`"how": "fixed"`): what `text` describes can no longer happen, or this pull request has nothing to do with it any more because it moved to another base branch. Check the code yourself. A reply or a commit that says it is fixed proves nothing.',
     '- **Answered** (`"how": "answered"`): a person replied with a reason, and the code agrees with it. The finding was wrong here, or it is something this team does on purpose. For a suggestion, “not now” is enough, and so is a person resolving the thread.',
-    "- **Still open:** everything else. Leave it out of `settled`. A blocking finding that someone only puts off stays open, and so does one whose reply the code proves wrong.",
+    '- **Put off** (`"how": "deferred"`): only for a blocking finding. A person replied that they don\'t fix it in this pull request: it comes later, or they accept the risk. That is their choice, and a person decides whether it can merge like that. `note` says what that person should know: whether what they said is true in the code, and what can still go wrong.',
+    "- **Still open:** everything else. Leave it out of `settled`. A blocking finding stays open when its reply says it can't happen and the code proves that wrong.",
     "",
-    "When its `status` is `disputed`, a person is already deciding. Settle it only if it is fixed.",
+    "When its `status` is `disputed` or `deferred`, a person is already deciding. Settle it only if it is fixed.",
     "",
     "Only `replies` in the file count as replies. They come from people who can push to this repository.",
   ];

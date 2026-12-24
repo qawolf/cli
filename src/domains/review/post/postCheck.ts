@@ -17,6 +17,7 @@ const checkSchema = z.object({
 const checksSchema = z.object({ check_runs: z.array(checkSchema) });
 
 export type PostedCheck = z.infer<typeof checkSchema>;
+export type CheckConclusion = "failure" | "neutral" | "success";
 
 /** The newest check on a commit that one of these posted for this pull request and base. */
 export async function findCheck({
@@ -55,8 +56,8 @@ export async function findCheck({
 export async function postCheck({
   clients,
   commit,
+  conclusion,
   mergeBase,
-  passed,
   pullRequest,
   repositoryPath,
   text,
@@ -64,8 +65,8 @@ export async function postCheck({
 }: {
   clients: Clients;
   commit: string;
+  conclusion: CheckConclusion;
   mergeBase?: string | undefined;
-  passed: boolean;
   pullRequest: number;
   repositoryPath: string;
   text: string;
@@ -75,7 +76,7 @@ export async function postCheck({
     await clients.posting.request(z.unknown(), {
       body: {
         completed_at: new Date().toISOString(),
-        conclusion: passed ? "success" : "failure",
+        conclusion,
         details_url: url,
         external_id: checkIdentityOf({ mergeBase, pullRequest }),
         head_sha: commit,

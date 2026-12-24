@@ -1,7 +1,9 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { findingIdOf } from "~/core/review/findingId.js";
 import type { Finding, ReviewResult } from "~/core/review/result.js";
+import { isUnsettled, isUpToPerson } from "~/core/review/secondLook.js";
 import type { FindingState } from "~/core/review/state.js";
+import { isTeamReply } from "~/domains/review/pullRequest/isTeamReply.js";
 import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
 
 import type { ReviewInputs } from "./types.js";
@@ -9,7 +11,7 @@ import type { ReviewInputs } from "./types.js";
 export type NewFinding = { finding: Finding; id: string };
 export type SettledFinding = {
   finding: FindingState;
-  how: "answered" | "fixed" | "left";
+  how: "answered" | "deferred" | "fixed" | "left";
   note: string;
   /** The reply this answers, when it isn't a new review that settles it. */
   replyTo?: number | undefined;
@@ -27,9 +29,9 @@ export type FindingsPlan = {
   toSettle: SettledFinding[];
 };
 
-type Conversation = Pick<ReviewInputs, "canPush" | "threads">;
+type Conversation = Pick<ReviewInputs, "canPush" | "pullRequest" | "threads">;
 
-const threadOf = (
+export const threadOf = (
   { commentId }: FindingState,
   threads: Conversation["threads"],
 ): ReviewThread | undefined =>
@@ -40,28 +42,38 @@ const threadOf = (
 function planSettled(
   known: readonly FindingState[],
   settled: NonNullable<ReviewResult["settled"]>,
-  { canPush, threads }: Conversation,
+  { canPush, pullRequest: { authorLogin: author }, threads }: Conversation,
 ): Pick<FindingsPlan, "answeredByNobody" | "toSettle"> {
   const toSettle = new Map<string, SettledFinding>();
   const answeredByNobody: string[] = [];
-  for (const { how, id, note } of settled) {
+  for (const { how: said, id, note } of settled) {
     const finding = known.find((one) => one.id === id);
-    if (finding?.status !== "open" && finding?.status !== "disputed") continue;
+    if (finding === undefined || !isUnsettled(finding)) continue;
+    if (said === "deferred" && isUpToPerson(finding)) continue;
+    const how =
+      said === "deferred" && finding.level === "suggestion" ? "answered" : said;
     const thread = threadOf(finding, threads);
-    const hasReply =
-      thread?.comments.some(
-        ({ authorLogin, authorType }) =>
-          authorType === "person" && canPush.has(authorLogin),
-      ) ?? false;
-    if (how === "answered" && !hasReply) answeredByNobody.push(finding.id);
-    else toSettle.set(id, { finding, how, note, thread });
+    const replies = thread?.comments.filter(isTeamReply(canPush)) ?? [];
+    const reply =
+      replies.findLast(({ authorLogin }) => authorLogin === author) ??
+      replies.at(-1);
+    if (how !== "fixed" && reply === undefined)
+      answeredByNobody.push(finding.id);
+    else
+      toSettle.set(id, {
+        finding,
+        how,
+        note,
+        replyTo: how === "deferred" ? reply?.id : undefined,
+        thread,
+      });
   }
   return { answeredByNobody, toSettle: [...toSettle.values()] };
 }
 
 /** Decides what to post and what to settle, so a second run finds nothing left to do. */
 export function planFindings(
-  { canPush, threads }: Conversation,
+  { canPush, pullRequest, threads }: Conversation,
   {
     leftPullRequest,
     previous,
@@ -85,7 +97,7 @@ export function planFindings(
   const { answeredByNobody, toSettle: settledByAgent } = planSettled(
     still,
     settled,
-    { canPush, threads },
+    { canPush, pullRequest, threads },
   );
   const toSettle = [
     ...settledByAgent,
@@ -104,7 +116,8 @@ export function planFindings(
     if (done)
       return {
         ...finding,
-        status: done.how === "answered" ? "answered" : "fixed",
+        ...(done.how === "deferred" ? { leftToPersonIn: done.replyTo } : {}),
+        status: done.how === "left" ? "fixed" : done.how,
       };
     const again = reported.get(finding.id);
     if (again === undefined || finding.status !== "open") return finding;
