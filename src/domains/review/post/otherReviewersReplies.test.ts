@@ -9,7 +9,7 @@ import {
   repliesIn,
   stateOf,
 } from "./otherReviewers.testUtils.js";
-import { weakTest } from "./results.testUtils.js";
+import { twiceSaved, weakTest } from "./results.testUtils.js";
 import { checksOf, replyTo, runPost } from "./runPost.testUtils.js";
 
 async function agreedPull(finding = agreeing()) {
@@ -45,6 +45,35 @@ describe("a reply in another reviewer's thread that this review agreed in", () =
     expect(repliesIn(pull).at(-1)).toStartWith("OK, not in this pull request.");
     expect(pull.threads[0]?.isResolved).toBe(false);
     expect(checksOf(pull)).toMatchObject([{ conclusion: "neutral" }]);
+  });
+
+  it("doesn't hide another blocking problem on the same lines", async () => {
+    const { answer, pull } = await agreedPull();
+    await runPost(pull, answer("defer"), replyTo(pull, "Later."));
+    const title = "A worker that restarts charges the customer twice";
+    await post(pull, [{ ...twiceSaved, title }]);
+    expect(pull.threads).toHaveLength(2);
+    expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "failure" });
+  });
+
+  it("still blocks when it came back after an answer and the summary is lost", async () => {
+    const { answer, pull } = await agreedPull();
+    await runPost(pull, answer("settle"), replyTo(pull, "We want both."));
+    await post(pull, [agreeing()]);
+    expect(repliesIn(pull)).toHaveLength(4);
+    pull.comments = [];
+    await post(pull, []);
+    expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "failure" });
+  });
+
+  it("gets an answer once a suggestion with a thumbs up became blocking", async () => {
+    const { answer, pull } = await agreedPull(agreeing(weakTest));
+    await post(pull, [{ ...weakTest, level: "blocking" }]);
+    expect(repliesIn(pull)).toHaveLength(1);
+    expect(repliesIn(pull)[0]).toStartWith("**Blocking: this test passes");
+    await runPost(pull, answer("settle"), replyTo(pull, "We want both."));
+    expect(repliesIn(pull)).toHaveLength(3);
+    expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "success" });
   });
 
   it("gets no answer when it needs none", async () => {

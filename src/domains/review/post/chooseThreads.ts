@@ -22,20 +22,36 @@ const wordsOf = ({ fix, title, why }: Finding) =>
 
 function findThread(
   finding: Finding,
-  threads: readonly ReviewThread[],
+  {
+    before,
+    known,
+    others,
+  }: {
+    before: FindingState | undefined;
+    known: readonly FindingState[];
+    others: readonly ReviewThread[];
+  },
 ): Joined | undefined {
-  const named = threads.find(
+  const joined = others.find(
+    (thread) => before !== undefined && idOf(thread) === before.commentId,
+  );
+  if (joined !== undefined) return { isNamedByAgent: false, thread: joined };
+  const named = others.find(
     (thread) => String(idOf(thread)) === finding.sameAs,
   );
   if (named !== undefined) return { isNamedByAgent: true, thread: named };
-  const alike = threads.find(
-    ({ comments: [first], isResolved, line, path }) =>
+  const alike = others.find((thread) => {
+    const { comments, isResolved, line, path } = thread;
+    const isJoined = known.some(({ commentId }) => commentId === idOf(thread));
+    return (
       !isResolved &&
+      !isJoined &&
       isSameProblem(
         { ...finding, text: wordsOf(finding) },
-        { file: path, line, text: first?.body ?? "" },
-      ),
-  );
+        { file: path, line, text: comments[0]?.body ?? "" },
+      )
+    );
+  });
   return alike && { isNamedByAgent: false, thread: alike };
 }
 
@@ -52,12 +68,14 @@ export function chooseThreads(
   const others = threadsByOthers(threads, canPush);
   const taken = new Set<number | undefined>();
   return findings.flatMap(({ finding, id }): NewFinding[] => {
-    const joins = findThread(finding, others);
+    const before = known.find((one) => one.id === id);
+    const joins = findThread(finding, { before, known, others });
     if (joins === undefined) return [{ finding, id }];
     const threadId = idOf(joins.thread);
     const isBlocking = finding.level === "blocking";
     const wasSaid = known.some(
       (one) =>
+        one !== before &&
         one.commentId === threadId &&
         (!isBlocking || (one.level === "blocking" && isUnsettled(one))),
     );
@@ -68,3 +86,6 @@ export function chooseThreads(
     return [{ finding, id, joins }];
   });
 }
+
+export const isOnlyThumbsUp = ({ level, startedBy }: FindingState): boolean =>
+  level === "suggestion" && startedBy !== undefined;

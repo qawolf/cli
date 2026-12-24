@@ -6,6 +6,7 @@ import {
   type FindingState,
   type LastLook,
 } from "~/core/review/state.js";
+import { checkedMarkOf } from "~/domains/review/pullRequest/otherThreads.js";
 import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
 import { recoverFindings } from "~/domains/review/pullRequest/recoverFindings.js";
 
@@ -75,7 +76,11 @@ export async function postReview(
   return conclude(context, inputs, {
     alwaysSlow,
     autoMerge,
-    checkedComments: result.checkedComments,
+    checkedComments: threads
+      .filter(({ comments: [first] }) =>
+        result.checkedComments?.includes(String(first?.id)),
+      )
+      .map((thread) => checkedMarkOf(thread, inputs.canPush)),
     findings,
     fix,
     lastLook,

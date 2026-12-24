@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
+import { createHash } from "node:crypto";
 
 import { findingMarkerOf } from "~/core/review/render/markers.js";
 import type { ReviewState } from "~/core/review/state.js";
@@ -97,11 +98,15 @@ describe("what a review is told about other people's comments", () => {
     expect(await read("open-findings.json")).toContain("orders vanish");
   });
 
-  it("marks what an earlier look checked, and leaves out what it agreed with", async () => {
+  it.each([
+    ["was checked as it is now", [`Totals are wrong.${fold}`, "Why?"], true],
+    ["got a reply since it was checked", [`Totals are wrong.${fold}`], false],
+  ])("marks a comment that %s", async (_, said, wasChecked) => {
     const { repository, reviewPush } = await makeReviewedPullRequest(
       await tmp.makeTmpDir(),
     );
     await repository.commit({ "src/a.ts": "one\n2\n3\n" });
+    const hash = createHash("sha256").update(said.join("\n")).digest("hex");
     const agreed: ReviewState["findings"][number] = {
       commentId: 50,
       file: "src/a.ts",
@@ -113,14 +118,17 @@ describe("what a review is told about other people's comments", () => {
       title: "Names lie",
     };
     const { read } = await reviewPush({
-      state: { checkedComments: ["10"], findings: [agreed] },
+      state: {
+        checkedComments: [`10:${hash.slice(0, 8)}`],
+        findings: [agreed],
+      },
       threads: threadsWith([
         ...threads.slice(0, 1),
         thread(50, [bot("This name lies.")]),
       ]),
     });
     const others = await read("other-comments.json");
-    expect(others).toContain('"wasChecked": true');
+    expect(others?.includes('"wasChecked": true')).toBe(wasChecked);
     expect(others).not.toContain("This name lies.");
     expect(await read("open-findings.json")).toContain(
       '"startedBy": "@other-reviewer[bot]"',

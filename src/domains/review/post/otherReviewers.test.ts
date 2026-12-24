@@ -133,7 +133,9 @@ describe("after this review agreed with another reviewer", () => {
     const checkedComments = [String(otherId)];
     await runPost(pull, makeResult({ checkedComments }));
     await runPost(pull, makeResult());
-    expect(stateOf(pull)?.checkedComments).toEqual(checkedComments);
+    expect(stateOf(pull)?.checkedComments).toEqual([
+      expect.stringMatching(/^700:[0-9a-f]{8}$/),
+    ]);
     expect(repliesIn(pull)).toEqual([]);
     expect(pull.reactions).toEqual([]);
   });

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { reviewBotLogins } from "~/core/review/names.js";
 import { readFindingMarker } from "~/core/review/render/markers.js";
 
@@ -14,7 +16,7 @@ export const isOurFinding = ({
 export function repliesToOurFinding({
   comments,
 }: ReviewThread): ReviewThreadComment[] {
-  const index = comments.findIndex(isOurFinding);
+  const index = comments.findLastIndex(isOurFinding);
   return index === -1 ? [] : comments.slice(index + 1);
 }
 
@@ -29,4 +31,27 @@ export function threadsByOthers(
       !isOurFinding(first) &&
       (first.authorType === "bot" || isOnTheTeam(first)),
   );
+}
+
+export function repliesFromTeam(
+  { comments }: ReviewThread,
+  canPush: ReadonlySet<string>,
+): ReviewThreadComment[] {
+  const isOnTheTeam = isTeamReply(canPush);
+  return comments
+    .slice(1)
+    .filter((reply) => reply.authorType === "bot" || isOnTheTeam(reply));
+}
+
+export function checkedMarkOf(
+  thread: ReviewThread,
+  canPush: ReadonlySet<string>,
+): string {
+  const [first] = thread.comments;
+  const said = [first, ...repliesFromTeam(thread, canPush)];
+  const hash = createHash("sha256")
+    .update(said.map((comment) => comment?.body).join("\n"))
+    .digest("hex")
+    .slice(0, 8);
+  return `${first?.id ?? ""}:${hash}`;
 }

@@ -6,7 +6,11 @@ import type { FindingState } from "~/core/review/state.js";
 import { isTeamReply } from "~/domains/review/pullRequest/isTeamReply.js";
 import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
 
-import { chooseThreads, type NewFinding } from "./chooseThreads.js";
+import {
+  chooseThreads,
+  isOnlyThumbsUp,
+  type NewFinding,
+} from "./chooseThreads.js";
 import type { ReviewInputs } from "./types.js";
 
 export type SettledFinding = {
@@ -127,12 +131,13 @@ export function planFindings(
     return { ...finding, level, line: again.line };
   });
   const isPosted = ([id, { level }]: [string, Finding]) =>
-    known.some(
-      ({ id: knownId, status }) =>
-        knownId === id &&
-        status !== "fixed" &&
-        !(status === "answered" && level === "blocking"),
-    );
+    previous.some((finding, index) => {
+      const status = known[index]?.status;
+      const needsWords =
+        level === "blocking" &&
+        (status === "answered" || isOnlyThumbsUp(finding));
+      return finding.id === id && status !== "fixed" && !needsWords;
+    });
   const isNew = [...reported]
     .filter((one) => !isPosted(one))
     .map(([id, finding]) => ({ finding, id }));

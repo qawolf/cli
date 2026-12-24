@@ -13,7 +13,7 @@ const headline = /^\*\*(Blocking|Suggestion): (.*)\*\*$/m;
 
 function readFinding(thread: ReviewThread): FindingState | undefined {
   const [first] = thread.comments;
-  const posted = thread.comments.find(isOurFinding);
+  const posted = thread.comments.findLast(isOurFinding);
   if (first === undefined || posted === undefined) return undefined;
   const id = readFindingMarker(posted.body);
   const ours = repliesToOurFinding(thread).filter(({ authorLogin }) =>
