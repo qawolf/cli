@@ -1,3 +1,4 @@
+import type { Comments } from "~/core/review/comments.js";
 import { maxFixPasses } from "~/core/review/names.js";
 import type { ReviewResult } from "~/core/review/result.js";
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
@@ -45,17 +46,24 @@ async function readLeft(
   return [];
 }
 
+function keepWanted(result: ReviewResult, comments: Comments): ReviewResult {
+  if (comments !== "blocking") return result;
+  const findings = result.findings.filter(({ level }) => level === "blocking");
+  return { ...result, findings };
+}
+
 export async function postReview(
   context: PostContext,
   inputs: ReviewInputs,
-  { lastLook, mayApprove, readMove, result }: Request,
+  { lastLook, mayApprove, readMove, result: written }: Request,
 ): Promise<PostOutcome> {
   const { summary, threads } = inputs;
   const { findings: known, fixPasses } = summary?.state ?? emptyReviewState;
   const previous = recoverFindings(known, threads);
   const leftPullRequest = await readLeft(context, previous);
   const rules = await readSkillRules(context);
-  const { alwaysSlow, autoMerge } = rules;
+  const { alwaysSlow, autoMerge, comments } = rules;
+  const result = keepWanted(written, comments);
   const plan = planFindings(inputs, { leftPullRequest, previous, result });
   const { lane } = laneOf(inputs, result, { alwaysSlow, findings: plan.known });
   const fix = await chooseBlockingFixes(context, plan, {

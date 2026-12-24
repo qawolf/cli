@@ -91,6 +91,8 @@ The other lines at the top are settings. Change one only if the person asked:
   takes only `default`, because its level is part of the model's name.
 - `auto-fix`: `fast` fixes blocking findings in Fast pull requests without being
   asked, `all` in Slow ones too.
+- `comments`: `bugs` posts every real bug, big or small, `blocking` only what has
+  to be fixed before the merge, `all` nitpicks too.
 - `skip`: who opens the pull requests that need no review, such as `renovate[bot]`,
   or `release-bot:release/*` for only those branches. `init` fills in the bot that
   opens your release pull requests. Name only bots.

@@ -3,6 +3,7 @@ export type SkillSetting =
   | "always-slow"
   | "auto-fix"
   | "auto-merge"
+  | "comments"
   | "model"
   | "reasoning"
   | "skip";

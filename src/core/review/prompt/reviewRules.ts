@@ -49,23 +49,14 @@ export const howToCheckSmallPush: readonly string[] = [
   "",
   "1. Read the patch and the open findings, in one command.",
   "2. Read each function that the patch changes whole, with what calls it and what it calls. Search the repository for every name, field, route and default that changed. Many real problems are in a caller that nobody touched.",
-  "3. For each change, go through this list, and look for the input, the order of events or the failure that makes it go wrong:",
+  "3. For new code, go through this list, and look for the input, the order of events or the failure that makes it go wrong. For a fix, do only its two checks above:",
   ...whatGoesWrong,
   `4. ${howToProve}`,
-  "5. Stop when you held every change in the patch against that list, and every open finding has its answer.",
+  "5. Stop when you held all new code in the patch against that list, checked every fix, and every open finding has its answer.",
   "",
   `${howToReadLittle} Open the full diff only when an open finding needs it.`,
   "",
   ...whatToLeaveOut,
-];
-
-export const howToPickLevel: readonly string[] = [
-  "## Blocking or suggestion",
-  "",
-  "- `blocking`: once merged, it breaks something people use, loses or corrupts data, leaks something private, or gives access to someone who shouldn't have it. You can say who it happens to and when.",
-  "- `suggestion`: a real problem that is smaller than that, and worth the author's time. When you are not sure it is blocking, it is a suggestion.",
-  "",
-  "No findings is a good result. Never add one to look thorough.",
 ];
 
 export function describeLanes({

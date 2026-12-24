@@ -1,5 +1,6 @@
 import { join } from "node:path";
 
+import { chooseComments } from "~/core/review/comments.js";
 import { buildCheckPrompt } from "~/core/review/prompt/buildCheckPrompt.js";
 import { buildKeptPrompt } from "~/core/review/prompt/buildKeptPrompt.js";
 import { buildReviewPrompt } from "~/core/review/prompt/buildReviewPrompt.js";
@@ -64,6 +65,7 @@ export async function prepareReview(
     });
   const promptInput: ReviewPromptInput = {
     ...written,
+    comments: chooseComments(skill),
     earlier,
     otherComments,
   };

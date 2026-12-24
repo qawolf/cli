@@ -1,3 +1,4 @@
+import type { Comments } from "~/core/review/comments.js";
 import type { Lane } from "~/core/review/result.js";
 
 /** Where the agent finds each thing. Every path is absolute. */
@@ -21,6 +22,7 @@ export type EarlierFindings = {
 };
 
 export type ReviewPromptInput = {
+  comments: Comments;
   earlier: EarlierFindings;
   files: PromptFiles;
   isListCut: boolean;

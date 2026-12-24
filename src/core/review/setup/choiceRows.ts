@@ -82,6 +82,11 @@ export function choiceRows(facts: PullRequestFacts): Row[] {
       "The agent's job can't write to GitHub",
       `${agentLimits[agent]} A second job, with no agent and no key, posts the review and pushes fixes.`,
     ],
+    [
+      "Comments",
+      "Real bugs, big or small",
+      "For nitpicks too, set `comments` to `all` in the review skill. `blocking` keeps only what has to be fixed before the merge.",
+    ],
     ["Approvals", ...approvalCells(facts)],
     ["Merging", ...mergingCells(facts)],
     [

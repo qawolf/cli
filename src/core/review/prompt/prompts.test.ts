@@ -16,6 +16,7 @@ import { buildSecondLookPrompt } from "./buildSecondLookPrompt.js";
 import type { ReviewPromptInput, SecondLook } from "./types.js";
 
 const input: ReviewPromptInput = {
+  comments: "bugs",
   earlier: { open: undefined, settled: undefined },
   files: {
     changedFiles: "/t/changed-files.md",
@@ -111,6 +112,20 @@ describe("the review prompt", () => {
       everyRule,
     );
   });
+
+  it.each([true, false])(
+    "asks no new bugs of a fix, and a full look at new code (small push: %s)",
+    (isSmallPush) => {
+      const prompt = buildSecondLookPrompt({
+        ...input,
+        secondLook: { ...secondLook, isSmallPush },
+      });
+      const about = (kind: string) =>
+        prompt.split("\n").find((line) => line.startsWith(`- **${kind}**`));
+      expect(about("A fix")).toContain("Report only what the fix broke");
+      expect(about("New code")).toContain("for every real bug");
+    },
+  );
 
   it("calls a change slow when GitHub's list of files is cut", () => {
     expect(buildReviewPrompt({ ...input, isListCut: true })).toContain(
