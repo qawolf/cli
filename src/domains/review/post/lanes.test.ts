@@ -160,7 +160,7 @@ metadata:
     expect(pull.labels).toEqual(["slow lane"]);
     expect(pull.reviews).toEqual([]);
     expect(seen(pull.comments[0]?.body)).toContain(
-      "Your review skill always puts these files here.",
+      "Your review skill always puts `/src/results.ts` here.",
     );
   });
 

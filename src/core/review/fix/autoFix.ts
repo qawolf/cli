@@ -9,6 +9,7 @@ export type SkillRules = {
   autoFix: AutoFix;
   autoMerge: AutoMerge;
   comments: Comments;
+  skillFile?: string | undefined;
   skillPaths: readonly string[];
 };
 

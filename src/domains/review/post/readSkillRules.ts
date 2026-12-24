@@ -49,6 +49,7 @@ export async function readSkillRules({
     autoFix: autoFix === "unknown" ? "fast" : autoFix,
     autoMerge: autoMerge === "unknown" ? "off" : autoMerge,
     comments: chooseComments(text),
+    skillFile: path,
     skillPaths,
   };
 }

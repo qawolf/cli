@@ -30,7 +30,7 @@ function withoutFence(text: string): string {
 
 /** What a review can do without. Leaving out `settled` only keeps findings open. */
 const optionalPart =
-  /^(?:findings\.\d+\.(?:fix|rule|sameAs|seenHere|startLine|steps)|checkedComments|evidence|owners|risk|settled|stillOpen|whereToLook)(?=\.|$)/;
+  /^(?:findings\.\d+\.(?:fix|rule|sameAs|seenHere|startLine|steps)|checkedComments|evidence(?:\.\d+)?|owners|risk|settled|stillOpen|whereToLook)(?=\.|$)/;
 
 const pathOf = ({ path }: z.core.$ZodIssue) => path.join(".");
 const describeIssue = (issue: z.core.$ZodIssue) =>
@@ -45,14 +45,16 @@ function leaveOut(
 ): string[] {
   const parts = issues.map((issue) => optionalPart.exec(pathOf(issue))?.[0]);
   if (parts.includes(undefined)) return [];
-  for (const part of parts) {
+  for (const part of [...new Set(parts)].toReversed()) {
     const keys = part?.split(".") ?? [];
     const last = keys.pop();
     const holder = keys.reduce<unknown>(
       (value, key) => (value as Record<string, unknown> | undefined)?.[key],
       json,
     );
-    if (last !== undefined) delete (holder as Record<string, unknown>)[last];
+    if (Array.isArray(holder)) holder.splice(Number(last), 1);
+    else if (last !== undefined)
+      delete (holder as Record<string, unknown>)[last];
   }
   return issues.map(describeIssue);
 }

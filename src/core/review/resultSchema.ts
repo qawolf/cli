@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { maxPlacesToLook, maxRulesInEvidence } from "./names.js";
+import { maxPlacesToLook } from "./names.js";
 import { lineNumber, repositoryPath, sentence } from "./schemaParts.js";
 
 const otherCommentId = z
@@ -94,7 +94,7 @@ const evidenceSchema = z
       why: sentence,
     }),
   )
-  .max(maxRulesInEvidence);
+  .max(20);
 
 export const checkResultSchema = z.object({
   findings: z.array(z.unknown()).max(0).optional(),

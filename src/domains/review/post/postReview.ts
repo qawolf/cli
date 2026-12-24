@@ -6,7 +6,6 @@ import {
   emptyReviewState,
   type FindingState,
   type LastLook,
-  type Verdict,
 } from "~/core/review/state.js";
 import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
 import { recoverFindings } from "~/domains/review/pullRequest/recoverFindings.js";
@@ -53,30 +52,28 @@ function keepWanted(result: ReviewResult, comments: Comments): ReviewResult {
   return { ...result, findings };
 }
 
-function keepEvidence(
-  result: ReviewResult,
-  before: Verdict | undefined,
-): ReviewResult {
-  if (result.evidence !== undefined || result.lane !== before?.lane)
-    return result;
-  return { ...result, evidence: before.evidence };
-}
-
 export async function postReview(
-  context: PostContext,
+  opened: PostContext,
   inputs: ReviewInputs,
   { lastLook, mayApprove, readMove, result: written }: Request,
 ): Promise<PostOutcome> {
   const { summary, threads } = inputs;
-  const { findings: known, fixPasses } = summary?.state ?? emptyReviewState;
+  const {
+    findings: known,
+    fixPasses,
+    verdict,
+  } = summary?.state ?? emptyReviewState;
   const previous = recoverFindings(known, threads);
-  const leftPullRequest = await readLeft(context, previous);
-  const rules = await readSkillRules(context);
+  const leftPullRequest = await readLeft(opened, previous);
+  const rules = await readSkillRules(opened);
+  const links = { ...opened.links, skillFile: rules.skillFile };
+  const context = { ...opened, links };
   const { alwaysSlow, autoMerge, comments } = rules;
-  const result = keepEvidence(
-    keepWanted(written, comments),
-    summary?.state?.verdict,
+  const { evidence = verdict?.evidence, ...wanted } = keepWanted(
+    written,
+    comments,
   );
+  const result = { ...wanted, evidence };
   const plan = planFindings(inputs, { leftPullRequest, previous, result });
   const { lane } = laneOf(inputs, result, { alwaysSlow, findings: plan.known });
   const fix = await chooseBlockingFixes(context, plan, {

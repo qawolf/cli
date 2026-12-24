@@ -35,12 +35,14 @@ describe("the evidence for the lane", () => {
     expect(summaryOf(pull)).toContain("It writes a result in a new way.");
   });
 
-  it("goes when a later review picks the other lane without any", async () => {
+  it("lets a later review pick Fast only with evidence for it", async () => {
     const pull = makePullRequest();
     await runPost(pull, { ...slowResult, evidence: [stored, billing] });
     await runPost(pull, makeResult());
-    expect(summaryOf(pull)).toContain("**Fast:**");
-    expect(summaryOf(pull)).not.toContain("Evidence");
+    expect(pull.labels).toEqual(["slow lane"]);
+    await runPost(pull, makeResult({ evidence: [billing] }));
+    expect(pull.labels).toEqual(["fast lane"]);
+    expect(summaryOf(pull)).not.toContain("It writes a result in a new way.");
   });
 
   it("asks for a person when a rule does, even if the agent wrote Fast", async () => {
@@ -50,6 +52,28 @@ describe("the evidence for the lane", () => {
     expect(pull.reviews.some(({ state }) => state === "APPROVED")).toBe(false);
     expect(summaryOf(pull)).toContain(
       "**Slow:** it writes a result in a new way.",
+    );
+  });
+
+  it("keeps the evidence that turned Fast into Slow", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, makeResult({ evidence: [stored] }));
+    await runPost(pull, slowResult);
+    expect(summaryOf(pull)).toContain("1 of 1 rule checked asks for a person");
+  });
+
+  it("links to the team's own list when a path on it decides the lane", async () => {
+    const pull = makePullRequest();
+    pull.tree = {
+      ".agents/ours/code-review/SKILL.md": `---
+metadata:
+  always-slow: "/src/results.ts"
+---`,
+      ".agents/skills/code-review": { link: "../ours/code-review/" },
+    };
+    await runPost(pull, makeResult({ evidence: [billing] }));
+    expect(summaryOf(pull)).toContain(
+      "- 👀 **Always Slow** ([your review skill](https://github.com/acme/shop/blob/HEAD/.agents/ours/code-review/SKILL.md)): Your review skill always puts `/src/results.ts` here.",
     );
   });
 

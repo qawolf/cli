@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { reviewSkillPath } from "~/core/review/names.js";
+
 export type LinkBase = {
   headSha: string;
   pullRequest: number;
@@ -7,6 +9,7 @@ export type LinkBase = {
   repository: string;
   /** `https://github.com`, or the team's own GitHub. */
   serverUrl: string;
+  skillFile?: string | undefined;
 };
 
 const encodePath = (path: string) =>
@@ -29,7 +32,9 @@ export function fileUrl(
   { file, line, ref }: { file: string; line?: number | undefined; ref: string },
 ): string {
   const anchor = line === undefined ? "" : `#L${line}`;
-  return `${base.serverUrl}/${base.repository}/blob/${ref}/${encodePath(file)}${anchor}`;
+  const isSkill = ref === "HEAD" && file === reviewSkillPath;
+  const path = isSkill ? (base.skillFile ?? file) : file;
+  return `${base.serverUrl}/${base.repository}/blob/${ref}/${encodePath(path)}${anchor}`;
 }
 
 export function changedLineUrl(

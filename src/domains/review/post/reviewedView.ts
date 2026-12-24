@@ -16,12 +16,17 @@ function bugsIn(findings: readonly FindingState[]): ReviewedView["bugs"] {
 
 function evidenceFor(
   { evidence = [], lane: agentLane }: Verdict,
-  { lane, reason }: LaneDecision,
+  { file, lane, reason }: LaneDecision,
 ): ReviewedView["evidence"] {
   const isExplained = evidence.some(({ needsPerson }) => needsPerson);
   if (lane === agentLane || isExplained) return evidence;
   return [
-    { needsPerson: true, rule: "Built into this review", why: reason },
+    {
+      file,
+      needsPerson: true,
+      rule: file === undefined ? "Built into this review" : "Always Slow",
+      why: reason,
+    },
     ...evidence,
   ];
 }
