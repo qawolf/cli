@@ -21,7 +21,7 @@ export function describeLevels(comments: Comments): string[] {
   return [
     "## Bug or nitpick",
     "",
-    `${whatToReport[comments]} A real bug goes wrong for someone who uses or runs this software, in a situation that happens here. For each finding, say to yourself who it happens to, what they are doing, and how often that comes up. When you can't, it is a nitpick.`,
+    `${whatToReport[comments]} A real bug goes wrong for someone who uses or runs this software, in a situation that happens here. For each finding, write in \`seenHere\` who it happens to, what they are doing, and where you saw that this comes up here: the page, the route, the caller, the job, the setting or the data. When all you have is “if someone …” or “a team that …”, look for that someone in the code, the data and the documents. When you find nothing, it is a nitpick.`,
     "",
     "- `blocking`: a bug that people run into in normal use, and that breaks something they rely on or gives them a wrong result. Or a rarer one that can really happen here and does harm that can't be undone: data is lost for good, money moves wrongly, something private leaks, or someone gets access they shouldn't have.",
     `- ${comments === "blocking" ? "**Smaller:**" : "`suggestion`:"} a real bug with less harm. It happens now and then, or to a few people, or there is an easy way round it.${comments === "blocking" ? " Leave it out." : ""}`,

@@ -60,6 +60,7 @@ const findingSchema = z
       })
       .optional(),
     sameAs: otherCommentId.optional(),
+    seenHere: z.string().trim().max(2000).optional(),
     startLine: lineNumber.optional(),
     steps: z.string().trim().max(4000).optional(),
     title: z.string().trim().min(1).max(200),

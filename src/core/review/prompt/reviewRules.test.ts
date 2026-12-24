@@ -29,6 +29,15 @@ describe.each([
     expect(about[0]).toContain(end);
   });
 
+  it("is a database call too many, unless it gets large here", () => {
+    const about = describeHow("bugs").filter((line) =>
+      line.includes("whose cost nobody would notice"),
+    );
+    expect(about).toHaveLength(1);
+    expect(about[0]).toContain("database and network calls included");
+    expect(about[0]).toContain("when it gets large enough here");
+  });
+
   it("is style, except what the team asks for itself", () => {
     expect(aboutStyle("bugs")).toContain("unless a line that the team wrote");
   });

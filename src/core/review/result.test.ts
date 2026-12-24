@@ -90,6 +90,7 @@ describe("parseReviewResult", () => {
       ],
       [{ fix: { kind: "question", summary: "Cap it?" } }, "fix.question"],
       [{ startLine: 21 }, "startLine: startLine must not be after line"],
+      [{ seenHere: ["src/jobs/retry.ts:12"] }, "seenHere"],
     ] as const) {
       const text = JSON.stringify({
         ...review,

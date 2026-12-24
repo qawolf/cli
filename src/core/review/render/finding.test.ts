@@ -43,6 +43,11 @@ const suggest = (replacement: string, startLine = 39): Finding => ({
 });
 
 describe("renderFinding", () => {
+  it("doesn't post where the review saw that it happens", () => {
+    const seenHere = "Everyone who cancels a run, from `src/run.ts:12`.";
+    expect(render({ ...blocking, seenHere })).toBe(render(blocking));
+  });
+
   it("shows the fix it is making and the rule it came from, once it can fix", () => {
     const finding: Finding = {
       ...blocking,
