@@ -77,6 +77,16 @@ describe("a reply in another reviewer's thread that this review agreed in", () =
     expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "failure" });
   });
 
+  it("blocks when a thumbs up became blocking and the summary was not updated", async () => {
+    const { pull } = await agreedPull(agreeing(weakTest));
+    const [summary] = pull.comments;
+    const before = summary?.body ?? "";
+    await post(pull, [{ ...weakTest, level: "blocking" }]);
+    if (summary !== undefined) summary.body = before;
+    await post(pull, []);
+    expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "failure" });
+  });
+
   it("stays settled a second time when the summary is lost", async () => {
     const { answer, pull } = await agreedPull();
     await runPost(pull, answer("settle"), replyTo(pull, "We want both."));

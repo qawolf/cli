@@ -62,10 +62,12 @@ export function recoverFindings(
     const found = readFinding(thread);
     if (found === undefined) continue;
     const before = byId.get(found.id);
+    const wasSettled =
+      before?.status === "fixed" || before?.status === "answered";
     const cameBack =
-      (before?.status === "fixed" || before?.status === "answered") &&
-      (before.commentId !== found.commentId ||
-        before.agreedIn !== found.agreedIn);
+      before?.commentId === found.commentId
+        ? before?.agreedIn !== found.agreedIn
+        : wasSettled;
     if (before === undefined || cameBack) byId.set(found.id, found);
   }
   return [...byId.values()];
