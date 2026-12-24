@@ -16,6 +16,15 @@ describe("describeLevels", () => {
     expect(nitpick).toContain("leave it out");
   });
 
+  it.each(["all", "blocking", "bugs"] as const)(
+    "asks where a finding comes up here with `%s`",
+    (comments) => {
+      const text = describeLevels(comments).join("\n");
+      expect(text).toContain("`seenHere`");
+      expect(text).toContain("When you find nothing, it is a nitpick.");
+    },
+  );
+
   it("never lets a nitpick block when a team asks for all comments", () => {
     expect(linesOf("all").nitpick).toContain("never `blocking`");
   });

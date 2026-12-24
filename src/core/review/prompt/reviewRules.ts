@@ -36,6 +36,15 @@ const requestsToLeaveOut: Record<Comments, string> = {
   bugs: `${requests}, unless a line that the team wrote itself under **Check** asks for it.`,
 };
 
+const workNobodyNotices =
+  "- A read, loop or copy too many whose cost nobody would notice, database and network calls included. Do report work that grows with the data or the traffic, when it gets large enough here that someone waits, a limit is reached or a bill goes up. Say how large it gets in real use. The most that the code allows doesn't show that anyone gets there.";
+
+const workToLeaveOut: Record<Comments, string> = {
+  all: "- A repeated read, loop or copy whose cost nobody would notice. Do report avoidable database or network calls, and work that grows with the data or the traffic. Say what it costs.",
+  blocking: workNobodyNotices,
+  bugs: workNobodyNotices,
+};
+
 const describeWhatToLeaveOut = (comments: Comments): readonly string[] => [
   "Leave these out:",
   "",
@@ -45,7 +54,7 @@ const describeWhatToLeaveOut = (comments: Comments): readonly string[] => [
   requestsToLeaveOut[comments],
   "- A part that isn't built yet, unless the author says this change already does it.",
   "- A harmless difference that lasts only while a deploy replaces the old version, such as an old label. Do report broken requests, wrong results, lost data, and anything that stays wrong after the deploy.",
-  "- A repeated read, loop or copy whose cost nobody would notice. Do report avoidable database or network calls, and work that grows with the data or the traffic. Say what it costs.",
+  workToLeaveOut[comments],
   "- Praise, questions, and a summary of the change.",
   "- Lockfiles and generated files, except for a security problem, or when the source they are made from should have changed too and didn't.",
 ];
