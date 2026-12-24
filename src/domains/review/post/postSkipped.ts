@@ -1,10 +1,7 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
-import { reviewSkillPath } from "~/core/review/names.js";
-import { skipsReview } from "~/core/review/skipRules.js";
-import { readReviewSkill } from "~/domains/review/pullRequest/readReviewSkill.js";
 
 import { postCheck } from "./postCheck.js";
-import { required } from "./required.js";
+import { readSkip } from "./readSkip.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 
 export type SkippedOutcome = { heading: string; type: "skipped"; url: string };
@@ -14,16 +11,13 @@ export async function postSkipped(
   { pullRequest }: ReviewInputs,
 ): Promise<SkippedOutcome | undefined> {
   const { headSha, repository, serverUrl } = links;
-  const skill = required(
-    await readReviewSkill({
-      github: clients.workflow ?? clients.posting,
-      repository,
-    }),
-    "show the review skill",
-  );
-  if (!skipsReview(skill?.text ?? "", pullRequest)) return undefined;
+  const { isSkipped, skillPath } = await readSkip(clients, {
+    pullRequest,
+    repository,
+  });
+  if (!isSkipped) return undefined;
   const text = reviewPostMessages.skippedCheck;
-  const url = `${serverUrl}/${repository}/blob/HEAD/${skill?.path ?? reviewSkillPath}`;
+  const url = `${serverUrl}/${repository}/blob/HEAD/${skillPath}`;
   await postCheck({
     clients,
     commit: headSha,

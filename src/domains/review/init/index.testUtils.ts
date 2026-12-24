@@ -10,6 +10,8 @@ import type { ReviewInitDeps } from "./index.js";
 
 export type FakeGitHub = {
   environments: Record<string, string[]>;
+  closedToAll: string[];
+  secrets: string[];
   changed: { input: string; line: string }[];
   isSignedOut: boolean;
   refuses: string | undefined;
@@ -32,8 +34,9 @@ function makeSpawn(github: FakeGitHub): SpawnFn {
     const line = args.join(" ");
     if (line.startsWith("repo view")) return answer('{"visibility":"PRIVATE"}');
     if (line.startsWith("secret list")) {
-      if (!args.includes("--env")) return answer("[]");
-      const names = github.environments[args[args.indexOf("--env") + 1] ?? ""];
+      const names = args.includes("--env")
+        ? github.environments[args[args.indexOf("--env") + 1] ?? ""]
+        : github.secrets;
       if (names === undefined) return answer("", 1);
       return answer(JSON.stringify(names.map((name) => ({ name }))));
     }
@@ -43,6 +46,20 @@ function makeSpawn(github: FakeGitHub): SpawnFn {
       return refuses === undefined
         ? answer("{}")
         : { exitCode: 1, stderr: refuses, stdout: "" };
+    }
+    const [, environment] = /\/environments\/([^/ ]+)/.exec(line) ?? [];
+    if (environment !== undefined && environment in github.environments) {
+      const isClosed = github.closedToAll.includes(environment);
+      return answer(
+        line.includes("total_count") ? (isClosed ? "0" : "1") : "true",
+      );
+    }
+    if (line.startsWith("pr view"))
+      return answer(`${github.created[0]?.body ?? ""}\n`);
+    if (line.startsWith("pr edit")) {
+      const [created] = github.created;
+      if (created) created.body = options.stdin ?? "";
+      return answer("");
     }
     if (line.startsWith("pr list"))
       return answer(JSON.stringify(github.pullRequests));
@@ -106,10 +123,12 @@ export async function makeScratch(files: Record<string, string> = {}) {
   const github: FakeGitHub = {
     changed: [],
     created: [],
+    closedToAll: [],
     environments: {},
     isSignedOut: false,
     pullRequests: [],
     refuses: undefined,
+    secrets: [],
   };
   const deps: ReviewInitDeps = {
     cliVersion: "2.30.0",

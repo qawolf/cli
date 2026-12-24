@@ -9,6 +9,7 @@ import { InitFailure } from "./tools.js";
 
 export type FinishedPlan = Plan & {
   canFinish: readonly string[];
+  finished: readonly string[];
 };
 
 function factsAfter(
@@ -58,5 +59,6 @@ export async function finishSetup(
       .filter(({ id, needsTerminal }) => !needsTerminal && !done.has(id))
       .map(({ question }) => question),
     facts: factsAfter(plan.facts, done),
+    finished: [...done],
   };
 }

@@ -8,6 +8,7 @@ import { readPullRequest } from "~/domains/review/pullRequest/readPullRequest.js
 import type { GitHubClient } from "~/shell/github/types.js";
 
 import { findCheck, postCheck } from "./postCheck.js";
+import { readSkip } from "./readSkip.js";
 import { PostingError, required } from "./required.js";
 import type { Clients } from "./types.js";
 
@@ -113,11 +114,15 @@ export async function postMergeQueue({
     });
   // An app's own check wins: any workflow can post as github-actions.
   const appCheck = await read(reviewApps);
-  const check =
+  const posted =
     appCheck ??
     (postAs.postsAs === "github-actions"
       ? await read(["github-actions"])
       : undefined);
+  const isOldSkip =
+    posted?.conclusion === "skipped" &&
+    !(await readSkip(clients, { pullRequest: found, repository })).isSkipped;
+  const check = isOldSkip ? undefined : posted;
   const passed =
     check?.conclusion === "success" ||
     check?.conclusion === "neutral" ||

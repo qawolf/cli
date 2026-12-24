@@ -54,7 +54,7 @@ export async function readKeyFacts(
     isEnvironmentThere: inEnvironment?.isThere ?? true,
     missingSecrets: findMissingSecrets({
       agent,
-      secrets: new Set([...secrets, ...(inEnvironment?.secrets ?? [])]),
+      secrets: inEnvironment ? new Set(inEnvironment.secrets) : secrets,
       workflow,
     }),
   };

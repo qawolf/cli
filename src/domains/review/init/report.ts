@@ -18,7 +18,7 @@ export type Outcome = {
 
 export function report(
   { ui }: CommandContext,
-  { canFinish, facts }: FinishedPlan,
+  { canFinish, facts, finished }: FinishedPlan,
   outcome: Outcome,
   /** True when the files are on the default branch already. */
   { isMerged }: { isMerged: boolean },
@@ -55,7 +55,16 @@ export function report(
           ]),
   ];
   ui.output(
-    { ...data, agent, canFinish, message, model, pullRequest, stepsLeft },
+    {
+      ...data,
+      agent,
+      canFinish,
+      finished,
+      message,
+      model,
+      pullRequest,
+      stepsLeft,
+    },
     lines.join("\n\n"),
   );
 }

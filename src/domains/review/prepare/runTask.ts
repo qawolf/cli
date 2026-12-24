@@ -1,6 +1,5 @@
 import { join } from "node:path";
 
-import type { ReviewAgent } from "~/core/review/setup/agents.js";
 import { skippedResult } from "~/core/review/skipRules.js";
 import type { Fs } from "~/shell/fs.js";
 import type { GitHubClient } from "~/shell/github/types.js";
@@ -24,12 +23,10 @@ export type PrepareDeps = {
 };
 
 function prepareTask({
-  agent,
   input,
   skill,
   task,
 }: {
-  agent: ReviewAgent;
   input: PrepareInput;
   skill: string;
   task: AgentTask;
@@ -39,7 +36,6 @@ function prepareTask({
       return prepareLessons(input);
     case "review":
       return prepareReview(input, {
-        canKeepResult: agent !== "custom",
         isBaseChanged: task.isBaseChanged,
         skill,
       });
@@ -50,14 +46,12 @@ function prepareTask({
 }
 
 export async function runTask({
-  agent,
   deps: { connectGitHub, cwd, env, platform, spawn },
   fs,
   runner,
   skill,
   task,
 }: {
-  agent: ReviewAgent;
   deps: PrepareDeps;
   fs: Fs;
   runner: RunnerEnv;
@@ -83,7 +77,7 @@ export async function runTask({
     },
     runner,
   };
-  const prepared = await prepareTask({ agent, input, skill, task });
+  const prepared = await prepareTask({ input, skill, task });
   if (prepared.type === "nothing") return prepared;
   if (prepared.type === "kept")
     await fs.writeFile(

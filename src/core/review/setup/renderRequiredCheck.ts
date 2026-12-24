@@ -1,6 +1,7 @@
 import {
   type ReviewApp,
   reviewAppIds,
+  reviewAppNames,
   reviewCheckName,
 } from "~/core/review/names.js";
 
@@ -19,7 +20,10 @@ export function renderRequiredCheck(app: ReviewApp | undefined): string {
     bypass_actors: [administrators],
     conditions: { ref_name: { exclude: [], include: ["~DEFAULT_BRANCH"] } },
     enforcement: "active",
-    name: reviewCheckName,
+    name:
+      app === undefined
+        ? reviewCheckName
+        : `${reviewCheckName} by the ${reviewAppNames[app]} app`,
     rules: [
       {
         parameters: {

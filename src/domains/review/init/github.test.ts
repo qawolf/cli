@@ -44,6 +44,41 @@ describe("readGitHubFacts", () => {
     expect(facts.app).toBe(expected);
   });
 
+  const fromAnyone = { context: "QA Wolf Code Review" };
+  const fromApp = { ...fromAnyone, integration_id: 65579 };
+  const rulesWith = (check: object) => ({
+    "api repos/acme/widgets/rules/branches/main": JSON.stringify([
+      { type: "deletion" },
+      { parameters: { required_status_checks: [check] }, type: "x" },
+    ]),
+  });
+  const withApp = {
+    "api repos/acme/widgets/commits/main/check-suites": "qa-wolf\n",
+  };
+  it.each([
+    ["any source, with no app", rulesWith(fromAnyone), true],
+    [
+      "any source, with the app",
+      { ...rulesWith(fromAnyone), ...withApp },
+      false,
+    ],
+    ["the app", { ...rulesWith(fromApp), ...withApp }, true],
+    ["another check", rulesWith({ context: "test" }), false],
+    [
+      "the app, in an older branch protection",
+      {
+        "api repos/acme/widgets/branches/main/protection": JSON.stringify({
+          checks: [{ app_id: 65579, context: "QA Wolf Code Review" }],
+        }),
+        ...withApp,
+      },
+      true,
+    ],
+  ])("reads if the check is required: %s", async (_, answers, expected) => {
+    const facts = await readFacts(answers);
+    expect(facts.isCheckRequired).toBe(expected);
+  });
+
   it("finds the bot that opens the release pull requests", async () => {
     const author = { is_bot: true, login: "app/acme-ci" };
     const facts = await readFacts({

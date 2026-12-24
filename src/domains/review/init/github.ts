@@ -1,16 +1,14 @@
 import { z } from "zod";
 
-import {
-  isReviewApp,
-  type ReviewApp,
-  reviewCheckName,
-} from "~/core/review/names.js";
+import { isReviewApp, type ReviewApp } from "~/core/review/names.js";
 import {
   findReleaseRules,
   releaseBranchSearches,
 } from "~/core/review/skipRules.js";
 
 import { makeTool, type Tool, type ToolDeps } from "./tools.js";
+import { parsed } from "./parsed.js";
+import { readIsCheckRequired } from "./readIsCheckRequired.js";
 
 export type GitHubFacts = {
   /** False when `gh` is missing, signed out or can't see the repository. */
@@ -63,17 +61,6 @@ const pullsArgs = (repository: string, search: string): string[] => [
 
 export const ghTool = (deps: ToolDeps): Tool => makeTool(deps, "gh");
 
-export function parsed<Value>(
-  text: string,
-  schema: z.ZodType<Value>,
-): Value | undefined {
-  try {
-    return schema.parse(JSON.parse(text));
-  } catch {
-    return undefined;
-  }
-}
-
 /** Only reads. What GitHub won't say stays unknown, and is asked of the person instead. */
 export async function readGitHubFacts(
   deps: ToolDeps,
@@ -110,14 +97,15 @@ export async function readGitHubFacts(
   const own =
     secrets.exitCode === 0 ? parsed(secrets.stdout, secretsSchema) : undefined;
   const all = [...(own ?? []), ...(parsed(shared.stdout, secretsSchema) ?? [])];
+  const app = suites.stdout.split("\n").find(isReviewApp);
   return {
     canActionsApprove: actions.stdout.trim() === "true",
-    app: suites.stdout.split("\n").find(isReviewApp),
-    isCheckRequired: [rules, protection].some(
-      (answer) =>
-        answer.exitCode === 0 &&
-        answer.stdout.includes(JSON.stringify(reviewCheckName)),
-    ),
+    app,
+    isCheckRequired: readIsCheckRequired({
+      app,
+      protection: protection.stdout,
+      rules: rules.stdout,
+    }),
     isAutoMergeAllowed: settings.stdout.trim() === "true",
     isGhReady: true,
     isPublic: visibility === "PUBLIC",

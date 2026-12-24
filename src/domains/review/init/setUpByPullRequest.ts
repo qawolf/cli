@@ -9,6 +9,7 @@ import type { ReviewInitDeps } from "./index.js";
 import { compareLink, openPullRequest } from "./openPullRequest.js";
 import { pushSetupCommit } from "./pushSetupCommit.js";
 import { fetchBranch, type Repository } from "./readRepository.js";
+import { removeDoneSteps } from "./removeDoneSteps.js";
 import { report } from "./report.js";
 import { commitSource } from "./sources.js";
 
@@ -64,10 +65,8 @@ export async function setUpByPullRequest({
   const base = branch.isPushed
     ? await fetchBranch(deps, repository, branch.name)
     : defaultRef;
-  const plan = await finish(
-    branch.isPushed ? await planFrom(base) : onDefault,
-    false,
-  );
+  const before = branch.isPushed ? await planFrom(base) : onDefault;
+  const plan = await finish(before, false);
   const verb = onDefault.isUpdate ? "Update" : "Set up";
   const text = {
     body: renderPullRequestBody({
@@ -98,6 +97,12 @@ export async function setUpByPullRequest({
       report(ctx, plan, opened, { isMerged: false });
       return;
     }
+    if (branch.url)
+      await removeDoneSteps(deps, {
+        after: plan.facts,
+        before: before.facts,
+        url: branch.url,
+      });
     const message = branch.url
       ? reviewInitMessages.alreadyOpen(url)
       : reviewInitMessages.alreadyPushed(branch.name, url);

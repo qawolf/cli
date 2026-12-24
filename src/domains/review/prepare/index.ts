@@ -78,7 +78,6 @@ export async function handleReviewPrepare(
       task.type === "nothing"
         ? task
         : await runTask({
-            agent,
             deps,
             fs: ctx.fs,
             runner,

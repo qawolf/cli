@@ -49,8 +49,13 @@ export function listSetupSteps(
           custom_branch_policies: true,
           protected_branches: false,
         };
+        const isMissing =
+          (await gh(["api", `repos/${repository}${path}`])) !== undefined;
+        const problem = isMissing
+          ? await gh(api("PUT", path), { deployment_branch_policy: policy })
+          : undefined;
         return (
-          (await gh(api("PUT", path), { deployment_branch_policy: policy })) ??
+          problem ??
           gh(api("POST", `${path}/deployment-branch-policies`), {
             name: defaultBranch,
             type: "branch",

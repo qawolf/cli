@@ -8,8 +8,9 @@ compatibility: Requires git, Node 24 and a GitHub remote. Uses the GitHub CLI (g
 # Set up QA Wolf Code Review
 
 The end result is one pull request with a review workflow and a review skill
-that fits this repository. Do it without asking questions. Ask the person only
-when a command fails and nothing below gets you past it.
+that fits this repository. Get there without asking questions. Ask the person only
+when a command fails and nothing below gets you past it, and in steps 5 and 6,
+after the pull request is open. Put the questions of both steps in one message.
 
 Never ask for, read or print an API key or token. The person adds secrets
 themselves.
@@ -103,7 +104,7 @@ Ten good lines beat forty.
 ## 4. Open the one pull request
 
 Use `pullRequest.body` as it is. If you changed **Always Slow**, make that row of
-its table say what the file now says. Write the body to a file outside the
+its table say what the file now says, the reason included. Write the body to a file outside the
 worktree.
 
 If the repository has its own format for commit messages or titles, use it for
@@ -129,11 +130,15 @@ pull request's link and the steps under "What only you can do".
 
 `canFinish` in the JSON lists the steps that `init` can do on GitHub, each as a
 question. Show the person all of them and ask once if you should do them. After a
-yes to all, run this in the repository:
+yes to all, run this in any checkout of the repository. It reads the files that
+you pushed, so it works before and after the merge:
 
 ```sh
 npx --yes @qawolf/cli@latest review init --finish --json
 ```
+
+`finished` names the steps it did: `environment`, `auto-merge` or
+`required-check`. `status` is `unchanged` then, because the files stay the same.
 
 After a yes to only some, leave the others out by giving the person the
 matching steps to do by hand. Never run `--finish` without a yes: it changes the
@@ -148,7 +153,7 @@ before you do it.
 
 ## 6. Help with the merge token
 
-Skip this unless those steps ask for `QAWOLF_MERGE_TOKEN`. Tell the person what
+Skip this unless `stepsLeft` asks for `QAWOLF_MERGE_TOKEN`. Tell the person what
 it is for: with it, the review can merge and their workflows still run. Offer to
 do it with them now. If they'd rather not, the author of each pull request turns
 on auto-merge.

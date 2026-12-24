@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, mock } from "bun:test";
 
 import { reviewSkillPath, reviewWorkflowPath } from "~/core/review/names.js";
 
@@ -39,6 +39,30 @@ describe("handleReviewInit, with the key in a GitHub environment", () => {
     await merge(repository);
     await init(repository);
     expect(said(repository)).toContain("Everything is in place");
+  });
+
+  it("still asks for the key in it when the repository has one", async () => {
+    const repository = await scratch();
+    repository.github.secrets = ["OPENAI_API_KEY"];
+    repository.github.environments = { "code-review": [] };
+    await init(repository, { environment: "code-review" });
+    expect(repository.github.created[0]?.body).toContain(
+      "gh secret set OPENAI_API_KEY --repo acme/widgets --env code-review",
+    );
+  });
+
+  it("opens an environment that no branch can use yet, and changes nothing else in it", async () => {
+    const repository = await scratch();
+    repository.github.environments = { "code-review": ["OPENAI_API_KEY"] };
+    repository.github.closedToAll = ["code-review"];
+    repository.ctx.ui.confirm = mock(() =>
+      Promise.resolve({ ok: true, value: true } as const),
+    );
+    await init(repository, { environment: "code-review", finish: true });
+    expect(repository.github.changed[0]).toEqual({
+      input: '{"name":"main","type":"branch"}',
+      line: "gh api -X POST repos/acme/widgets/environments/code-review/deployment-branch-policies --input -",
+    });
   });
 });
 

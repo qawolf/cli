@@ -65,6 +65,18 @@ describe("handleReviewInit, with a person in the terminal", () => {
     expect(body).toContain("Turn on **Allow auto-merge**");
   });
 
+  it("takes a step out of the open pull request once it is done", async () => {
+    const repository = await scratch();
+    await init(repository);
+    const [created] = repository.github.created;
+    if (!created) throw new Error("No pull request was opened.");
+    created.body = `Our own words.\n\n${created.body}`;
+    await init(withPerson(repository, true).person);
+    expect(created.body).toStartWith("Our own words.\n");
+    expect(created.body).toContain("\n1. Install the [QA Wolf app]");
+    expect(created.body).not.toContain("Turn on **Allow auto-merge**");
+  });
+
   it("opens nothing when they stop at a question", async () => {
     const repository = await scratch();
     const { person } = withPerson(repository, "stop");
@@ -139,6 +151,10 @@ describe("handleReviewInit, with nobody to ask", () => {
     );
     await init(repository, { finish: true });
     expect(repository.github.changed).toEqual([allowAutoMerge]);
+    expect(callsOf(repository.ctx.ui.output).at(-1)?.[0]).toMatchObject({
+      canFinish: [],
+      finished: ["auto-merge"],
+    });
     expect(repository.github.created[0]?.body).toContain(
       "gh secret set OPENAI_API_KEY",
     );

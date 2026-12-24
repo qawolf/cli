@@ -18,14 +18,13 @@ import { hasNewsSince, writeChangeSince } from "./writeChangeSince.js";
 import { readOpenPullRequest, writeCode } from "./writeCode.js";
 
 type ReviewOptions = {
-  canKeepResult: boolean;
   isBaseChanged: boolean;
   skill: string;
 };
 
 export async function prepareReview(
   input: PrepareInput,
-  { canKeepResult, isBaseChanged, skill }: ReviewOptions,
+  { isBaseChanged, skill }: ReviewOptions,
 ): Promise<Prepared> {
   const { folder, ref, runner } = input;
   const read = await readOpenPullRequest(ref);
@@ -101,7 +100,6 @@ export async function prepareReview(
   const canBaseSettleBlocker =
     hasOpenBlocker && state?.reviewedMergeBase !== mergeBase;
   const mustRun =
-    !canKeepResult ||
     hasReplyToAnswer ||
     canBaseSettleBlocker ||
     isAskedFor ||

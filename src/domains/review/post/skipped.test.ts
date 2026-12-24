@@ -34,6 +34,16 @@ describe("a pull request that the review skill skips", () => {
     expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "success" });
   });
 
+  it("is reviewed in the merge queue once the skill no longer skips it", async () => {
+    const pull = pullThatSkips("casey");
+    await runPost(pull, skippedResult);
+    pull.skill = pullThatSkips("renovate[bot]").skill;
+    const payload = dispatchOf({ "queue-commit": pull.queueCommit });
+    const { writes } = await runPost(pull, undefined, { payload });
+    expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "failure" });
+    expect(writes.map(({ path }) => path).join()).toContain("/dispatches");
+  });
+
   it("isn't skipped because the agent's job says so", async () => {
     const pull = pullThatSkips("renovate[bot]");
     await runPost(pull, skippedResult);

@@ -67,11 +67,7 @@ describe.each([...reviewAgents])("the workflow for %s", (agent) => {
       expected.map((one) => [`\${{ secrets.${agentFacts[one].secret} }}`]),
     );
     expect(keyed.map((step) => step.if)).toEqual(
-      expected.map((one) =>
-        one === "custom"
-          ? "steps.prepare.outputs.run == 'true'"
-          : `steps.prepare.outputs.agent == '${one}'`,
-      ),
+      expected.map((one) => `steps.prepare.outputs.agent == '${one}'`),
     );
     expect(
       [...post.steps, ...start.steps, ...takeBack.steps].flatMap(secretsIn),
