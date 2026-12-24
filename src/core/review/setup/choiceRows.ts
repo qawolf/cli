@@ -84,7 +84,7 @@ function fixCells({ autoFix }: PullRequestFacts): [string, string] {
   if (autoFix === "off")
     return [
       "Only when someone asks",
-      "A reply to a finding gets it fixed. Set `auto-fix` to `fast` in the review skill, and blocking findings in Fast lane pull requests are fixed without being asked.",
+      "Someone who can push can reply to a finding to ask for its fix. Set `auto-fix` to `fast` in the review skill, and blocking findings in Fast lane pull requests are fixed without being asked.",
     ];
   if (autoFix === "all")
     return [

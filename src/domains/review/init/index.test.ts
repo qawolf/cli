@@ -92,6 +92,30 @@ describe("handleReviewInit, opening the pull request", () => {
     );
   });
 
+  it("reads and updates the file that a linked skill points to", async () => {
+    const skill =
+      '---\nname: code-review\nmetadata:\n  agent: "codex"\n  auto-fix: "off"\n---\n';
+    const repository = await scratch({ "docs/review.md": skill });
+    await repository.write("target.txt", "../../../docs/review.md");
+    const target = await repository.git("hash-object", "-w", "target.txt");
+    const link = `120000,${target},${reviewSkillPath}`;
+    await repository.git("update-index", "--add", "--cacheinfo", link);
+    await repository.git("commit", "-qm", "link");
+    await repository.git("push", "-q", "origin", "main");
+
+    await init(repository, { agent: "claude" });
+
+    expect(repository.github.created[0]?.body).toContain(
+      "| Fixes | Only when someone asks |",
+    );
+    expect(await onBranch(repository, "docs/review.md")).toContain(
+      'agent: "claude"',
+    );
+    expect(await onBranch(repository, reviewSkillPath)).toBe(
+      "../../../docs/review.md",
+    );
+  });
+
   it("starts a new branch once the earlier pull request is merged", async () => {
     const repository = await scratch();
     await init(repository);

@@ -34,7 +34,7 @@ export async function commitSource(
     }
   const resolve = (path: string): string => {
     const parts = path.split("/");
-    for (let end = 1; end < parts.length; end += 1) {
+    for (let end = 1; end <= parts.length; end += 1) {
       const target = links.get(parts.slice(0, end).join("/"));
       // A link out of the repository is left to fail loudly at the write.
       if (target && !target.startsWith(".."))
