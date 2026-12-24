@@ -23,7 +23,9 @@ function readFinding(thread: ReviewThread): FindingState | undefined {
     (thread.isResolved && !wasDeferred) ||
     ours.some(({ body }) => body.startsWith(settledMarker));
   if (id === undefined || isSettled) return undefined;
-  const last = answers.findLast((answer) => answer !== undefined);
+  const last = answers.findLast(
+    (answer) => answer !== undefined && answer.kind !== "cant-fix",
+  );
   const isDeferred = last?.kind === "defer";
   const [, level, title] = headline.exec(first.body) ?? [];
   return {

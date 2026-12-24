@@ -129,6 +129,26 @@ describe("a blocking finding that the author fixes later", () => {
     expectAPersonToDecide(pull);
   });
 
+  it("is still a person's decision when the bot then turned down a fix", async () => {
+    const { defer, id, pull, run } = await reviewed();
+    await run(defer, replyTo(pull, later));
+    const edit = {
+      endLine: 1,
+      file: "src/db.ts",
+      replacement: "x",
+      startLine: 1,
+    };
+    const answers = [
+      { action: "fix", edits: [edit], id, note: "It saves one." },
+    ];
+    await run({ answers, version: 1 }, replyTo(pull, "Can you fix it?"));
+    expect(ourReplies(pull).at(-1)).toContain("yours to fix");
+    pull.comments = [];
+    await run(makeResult());
+    expect(stateOf(pull)?.findings[0]?.status).toBe("deferred");
+    expect(checksOf(pull).at(-1)?.conclusion).toBe("neutral");
+  });
+
   it("never merges by itself, whatever the team turned on", async () => {
     const { defer, pull, run } = await reviewed(twiceSaved, {
       requiredChecks: [reviewCheckName],
