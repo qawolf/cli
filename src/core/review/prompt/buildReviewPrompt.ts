@@ -1,5 +1,5 @@
 import { describeLastCheck, describeResult } from "./resultFormat.js";
-import { describeLanes, howToReview } from "./reviewRules.js";
+import { describeHowToReview, describeLanes } from "./reviewRules.js";
 import { describeRuleFiles } from "./ruleFiles.js";
 import {
   describeFiles,
@@ -37,7 +37,7 @@ export function buildReviewPrompt({
       ...(otherComments === undefined ? [] : [otherComments]),
     ]),
     describeRuleFiles(rules),
-    howToReview,
+    describeHowToReview(comments),
     describeLevels(comments),
     describeLanes({ isListCut, rules }),
     ...describeEarlierFindings(earlier),

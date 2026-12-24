@@ -124,6 +124,7 @@ describe("the review prompt", () => {
         prompt.split("\n").find((line) => line.startsWith(`- **${kind}**`));
       expect(about("A fix")).toContain("Report only what the fix broke");
       expect(about("New code")).toContain("for every real bug");
+      expect(about("Anything else")).toContain("relied on the old place, name");
     },
   );
 
