@@ -1,5 +1,15 @@
 # @qawolf/cli
 
+## 2.32.0
+
+### Minor Changes
+
+- 391b5e2: Set `auto-fix` to `off` in the review skill, and QA Wolf Code Review fixes a finding only when someone asks for it. Update the version in your review workflow first, because an older one reads `off` as `fast`.
+
+### Patch Changes
+
+- 7338806: QA Wolf Code Review no longer asks for more or better tests only because a file such as `AGENTS.md` mentions them. With `comments` set to `bugs`, a line about tests under **Check** in the review skill brings those comments back.
+
 ## 2.31.0
 
 ### Minor Changes
