@@ -83,7 +83,10 @@ describe("a reply the review disagrees with", () => {
     const { answer, pull } = await reviewed();
     const hold = answer("hold", "The step has no key, so it saves twice.");
     const first = replyTo(pull, "Can't happen.");
+    const [thread] = pull.threads;
+    if (thread) thread.isResolved = true;
     await runPost(pull, hold, first);
+    expect(thread?.isResolved).toBe(false);
     await runPost(pull, hold, first);
     expect(ourReplies(pull)).toEqual([
       "The step has no key, so it saves twice.",

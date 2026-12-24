@@ -84,7 +84,13 @@ const settledSchema = z
   .max(100);
 
 const stillOpenSchema = z
-  .array(z.object({ id: z.string().min(1).max(64), note: sentence }))
+  .array(
+    z.object({
+      id: z.string().min(1).max(64),
+      lastReply: z.number().int().positive().optional(),
+      note: sentence,
+    }),
+  )
   .max(100);
 
 export const checkResultSchema = z.object({

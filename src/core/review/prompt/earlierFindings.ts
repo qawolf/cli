@@ -24,11 +24,11 @@ function describeOpenFindings(openFindings: string): string[] {
   return [
     ...howToSettle(openFindings),
     "",
-    "Put the settled ones in `settled`, next to `findings`, and the ones that somebody tried to settle in `stillOpen`. `id` is copied exactly. In `settled`, `note` is one sentence that says what changed or which reason you accept:",
+    "Put the settled ones in `settled`, next to `findings`, and the ones that somebody tried to settle in `stillOpen`. `id` is copied exactly, and so is `lastReply` when the file has one. In `settled`, `note` is one sentence that says what changed or which reason you accept:",
     "",
     "```json",
     '"settled": [{ "id": "3f2a9c01b7de", "how": "fixed", "note": "The invoice\'s status is now checked before the charge." }],',
-    '"stillOpen": [{ "id": "9b1d44e0a2c6", "note": "A refund still skips the check, so it can be paid out twice." }]',
+    '"stillOpen": [{ "id": "9b1d44e0a2c6", "lastReply": 5041823891, "note": "A refund still skips the check, so it can be paid out twice." }]',
     "```",
     "",
     "`findings` holds only new problems. Never repeat an open finding there, in the same words or in others.",

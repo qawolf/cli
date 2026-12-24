@@ -21,6 +21,7 @@ const pushed = { action: "synchronize" };
 const baseChanged = {
   action: "edited",
   changes: { base: { ref: { from: "next" } } },
+  pull_request: { head: { sha: headSha } },
 };
 
 async function takeBack(
@@ -112,6 +113,23 @@ describe("a push after our approval", () => {
     expect(checksOf(pull)).toMatchObject([{ conclusion: undefined }]);
     await runPost(pull, makeResult());
     expect(checksOf(pull)).toMatchObject([{ conclusion: "success" }]);
+  });
+
+  it("still takes the approval back when GitHub refuses the check", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, makeResult());
+    pull.refusesCheck = true;
+    const answer = await takeBack(pull, { event: baseChanged });
+    expect(answer?.error).toContain("GitHub did not post the check");
+    expect(statesOf(pull)).toEqual(["DISMISSED"]);
+  });
+
+  it("leaves a newer commit's result alone when an old run starts again", async () => {
+    const pull = await approvedThenPushed();
+    await runPost(pull, makeResult(), { reviewed: nextCommit });
+    await takeBack(pull, { event: baseChanged });
+    expect(statesOf(pull)).toEqual(["DISMISSED", "APPROVED"]);
+    expect(checksOf(pull).at(-1)?.conclusion).toBe("success");
   });
 
   it("fails when GitHub keeps the approval", async () => {

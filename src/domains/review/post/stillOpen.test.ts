@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { readAnswerMarker } from "~/core/review/render/markers.js";
 import { readStateBlock } from "~/core/review/state.js";
 
 import { makePullRequest } from "./pullRequest.testUtils.js";
@@ -11,19 +12,27 @@ const note = "A retry after a crash still saves it twice.";
 const said =
   "Still open in 7c0de11. A retry after a crash still saves it twice.";
 
+const answered = (replies: { body: string }[] = []) =>
+  replies.flatMap(({ body }) => readAnswerMarker(body)?.replyId ?? []);
+
 async function pushedAgain(finding = twiceSaved) {
   const pull = makePullRequest();
   await runPost(pull, makeResult({ findings: [finding] }), { fix: false });
   pull.head = nextHead;
   const [known] = readStateBlock(pull.comments[0]?.body ?? "")?.findings ?? [];
   const stillOpen = [{ id: known?.id ?? "", note }];
+  const answerTo = (lastReply: number | undefined) => ({
+    settled: [],
+    stillOpen: stillOpen.map((one) => ({ ...one, lastReply })),
+    version: 1,
+  });
   const post = (result: object = { settled: [], stillOpen, version: 1 }) =>
     runPost(pull, JSON.stringify(result), { fix: false, reviewed: nextHead });
   const botReplies = () =>
     (pull.threads[0]?.replies ?? []).flatMap(({ body, login }) =>
       login.endsWith("[bot]") ? [seen(body).trim()] : [],
     );
-  return { botReplies, post, pull, stillOpen };
+  return { answerTo, botReplies, post, pull, stillOpen };
 }
 
 describe("a finding that a push didn't fix", () => {
@@ -36,15 +45,29 @@ describe("a finding that a push didn't fix", () => {
   });
 
   it("answers the reply that said it was fixed, and opens the thread again", async () => {
-    const { botReplies, post, pull } = await pushedAgain();
+    const { answerTo, botReplies, post, pull } = await pushedAgain();
     replyTo(pull, nextHead);
     const [thread] = pull.threads;
     if (!thread) throw new Error("The finding has no thread.");
     thread.isResolved = true;
-    await post();
-    await post();
+    const replyId = thread.replies.at(-1)?.id ?? 0;
+    const result = answerTo(replyId);
+    await post(result);
+    await post(result);
     expect(botReplies()).toEqual([said]);
+    expect(answered(thread.replies)).toEqual([replyId]);
     expect(thread.isResolved).toBe(false);
+  });
+
+  it("leaves a reply that came in later to its own answer", async () => {
+    const { answerTo, botReplies, post, pull } = await pushedAgain();
+    replyTo(pull, nextHead);
+    const result = answerTo(pull.threads[0]?.replies.at(-1)?.id);
+    replyTo(pull, "Please fix it.");
+    await post(result);
+    await post(result);
+    expect(botReplies()).toEqual([said]);
+    expect(answered(pull.threads[0]?.replies)).toEqual([]);
   });
 
   it("gets it from a full look too", async () => {

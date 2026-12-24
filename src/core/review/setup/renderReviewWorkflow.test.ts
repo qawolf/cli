@@ -98,18 +98,15 @@ describe.each([...reviewAgents])("the workflow for %s", (agent) => {
 
 describe("renderReviewWorkflow", () => {
   it("posts only after the job that holds an old result back", () => {
-    expect(parse(render("codex")).jobs.post.needs).toEqual([
-      "review",
-      "take-back-approval",
-    ]);
-    expect(parse(render("codex", false)).jobs.post.needs).toBe("review");
+    for (const approve of [true, false])
+      expect(parse(render("codex", approve)).jobs.post.needs).toEqual([
+        "review",
+        "take-back-approval",
+      ]);
   });
 
-  it("passes --no-approve and has no approval to take back only when approvals are off", () => {
+  it("passes --no-approve only when approvals are off", () => {
     expect(render("codex", false)).toContain("--no-approve");
-    expect(parse(render("codex", false)).jobs).not.toHaveProperty(
-      "take-back-approval",
-    );
     expect(render("codex")).not.toContain("--no-approve");
   });
 

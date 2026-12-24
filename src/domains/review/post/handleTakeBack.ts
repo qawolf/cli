@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { errorMessage } from "~/core/errors.js";
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { isBaseChange } from "~/core/review/task.js";
@@ -10,15 +12,22 @@ import { PostingError } from "./required.js";
 import { takeBackOutdated } from "./takeBackOutdated.js";
 import { toLogLine } from "./toLogLine.js";
 
-async function readIsBaseChanged(
+const retargetSchema = z.object({
+  pull_request: z.object({ head: z.object({ sha: z.string() }) }),
+});
+
+async function readRetargetedCommit(
   env: ReviewPostDeps["env"],
   fs: Pick<CommandContext["fs"], "readFile">,
-): Promise<boolean> {
+): Promise<string | undefined> {
   const eventPath = env["GITHUB_EVENT_PATH"];
   if (!eventPath)
     throw new PostingError(reviewPostMessages.missing("GITHUB_EVENT_PATH"));
   try {
-    return isBaseChange(JSON.parse(await fs.readFile(eventPath)));
+    const event: unknown = JSON.parse(await fs.readFile(eventPath));
+    return isBaseChange(event)
+      ? retargetSchema.parse(event).pull_request.head.sha
+      : undefined;
   } catch (error) {
     throw new PostingError(
       reviewPostMessages.eventUnreadable(errorMessage(error)),
@@ -39,7 +48,7 @@ export async function handleTakeBack(
       throw new PostingError(reviewPostMessages.missing("GITHUB_REPOSITORY"));
     if (!/^[1-9]\d*$/.test(pullRequest))
       throw new PostingError(reviewPostMessages.badPullRequest);
-    const isBaseChanged = await readIsBaseChanged(env, fs);
+    const retargetedCommit = await readRetargetedCommit(env, fs);
     const said = await takeBackOutdated({
       clients: await getClients({
         apexUrl: apiBaseUrl,
@@ -50,10 +59,10 @@ export async function handleTakeBack(
         waitingTime,
         writeCommand: writeLine,
       }),
-      isBaseChanged,
       pullRequest: Number(pullRequest),
       reportProblem: (problem) => void problems.push(problem),
       repository,
+      retargetedCommit,
       serverUrl: env["GITHUB_SERVER_URL"] ?? "https://github.com",
     });
     if (problems.length > 0)

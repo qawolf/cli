@@ -9,16 +9,16 @@ import type { Clients, PostContext } from "./types.js";
 
 export async function takeBackOutdated({
   clients,
-  isBaseChanged,
   pullRequest,
   reportProblem,
   repository,
+  retargetedCommit,
   serverUrl,
 }: Pick<PostContext, "reportProblem"> & {
   clients: Clients;
-  isBaseChanged: boolean;
   pullRequest: number;
   repository: string;
+  retargetedCommit: string | undefined;
   serverUrl: string;
 }): Promise<string> {
   const ref = { github: clients.posting, number: pullRequest, repository };
@@ -28,6 +28,18 @@ export async function takeBackOutdated({
   );
   const reviews = required(await readReviews(ref), "list the reviews");
   const repositoryPath = `/repos/${repository}`;
+  const isBaseChanged = retargetedCommit === headSha;
+  const takeBack = () =>
+    takeBackOutdatedApprovals(
+      {
+        clients,
+        links: { headSha, pullRequest, repository, serverUrl },
+        reportProblem,
+        repositoryPath,
+      },
+      reviews,
+      { isBaseChanged },
+    );
   if (isBaseChanged)
     await postCheck({
       clients,
@@ -38,16 +50,9 @@ export async function takeBackOutdated({
       text: reviewPostMessages.baseChangedCheck,
       url: `${serverUrl}/${repository}/pull/${String(pullRequest)}`,
       what: "Open the pull request",
+    }).catch(async (error: unknown) => {
+      await takeBack();
+      throw error;
     });
-  const count = await takeBackOutdatedApprovals(
-    {
-      clients,
-      links: { headSha, pullRequest, repository, serverUrl },
-      reportProblem,
-      repositoryPath,
-    },
-    reviews,
-    { isBaseChanged },
-  );
-  return reviewPostMessages.outdatedApprovals(count);
+  return reviewPostMessages.outdatedApprovals(await takeBack());
 }

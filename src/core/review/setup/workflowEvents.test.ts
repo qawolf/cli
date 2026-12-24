@@ -8,18 +8,20 @@ import { renderReviewWorkflow } from "./renderReviewWorkflow.js";
 type Context = Record<string, unknown>;
 type Job = "post" | "review" | "start" | "take-back-approval";
 
-const workflow = Bun.YAML.parse(
-  renderReviewWorkflow({
-    agent: "codex",
-    approve: true,
-    cliVersion: "2.30.0",
-    defaultBranch: "main",
-    model: "gpt",
-  }),
-) as { jobs: Record<Job, { if: string }> };
+const render = (approve: boolean) =>
+  Bun.YAML.parse(
+    renderReviewWorkflow({
+      agent: "codex",
+      approve,
+      cliVersion: "2.30.0",
+      defaultBranch: "main",
+      model: "gpt",
+    }),
+  ) as { jobs: Record<Job, { if: string }> };
+const workflow = render(true);
 
-const isStarted = (job: Job, context: Context) =>
-  evaluateIf(workflow.jobs[job].if, context);
+const isStarted = (job: Job, context: Context, { jobs } = workflow) =>
+  evaluateIf(jobs[job].if, context);
 
 const pullRequest = (
   change: { draft?: boolean; from?: string; ref?: string } = {},
@@ -116,6 +118,14 @@ describe("which jobs run", () => {
     ["a run by hand", github("workflow_dispatch"), false],
   ])("taking back an approval, on %s: %#", (_, context, isExpected) => {
     expect(isStarted("take-back-approval", context)).toBe(isExpected);
+  });
+
+  it("holds an old result back on another base branch with approvals off too", () => {
+    const withoutApprovals = render(false);
+    const isTakenBack = (context: Context) =>
+      isStarted("take-back-approval", context, withoutApprovals);
+    expect(isTakenBack(baseChanged())).toBe(true);
+    expect(isTakenBack(pushed())).toBe(false);
   });
 
   it.each([

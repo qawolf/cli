@@ -24,6 +24,8 @@ export function answerLabelsAndChecks(
       return { body: [] };
     });
   on(`POST ${root}/check-runs`, (body) => {
+    if (pull.refusesCheck)
+      return { body: { message: "Not accessible" }, status: 403 };
     const commit = String(body["head_sha"]);
     pull.checks.push({ app: actor, body, commit, id: nextId() });
     return { status: 201 };

@@ -1,10 +1,18 @@
 import { nodeAndCli, postQueue } from "./workflowParts.js";
 
-export const renderTakeBackJob = (cliVersion: string) => `  take-back-approval:
+const whenPushed = `github.event.action == 'synchronize' || github.event.action == 'reopened' ||
+      `;
+
+export const renderTakeBackJob = ({
+  approve,
+  cliVersion,
+}: {
+  approve: boolean;
+  cliVersion: string;
+}) => `  take-back-approval:
     if: >-
       github.event_name == 'pull_request_target' &&
-      (github.event.action == 'synchronize' || github.event.action == 'reopened' ||
-      (github.event.action == 'edited' && github.event.changes.base)) &&
+      (${approve ? whenPushed : ""}(github.event.action == 'edited' && github.event.changes.base)) &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -17,7 +25,7 @@ export const renderTakeBackJob = (cliVersion: string) => `  take-back-approval:
       pull-requests: write
     steps:
 ${nodeAndCli(cliVersion)}
-      - name: Take back an approval that is out of date
+      - name: Take back a result that is out of date
         env:
           GH_TOKEN: \${{ github.token }}
           PULL_REQUEST: \${{ github.event.pull_request.number }}

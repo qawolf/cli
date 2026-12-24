@@ -54,7 +54,9 @@ ${triggers}
 permissions: {}
 
 jobs:
-${approve ? `${renderTakeBackJob(cliVersion)}\n\n` : ""}${review}
+${renderTakeBackJob({ approve, cliVersion })}
+
+${review}
 
 ${renderPostJob({ approve, cliVersion })}
 
