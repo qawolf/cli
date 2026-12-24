@@ -1,4 +1,5 @@
 import type { AutoMerge } from "~/core/review/autoMerge.js";
+import type { Comments } from "~/core/review/comments.js";
 
 import type { ReviewApp } from "~/core/review/names.js";
 
@@ -29,6 +30,7 @@ export type PullRequestFacts = {
   canActionsApprove: boolean;
   isCheckRequired: boolean;
   autoMerge: AutoMerge | "unknown";
+  comments: Comments;
   hasMergeToken: boolean;
   isAutoMergeAllowed: boolean;
   isSkillUpdated: boolean;

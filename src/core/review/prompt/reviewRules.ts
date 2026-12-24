@@ -1,3 +1,5 @@
+import type { Comments } from "~/core/review/comments.js";
+
 import type { RuleFiles } from "./types.js";
 
 export const howToReadLittle =
@@ -17,10 +19,19 @@ const whatGoesWrong: readonly string[] = [
   "   - **Load:** a query for each row, a list with no limit, a call that never times out.",
 ];
 
-const whatToLeaveOut: readonly string[] = [
+const styleToLeaveOut: Record<Comments, readonly string[]> = {
+  all: [],
+  blocking: ["- Style, naming and formatting."],
+  bugs: [
+    "- Style, naming and formatting, unless a line that the team wrote itself under **Check** asks for it.",
+  ],
+};
+
+const describeWhatToLeaveOut = (comments: Comments): readonly string[] => [
   "Leave these out:",
   "",
-  "- Style, naming, formatting, and anything a linter, a type checker or a test run would report.",
+  ...styleToLeaveOut[comments],
+  "- Anything a linter, a type checker or a test run would report.",
   "- Problems that were there before and that this change doesn't make worse.",
   "- Requests for more tests, comments, documents or work outside this change, unless a rule file asks for them.",
   "- A part that isn't built yet, unless the author says this change already does it.",
@@ -30,7 +41,7 @@ const whatToLeaveOut: readonly string[] = [
   "- Lockfiles and generated files, except for a security problem, or when the source they are made from should have changed too and didn't.",
 ];
 
-export const howToReview: readonly string[] = [
+export const describeHowToReview = (comments: Comments): readonly string[] => [
   "## How to review",
   "",
   "1. Read what the change is for. The author's words tell you the goal. They don't prove that the code reaches it.",
@@ -41,31 +52,24 @@ export const howToReview: readonly string[] = [
   "   New code that nothing calls yet counts as used: judge it as its name and the author say it will be.",
   "5. Write each problem once, at the line that causes it. If one mistake is in several places, name the others in `why`.",
   "",
-  ...whatToLeaveOut,
+  ...describeWhatToLeaveOut(comments),
 ];
 
-export const howToCheckSmallPush: readonly string[] = [
+export const describeHowToCheckSmallPush = (
+  comments: Comments,
+): readonly string[] => [
   "## How to look",
   "",
   "1. Read the patch and the open findings, in one command.",
   "2. Read each function that the patch changes whole, with what calls it and what it calls. Search the repository for every name, field, route and default that changed. Many real problems are in a caller that nobody touched.",
-  "3. For each change, go through this list, and look for the input, the order of events or the failure that makes it go wrong:",
+  "3. For new code, go through this list, and look for the input, the order of events or the failure that makes it go wrong. For a fix, do only its two checks above:",
   ...whatGoesWrong,
   `4. ${howToProve}`,
-  "5. Stop when you held every change in the patch against that list, and every open finding has its answer.",
+  "5. Stop when you held all new code in the patch against that list, checked every fix, and every open finding has its answer.",
   "",
   `${howToReadLittle} Open the full diff only when an open finding needs it.`,
   "",
-  ...whatToLeaveOut,
-];
-
-export const howToPickLevel: readonly string[] = [
-  "## Blocking or suggestion",
-  "",
-  "- `blocking`: once merged, it breaks something people use, loses or corrupts data, leaks something private, or gives access to someone who shouldn't have it. You can say who it happens to and when.",
-  "- `suggestion`: a real problem that is smaller than that, and worth the author's time. When you are not sure it is blocking, it is a suggestion.",
-  "",
-  "No findings is a good result. Never add one to look thorough.",
+  ...describeWhatToLeaveOut(comments),
 ];
 
 export function describeLanes({

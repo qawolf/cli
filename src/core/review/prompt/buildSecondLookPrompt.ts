@@ -2,9 +2,8 @@ import { joinSections } from "./buildReviewPrompt.js";
 import { describeLastCheck, describeResult } from "./resultFormat.js";
 import {
   describeLanes,
-  howToCheckSmallPush,
-  howToPickLevel,
-  howToReview,
+  describeHowToCheckSmallPush,
+  describeHowToReview,
 } from "./reviewRules.js";
 import { describeRuleFiles, describeRulesForSmallPush } from "./ruleFiles.js";
 import {
@@ -12,11 +11,13 @@ import {
   describeReviewFolders,
   describeTrust,
 } from "./trust.js";
+import { describeLevels } from "./levels.js";
 import { describeEarlierFindings, earlierFiles } from "./earlierFindings.js";
 import { describeOtherComments } from "./otherComments.js";
 import type { ReviewPromptInput, SecondLook } from "./types.js";
 
 export function buildSecondLookPrompt({
+  comments,
   earlier,
   files,
   isListCut,
@@ -48,16 +49,22 @@ export function buildSecondLookPrompt({
     [
       "## What changed since",
       "",
-      `Review only the changes in \`${changesSince}\`, and what they do to the rest of the pull request. You already read the rest, so don't start over. A fix can break something else: read it as carefully as any other change.`,
+      `Review only the changes in \`${changesSince}\`, and what they do to the rest of the pull request. You already read the rest, so don't start over. First tell the changes apart:`,
       "",
-      "Every new finding has to come from these changes: they cause the problem or make it worse. The rest had its review, and the author can't finish when each push brings new remarks about code that didn't change. The one exception is a blocking problem that you come across there while you check these changes. Report it, but don't go looking for more.",
+      "- **A fix** answers a finding or a comment that is listed here, yours or someone else's. Do two checks. Can what it described still happen? Did the fix break something that worked before? Report only what the fix broke. A rarer version of the same problem, or a place that could have the same care, is not a new finding: leave it out.",
+      "- **New code** does something that no finding or comment asked for. Review it like a first review, for every real bug.",
+      "- **Anything else**, such as a move, a new name or a new test, needs one check. Does everything that relied on the old place, name or behavior still work, also outside this pull request's files? If so, leave it.",
+      "",
+      "When everything is a fix, `findings` is usually `[]`, and that is a good result. The author can't finish when each fix brings new remarks. The one exception is a blocking problem that you come across in the rest while you check these changes. Report it, but don't go looking for more.",
       "",
       "When the base branch was merged in, the patch leaves out what the merge brought. It shows only what the author did differently from an automatic merge. Removed lines with markers such as `<<<<<<<` were a conflict, and the added lines are how the author solved it: check that nothing from either side got lost.",
       "",
       "When the patch ends with a list of files that the base branch changed too, read those files. Check that what this pull request does there still works with what came in. A problem between the two counts as coming from these changes.",
     ],
-    isSmallPush ? howToCheckSmallPush : howToReview,
-    howToPickLevel,
+    isSmallPush
+      ? describeHowToCheckSmallPush(comments)
+      : describeHowToReview(comments),
+    describeLevels(comments),
     describeLanes({ isListCut, rules }),
     [
       `Pick the lane for the whole pull request, not only for the new commits.${previousLane === undefined ? "" : ` Last time it was \`${previousLane}\`.`} Change it only when the new commits do.`,

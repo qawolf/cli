@@ -14,6 +14,7 @@ const done: PullRequestFacts = {
   autoMerge: "fast",
   canActionsApprove: true,
   cliVersion: "2.30.0",
+  comments: "bugs",
   defaultBranch: "main",
   app: "qa-wolf-code",
   isEnvironmentThere: true,
@@ -93,6 +94,16 @@ describe("renderPullRequestBody", () => {
     const fast = renderPullRequestBody({ ...done, autoMerge: "fast" });
     expect(fast).toContain("Fast lane pull requests merge by themselves");
     expect(fast).not.toContain(both);
+  });
+
+  it.each([
+    ["all", "Real bugs and nitpicks"],
+    ["blocking", "Only what has to be fixed before the merge"],
+    ["bugs", "Real bugs, big or small"],
+  ] as const)("says what gets a comment with %s", (comments, chosen) => {
+    expect(renderPullRequestBody({ ...done, comments })).toContain(
+      `| Comments | ${chosen} |`,
+    );
   });
 
   it("doesn't promise an approval that GitHub won't let Actions give", () => {

@@ -1,11 +1,12 @@
 import { describeLastCheck, describeResult } from "./resultFormat.js";
-import { describeLanes, howToPickLevel, howToReview } from "./reviewRules.js";
+import { describeHowToReview, describeLanes } from "./reviewRules.js";
 import { describeRuleFiles } from "./ruleFiles.js";
 import {
   describeFiles,
   describeReviewFolders,
   describeTrust,
 } from "./trust.js";
+import { describeLevels } from "./levels.js";
 import { describeEarlierFindings, earlierFiles } from "./earlierFindings.js";
 import { describeOtherComments } from "./otherComments.js";
 import type { ReviewPromptInput } from "./types.js";
@@ -16,6 +17,7 @@ export function joinSections(sections: readonly (readonly string[])[]): string {
 }
 
 export function buildReviewPrompt({
+  comments,
   earlier,
   files,
   isListCut,
@@ -35,8 +37,8 @@ export function buildReviewPrompt({
       ...(otherComments === undefined ? [] : [otherComments]),
     ]),
     describeRuleFiles(rules),
-    howToReview,
-    howToPickLevel,
+    describeHowToReview(comments),
+    describeLevels(comments),
     describeLanes({ isListCut, rules }),
     ...describeEarlierFindings(earlier),
     ...(otherComments === undefined

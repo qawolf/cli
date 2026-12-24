@@ -1,8 +1,10 @@
 import { join } from "node:path";
 
+import { chooseComments } from "~/core/review/comments.js";
 import { buildReviewPrompt } from "~/core/review/prompt/buildReviewPrompt.js";
 import type { Fs } from "~/shell/fs.js";
 
+import { readSkill } from "./chooseAgent.js";
 import { PrepareFailure } from "./failure.js";
 import { findRuleFiles } from "./findRuleFiles.js";
 import { type GitDeps, makeGit } from "./git.js";
@@ -64,6 +66,7 @@ export async function prepareLocalReview({
     await fs.rm(promptFiles.result, { force: true });
     const promptFile = join(folder, "prompt.md");
     const prompt = buildReviewPrompt({
+      comments: chooseComments(await readSkill(fs, cwd)),
       earlier: { open: undefined, settled: undefined },
       files: promptFiles,
       isListCut: false,

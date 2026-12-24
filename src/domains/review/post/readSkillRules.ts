@@ -2,6 +2,7 @@ import { posix } from "node:path";
 
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { readAutoMerge } from "~/core/review/autoMerge.js";
+import { chooseComments, readComments } from "~/core/review/comments.js";
 import { readAutoFix, type SkillRules } from "~/core/review/fix/autoFix.js";
 import { readAlwaysSlow } from "~/core/review/lane.js";
 import { readReviewSkill } from "~/domains/review/pullRequest/readReviewSkill.js";
@@ -27,6 +28,7 @@ export async function readSkillRules({
       alwaysSlow: [],
       autoFix: "fast",
       autoMerge: "fast",
+      comments: "bugs",
       skillPaths: [],
     };
   const { path, text } = skill;
@@ -41,10 +43,12 @@ export async function readSkillRules({
   if (autoFix === "unknown") log(reviewPostMessages.autoFixUnknown);
   const autoMerge = readAutoMerge(text);
   if (autoMerge === "unknown") log(reviewPostMessages.autoMergeUnknown);
+  if (readComments(text) === "unknown") log(reviewPostMessages.commentsUnknown);
   return {
     alwaysSlow: [...skillPaths, ...readAlwaysSlow(text)],
     autoFix: autoFix === "all" ? "all" : "fast",
     autoMerge: autoMerge === "unknown" ? "off" : autoMerge,
+    comments: chooseComments(text),
     skillPaths,
   };
 }
