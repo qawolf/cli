@@ -34,14 +34,16 @@ describe("readGitHubFacts", () => {
   });
 
   it.each([
-    ["github-actions\nqa-wolf\n", "qa-wolf"],
-    ["qa-wolf-code\n", "qa-wolf-code"],
-    ["github-actions\nqa-wolf-spirit\n", undefined],
-  ] as const)("finds either QA Wolf app: %j", async (stdout, expected) => {
+    ["github-actions\nqa-wolf\n", "qa-wolf", false],
+    ["qa-wolf-code\n", "qa-wolf-code", true],
+    ["qa-wolf-code\nqa-wolf\n", "qa-wolf", true],
+    ["github-actions\nqa-wolf-spirit\n", undefined, false],
+  ] as const)("finds the QA Wolf apps: %j", async (stdout, app, canApprove) => {
     const facts = await readFacts({
       "api repos/acme/widgets/commits/main/check-suites": stdout,
     });
-    expect(facts.app).toBe(expected);
+    expect(facts.app).toBe(app);
+    expect(facts.canAppApprove).toBe(canApprove);
   });
 
   const fromAnyone = { context: "QA Wolf Code Review" };

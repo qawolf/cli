@@ -18,6 +18,7 @@ export type GitHubFacts = {
   isSecretListRead: boolean;
   app: ReviewApp | undefined;
   canActionsApprove: boolean;
+  canAppApprove: boolean;
   isAutoMergeAllowed: boolean;
   isCheckRequired: boolean;
   releaseRules: readonly string[];
@@ -26,6 +27,7 @@ export type GitHubFacts = {
 const unknown: GitHubFacts = {
   app: undefined,
   canActionsApprove: false,
+  canAppApprove: false,
   isAutoMergeAllowed: false,
   isCheckRequired: false,
   isGhReady: false,
@@ -97,9 +99,11 @@ export async function readGitHubFacts(
   const own =
     secrets.exitCode === 0 ? parsed(secrets.stdout, secretsSchema) : undefined;
   const all = [...(own ?? []), ...(parsed(shared.stdout, secretsSchema) ?? [])];
-  const app = suites.stdout.split("\n").find(isReviewApp);
+  const apps = suites.stdout.split("\n").filter(isReviewApp);
+  const app = apps.includes("qa-wolf") ? "qa-wolf" : apps[0];
   return {
     canActionsApprove: actions.stdout.trim() === "true",
+    canAppApprove: apps.includes("qa-wolf-code"),
     app,
     isCheckRequired: readIsCheckRequired({
       app,

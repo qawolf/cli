@@ -4,7 +4,13 @@ import { isTimeoutError } from "~/core/errors.js";
 import { type ReviewApp, reviewApps } from "~/core/review/names.js";
 
 export type AppTokenAnswer =
-  | { app: ReviewApp; expiresAt: string; token: string; type: "app" }
+  | {
+      app: ReviewApp;
+      approver?: { app: ReviewApp; token: string } | undefined;
+      expiresAt: string;
+      token: string;
+      type: "app";
+    }
   /** `reason` is one plain sentence for the log. It never holds a token. */
   | { reason: string; type: "unavailable" };
 
@@ -13,6 +19,7 @@ const secret = z.string().regex(/^\S+$/);
 const identitySchema = z.object({ value: secret });
 const tokenSchema = z.object({
   app: z.enum(reviewApps).default("qa-wolf"),
+  approver: z.object({ app: z.enum(reviewApps), token: secret }).optional(),
   expiresAt: z.string(),
   token: secret,
 });
@@ -79,9 +86,13 @@ export async function requestAppToken({
       },
     );
     if (answer.status !== 200) return unavailable(reasonOf(answer.status));
-    const { app, expiresAt, token } = tokenSchema.parse(await answer.json());
+    const { app, approver, expiresAt, token } = tokenSchema.parse(
+      await answer.json(),
+    );
     mask(token);
-    return { app, expiresAt, token, type: "app" };
+    if (approver !== undefined && approver.token !== token)
+      mask(approver.token);
+    return { app, approver, expiresAt, token, type: "app" };
   } catch (error) {
     // The error's own text stays out: it could quote what was sent or answered.
     if (isTimeoutError(error))

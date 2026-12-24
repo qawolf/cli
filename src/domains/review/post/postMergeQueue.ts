@@ -53,6 +53,7 @@ function withoutTheApp({ stopWaiting, workflow }: Clients): Clients {
   if (workflow === undefined)
     throw new PostingError(reviewPostMessages.notInQueueRefused);
   return {
+    approvers: [],
     posting: workflow,
     postsAs: "github-actions",
     stopWaiting,

@@ -24,7 +24,13 @@ export type ReviewInputs = {
   threads: ReviewThread[];
 };
 
+export type Approver = {
+  github: GitHubClient;
+  login: `${"github-actions" | ReviewApp}[bot]`;
+};
+
 export type Clients = {
+  approvers: readonly Approver[];
   merge?: GitHubClient | undefined;
   /** Posts as the app that the repository has, or as github-actions without one. */
   posting: GitHubClient;

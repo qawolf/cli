@@ -84,7 +84,7 @@ export function connect(
   answerReads(pull, handlers, actor);
 
   on(`POST ${root}/pulls/12/reviews`, ({ body, comments = [], event }) => {
-    if (event === "APPROVE" && pull.refusesApproval)
+    if (event === "APPROVE" && pull.refusesApprovalBy.includes(login))
       return refuse(
         "GitHub Actions is not permitted to approve pull requests.",
       );

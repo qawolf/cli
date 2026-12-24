@@ -13,6 +13,7 @@ const stepsOf = (facts: PullRequestFacts) =>
 const withNothingDone = (facts: PullRequestFacts): PullRequestFacts => ({
   ...facts,
   canActionsApprove: false,
+  canAppApprove: false,
   hasMergeToken: false,
   isAutoMergeAllowed: false,
   isCheckRequired: false,

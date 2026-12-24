@@ -8,6 +8,7 @@ import {
 import type { PullRequestFacts } from "./renderPullRequestBody.js";
 
 const appUrl = "https://github.com/apps/qa-wolf";
+const codeAppUrl = "https://github.com/apps/qa-wolf-code";
 const policyUrl =
   "https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2";
 
@@ -72,10 +73,10 @@ export function renderStepsLeft(
       : [
           `Install the [QA Wolf app](${appUrl}) on this repository, if it isn't there. It can't open your files; it sees pull requests, changed lines included. Without it, reviews post as GitHub Actions.`,
         ]),
-    ...(facts.canActionsApprove || !facts.approve
+    ...(facts.canActionsApprove || facts.canAppApprove || !facts.approve
       ? []
       : [
-          "Decide if the Fast lane may merge without a person. For that, turn on **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General). Every workflow in this repository can then approve, not only this one. While it is off, a person approves Fast lane pull requests too.",
+          `Decide if the Fast lane may merge without a person. For that, install the [QA Wolf Code app](${codeAppUrl}) on this repository. It asks for write access to code, because GitHub counts an approval only from someone who has it. Or turn on **Allow GitHub Actions to create and approve pull requests** (Settings → Actions → General). Every workflow in this repository can then approve, not only this one. Without either, a person approves Fast lane pull requests too.`,
         ]),
     ...mergeSteps(facts),
     ...(facts.isPublic === false

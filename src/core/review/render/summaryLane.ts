@@ -7,6 +7,12 @@ const zeroWidth = "\u200b";
 /** Reads the same as `@name`, and pings nobody: it isn't their turn yet. */
 const quietMention = (handle: string) => `@${zeroWidth}${handle}`;
 
+const whoApproves: Record<ReviewedView["approval"], string> = {
+  fine: "",
+  off: " This review doesn’t approve here, so the approval comes from someone else.",
+  refused: " GitHub didn’t let this review approve it, so a person has to.",
+};
+
 export function renderLane(view: ReviewedView): string {
   const { blocking, lane, reviewer } = view;
   const reason = neutraliseLine(
@@ -17,12 +23,11 @@ export function renderLane(view: ReviewedView): string {
     ? " It merges by itself once every required check and approval is in."
     : "";
   if (lane === "fast") {
-    if (blocking.length > 0) return `**Fast:** no reviewer needed ${once}`;
-    const refused =
-      view.approval === "refused"
-        ? " GitHub didn’t let this review approve it, so a person has to."
-        : "";
-    return `**Fast:** ${endSentence(reason)}${refused}${merges}`;
+    if (blocking.length > 0)
+      return view.approval === "off"
+        ? `**Fast:** ready for its approval ${once}`
+        : `**Fast:** no reviewer needed ${once}`;
+    return `**Fast:** ${endSentence(reason)}${whoApproves[view.approval]}${merges}`;
   }
   if (blocking.length > 0) {
     const who = reviewer ? quietMention(reviewer.handle) : "a person";

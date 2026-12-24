@@ -27,7 +27,7 @@ describe("a clean Fast review", () => {
 <sub>Reviewed 4e1c9d2.</sub>`);
   });
 
-  it("approves as github-actions and posts the rest as the app, because GitHub doesn't count the app's approval", async () => {
+  it("approves as github-actions and posts the rest as the app, when GitHub doesn't count the app's approval", async () => {
     const pull = makePullRequest();
     await runPost(pull, makeResult());
     expect(pull.reviews.map(({ login, state }) => [login, state])).toEqual([
@@ -41,12 +41,16 @@ describe("a clean Fast review", () => {
     const pull = makePullRequest();
     await runPost(pull, makeResult(), { approve: false });
     expect(approvals(pull)).toEqual([]);
-    expect(checksOf(pull)[0]?.conclusion).toBe("success");
+    expect(checksOf(pull)[0]).toMatchObject({
+      conclusion: "success",
+      title: "Passed",
+    });
+    expect(seen(pull.comments[0]?.body)).not.toContain("no reviewer needed");
   });
 
   it("still passes when GitHub refuses the approval, and says a person has to", async () => {
     const pull = makePullRequest();
-    pull.refusesApproval = true;
+    pull.refusesApprovalBy = ["github-actions[bot]"];
     const { answer, log } = await runPost(pull, makeResult(), {
       withApp: false,
     });
