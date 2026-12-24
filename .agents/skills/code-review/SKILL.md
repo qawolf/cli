@@ -16,7 +16,7 @@ metadata:
 
 The review reads this file from the default branch. Add one plain line under a heading; it applies once merged. Paths in `always-slow` at the top are Slow whatever the agent thinks, written like lines of CODEOWNERS.
 
-`auto-fix` at the top says which pull requests get their blocking findings fixed without anyone asking: `fast` is only the Fast lane, `all` is the Slow lane too. In both lanes, someone who can push can reply to a finding and ask for its fix.
+`auto-fix` at the top says which pull requests get their blocking findings fixed without anyone asking: `fast` is only the Fast lane, `all` is the Slow lane too, and `off` is none. Whatever it says, someone who can push can reply to a finding and ask for its fix.
 
 `auto-merge` at the top says which pull requests merge by themselves once every required check and approval is in: `fast` is only the Fast lane, `all` is the Slow lane too, after a person approves, and `off` is none. Whoever opened a pull request can always turn on GitHub's own auto-merge.
 
