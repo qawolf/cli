@@ -10,7 +10,9 @@ import type { ReviewInitDeps } from "./index.js";
 
 export type FakeGitHub = {
   environments: Record<string, string[]>;
+  changed: { input: string; line: string }[];
   isSignedOut: boolean;
+  refuses: string | undefined;
   pullRequests: { state: "OPEN" | "MERGED"; url: string }[];
   /** What `gh` was asked to create, one entry per pull request. */
   created: { args: string[]; body: string }[];
@@ -34,6 +36,13 @@ function makeSpawn(github: FakeGitHub): SpawnFn {
       const names = github.environments[args[args.indexOf("--env") + 1] ?? ""];
       if (names === undefined) return answer("", 1);
       return answer(JSON.stringify(names.map((name) => ({ name }))));
+    }
+    if (line.startsWith("api -X")) {
+      github.changed.push({ input: options.stdin ?? "", line: `gh ${line}` });
+      const { refuses } = github;
+      return refuses === undefined
+        ? answer("{}")
+        : { exitCode: 1, stderr: refuses, stdout: "" };
     }
     if (line.startsWith("pr list"))
       return answer(JSON.stringify(github.pullRequests));
@@ -95,16 +104,22 @@ export async function makeScratch(files: Record<string, string> = {}) {
   await git("push", "-q", "origin", "main");
 
   const github: FakeGitHub = {
+    changed: [],
     created: [],
     environments: {},
     isSignedOut: false,
     pullRequests: [],
+    refuses: undefined,
   };
   const deps: ReviewInitDeps = {
     cliVersion: "2.30.0",
     cwd: root,
     platform: process.platform,
     spawn: makeSpawn(github),
+    spawnAttached: (command, args) => {
+      github.changed.push({ input: "", line: [command, ...args].join(" ") });
+      return Promise.resolve(0);
+    },
     tempDir: temp,
   };
   return {

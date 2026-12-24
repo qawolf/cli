@@ -125,7 +125,28 @@ and the body to paste.
 Then remove the worktree (`git worktree remove "$work"`) and tell the person the
 pull request's link and the steps under "What only you can do".
 
-## 5. Help with the merge token
+## 5. Offer the steps on GitHub
+
+`canFinish` in the JSON lists the steps that `init` can do on GitHub, each as a
+question. Show the person all of them and ask once if you should do them. After a
+yes to all, run this in the repository:
+
+```sh
+npx --yes @qawolf/cli@latest review init --finish --json
+```
+
+After a yes to only some, leave the others out by giving the person the
+matching steps to do by hand. Never run `--finish` without a yes: it changes the
+repository's settings.
+
+Adding a key is always the person's own step. Give them the command, and tell
+them to paste the key in their own terminal, never in this chat.
+
+Once the pull request is merged, run the same command again without `--finish`.
+`canFinish` then holds the last step, which makes the check required. Ask again
+before you do it.
+
+## 6. Help with the merge token
 
 Skip this unless those steps ask for `QAWOLF_MERGE_TOKEN`. Tell the person what
 it is for: with it, the review can merge and their workflows still run. Offer to

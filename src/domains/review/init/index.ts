@@ -2,21 +2,20 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { reviewInitMessages } from "~/core/messages/reviewInit.js";
-import { isReasoningLevel } from "~/core/review/agentSettings.js";
-import {
-  isEnvironmentName,
-  isModelName,
-  isReviewAgent,
-  reviewAgents,
-} from "~/core/review/setup/agents.js";
 import { renderPullRequestBody } from "~/core/review/setup/renderPullRequestBody.js";
 import type { CommandContext, CommandResult } from "~/shell/commandContext.js";
 import { exitCodes } from "~/shell/exit.js";
-import { defaultSpawn } from "~/shell/spawn.js";
+import {
+  defaultSpawn,
+  type SpawnAttachedFn,
+  spawnAttached,
+} from "~/shell/spawn.js";
 
 import packageJson from "../../../../package.json" with { type: "json" };
-import { type Asked, buildPlan } from "./buildPlan.js";
+import { buildPlan } from "./buildPlan.js";
+import { finishSetup } from "./finishSetup.js";
 import { readGitHubFacts } from "./github.js";
+import { readAsked } from "./readAsked.js";
 import { readDefaultBranch, readRepository } from "./readRepository.js";
 import { report } from "./report.js";
 import { setUpByPullRequest } from "./setUpByPullRequest.js";
@@ -26,6 +25,7 @@ import { InitFailure, type ToolDeps } from "./tools.js";
 export type ReviewInitOptions = {
   agent?: string | undefined;
   environment?: string | undefined;
+  finish?: boolean | undefined;
   model?: string | undefined;
   /** False with `--no-pr`. */
   pr: boolean;
@@ -35,6 +35,7 @@ export type ReviewInitOptions = {
 export type ReviewInitDeps = ToolDeps & {
   cliVersion: string;
   cwd: string;
+  spawnAttached: SpawnAttachedFn;
   tempDir: string;
 };
 
@@ -44,25 +45,9 @@ export function makeDefaultReviewInitDeps(): ReviewInitDeps {
     cwd: process.cwd(),
     platform: process.platform,
     spawn: defaultSpawn,
+    spawnAttached,
     tempDir: tmpdir(),
   };
-}
-
-function readAsked({
-  agent,
-  environment,
-  model,
-  reasoning,
-}: ReviewInitOptions): Asked {
-  if (agent !== undefined && !isReviewAgent(agent))
-    throw new InitFailure(reviewInitMessages.badAgent(agent, reviewAgents));
-  if (model !== undefined && !isModelName(model))
-    throw new InitFailure(reviewInitMessages.badModel(model));
-  if (environment !== undefined && !isEnvironmentName(environment))
-    throw new InitFailure(reviewInitMessages.badEnvironment(environment));
-  if (reasoning === "" || !isReasoningLevel(reasoning ?? ""))
-    throw new InitFailure(reviewInitMessages.badReasoning(reasoning ?? ""));
-  return { agent, environment, model, reasoning };
 }
 
 async function setUp(
@@ -85,13 +70,25 @@ async function setUp(
     github,
     repository: repository.name,
   };
+  const isFinishAsked = options.finish ?? false;
   if (options.pr) {
-    await setUpByPullRequest({ ctx, deps, planOf, repository });
+    await setUpByPullRequest({
+      ctx,
+      deps,
+      isFinishAsked,
+      planOf,
+      repository,
+    });
     return;
   }
 
   const source = await checkoutSource(deps, repository, ctx.fs);
-  const plan = await buildPlan({ ...planOf, source });
+  const plan = await finishSetup(ctx, deps, {
+    isFinishAsked,
+    isGhReady: github.isGhReady,
+    isMerged: false,
+    plan: await buildPlan({ ...planOf, source }),
+  });
   for (const { content, path } of plan.writes) {
     const file = join(repository.root, path);
     await ctx.fs.mkdir(dirname(file), { recursive: true });
@@ -117,7 +114,7 @@ async function setUp(
   );
 }
 
-/** `qawolf review init`: asks nothing, and says what it chose and why. */
+/** `qawolf review init`: says what it chose and why, and asks only about steps on GitHub. */
 export async function handleReviewInit(
   ctx: CommandContext,
   options: ReviewInitOptions,

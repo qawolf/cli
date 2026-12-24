@@ -54,6 +54,23 @@ export function buildSpawnCommand(
   };
 }
 
+export type SpawnAttachedFn = (
+  cmd: string,
+  args: string[],
+  opts: { platform: NodeJS.Platform },
+) => Promise<number>;
+
+export const spawnAttached: SpawnAttachedFn = (cmd, args, { platform }) =>
+  new Promise((resolve) => {
+    const built = buildSpawnCommand(cmd, args, platform, undefined);
+    const child = spawn(built.cmd, built.args, {
+      ...built.options,
+      stdio: "inherit",
+    });
+    child.on("error", () => resolve(-1));
+    child.on("close", (code) => resolve(code ?? -1));
+  });
+
 export const defaultSpawn: SpawnFn = (cmd, args, opts) =>
   new Promise((resolve) => {
     const env = opts.env ? { ...process.env, ...opts.env } : undefined;

@@ -22,6 +22,7 @@ import type { SignalRegistry } from "~/shell/signals/createSignalRegistry.js";
 type InitFlags = {
   codingAgent?: string;
   environment?: string;
+  finish?: boolean;
   model?: string;
   pr: boolean;
   reasoning?: string;
@@ -56,6 +57,7 @@ export function registerReviewCommand(
       "--environment <name>",
       "The GitHub environment that holds the agent's key",
     )
+    .option("--finish", "Do the steps left on GitHub without asking")
     .option("--no-pr", "Write the files here and open no pull request")
     .addHelpText(
       "after",

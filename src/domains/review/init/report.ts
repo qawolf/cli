@@ -3,7 +3,7 @@ import { agentFacts } from "~/core/review/setup/agents.js";
 import { renderStepsLeft } from "~/core/review/setup/renderStepsLeft.js";
 import type { CommandContext } from "~/shell/commandContext.js";
 
-import type { Plan } from "./buildPlan.js";
+import type { FinishedPlan } from "./finishSetup.js";
 import type { PullRequestText } from "./openPullRequest.js";
 
 export type Outcome = {
@@ -18,7 +18,7 @@ export type Outcome = {
 
 export function report(
   { ui }: CommandContext,
-  { facts }: Plan,
+  { canFinish, facts }: FinishedPlan,
   outcome: Outcome,
   /** True when the files are on the default branch already. */
   { isMerged }: { isMerged: boolean },
@@ -55,7 +55,7 @@ export function report(
           ]),
   ];
   ui.output(
-    { ...data, agent, message, model, pullRequest, stepsLeft },
+    { ...data, agent, canFinish, message, model, pullRequest, stepsLeft },
     lines.join("\n\n"),
   );
 }
