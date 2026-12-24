@@ -1,15 +1,17 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { skippedResult } from "~/core/review/skipRules.js";
 
 import type { PostOutcome } from "./finish.js";
 import { openRun, type RunInput } from "./openRun.js";
 import { postNotReviewed } from "./postNotReviewed.js";
 import { postReview } from "./postReview.js";
+import { postSkipped, type SkippedOutcome } from "./postSkipped.js";
 import { readReviewResult } from "./readReviewResult.js";
 
 export async function runReview({
   pullRequest,
   ...input
-}: RunInput & { pullRequest: number }): Promise<PostOutcome> {
+}: RunInput & { pullRequest: number }): Promise<PostOutcome | SkippedOutcome> {
   const { fs, log, options } = input;
   const opened = await openRun(input, pullRequest);
   if (opened.type === "moved") return opened;
@@ -20,7 +22,11 @@ export async function runReview({
     log(reviewPostMessages.noResult);
     return postNotReviewed(context, inputs, "The review left no result.");
   }
-  const parsed = readReviewResult(await fs.readFile(options.resultFile), {
+  const text = await fs.readFile(options.resultFile);
+  const skipped =
+    text === skippedResult ? await postSkipped(context, inputs) : undefined;
+  if (skipped !== undefined) return skipped;
+  const parsed = readReviewResult(text, {
     headSha: context.links.headSha,
     state: inputs.summary?.state,
   });

@@ -6,7 +6,7 @@ import { createGitHubClient } from "~/shell/github/createGitHubClient.js";
 import { defaultSpawn } from "~/shell/spawn.js";
 
 import { agentTaskOf, readTask } from "./agentTask.js";
-import { chooseAgent } from "./chooseAgent.js";
+import { chooseAgent, readSkill } from "./chooseAgent.js";
 import { PrepareFailure } from "./failure.js";
 import { readRunnerEnv } from "./runnerEnv.js";
 import { type PrepareDeps, runTask } from "./runTask.js";
@@ -42,7 +42,11 @@ function describePrepared(
     case "nothing":
       return [reviewPrepareMessages.nothingToDo(prepared.reason)];
     case "kept":
-      return [reviewPrepareMessages.kept(prepared.headSha)];
+      return [
+        prepared.result === undefined
+          ? reviewPrepareMessages.skipped
+          : reviewPrepareMessages.kept(prepared.headSha),
+      ];
     case "ready":
       return [
         reviewPrepareMessages.reviewsWith(
@@ -63,10 +67,10 @@ export async function handleReviewPrepare(
 ): Promise<CommandResult> {
   try {
     const runner = readRunnerEnv(deps.env);
-    const settings = await chooseAgent({
-      checkout: deps.cwd,
+    const skill = await readSkill(ctx.fs, deps.cwd);
+    const settings = chooseAgent({
       fallback: fallbackOf(options.codingAgent, options.model),
-      fs: ctx.fs,
+      skill,
     });
     const { agent, model, reasoning } = settings;
     const task = agentTaskOf(await readTask(ctx.fs, runner));
@@ -78,6 +82,7 @@ export async function handleReviewPrepare(
             deps,
             fs: ctx.fs,
             runner,
+            skill,
             task,
           });
     await writeRunnerValues({

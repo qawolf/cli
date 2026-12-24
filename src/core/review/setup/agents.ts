@@ -41,3 +41,6 @@ export function isReviewAgent(name: string): name is ReviewAgent {
 export function isModelName(name: string): boolean {
   return /^[A-Za-z0-9]([A-Za-z0-9._:/-]{0,98}[A-Za-z0-9])?$/.test(name);
 }
+
+export const isEnvironmentName = (name: string): boolean =>
+  /^[A-Za-z][A-Za-z0-9._-]{0,99}$/.test(name);

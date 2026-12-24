@@ -4,7 +4,8 @@ export type SkillSetting =
   | "auto-fix"
   | "auto-merge"
   | "model"
-  | "reasoning";
+  | "reasoning"
+  | "skip";
 
 const frontmatterPattern = /^---\r?\n([\s\S]*?)\r?\n---/;
 

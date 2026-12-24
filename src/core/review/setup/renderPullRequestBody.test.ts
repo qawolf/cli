@@ -15,7 +15,8 @@ const done: PullRequestFacts = {
   canActionsApprove: true,
   cliVersion: "2.30.0",
   defaultBranch: "main",
-  hasApp: true,
+  app: "qa-wolf-code",
+  isEnvironmentThere: true,
   hasMergeToken: false,
   isAutoMergeAllowed: true,
   isSkillUpdated: false,
@@ -77,7 +78,7 @@ describe("renderStepsLeft", () => {
   });
 
   it("asks for the app and the required check when they are missing", () => {
-    const all = steps({ hasApp: false, isCheckRequired: false }).join("\n");
+    const all = steps({ app: undefined, isCheckRequired: false }).join("\n");
     expect(all).toContain("https://github.com/apps/qa-wolf");
     expect(all).toContain("`QA Wolf Code Review` required on `main`");
   });
@@ -99,7 +100,7 @@ describe("renderPullRequestBody", () => {
     expect(
       renderPullRequestBody({ ...done, canActionsApprove: false }),
     ).toContain(until);
-    expect(renderPullRequestBody({ ...done, hasApp: false })).not.toContain(
+    expect(renderPullRequestBody({ ...done, app: undefined })).not.toContain(
       until,
     );
   });

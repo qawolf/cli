@@ -119,7 +119,9 @@ export async function postMergeQueue({
       ? await read(["github-actions"])
       : undefined);
   const passed =
-    check?.conclusion === "success" || check?.conclusion === "neutral";
+    check?.conclusion === "success" ||
+    check?.conclusion === "neutral" ||
+    check?.conclusion === "skipped";
   const started =
     check === undefined && isQueued
       ? await startReview({ github: reader, pullRequest, repository })

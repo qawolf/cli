@@ -19,6 +19,9 @@ export type AgentSettingsProblem =
   | "unusableModel"
   | "unusableReasoning";
 
+export const isReasoningLevel = (level: string): boolean =>
+  /^[a-z]{0,20}$/.test(level);
+
 export function readAgentSettings({
   fallback,
   skill,
@@ -49,7 +52,7 @@ export function readAgentSettings({
     return { problem: "unusableModel", type: "unusable", value: model };
 
   const reasoning = read("reasoning").toLowerCase();
-  if (!/^[a-z]{0,20}$/.test(reasoning))
+  if (!isReasoningLevel(reasoning))
     return { problem: "unusableReasoning", type: "unusable", value: reasoning };
   if (agent === "cursor" && reasoning !== "")
     return { problem: "cursorReasoning", type: "unusable", value: reasoning };

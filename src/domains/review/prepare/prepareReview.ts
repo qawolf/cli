@@ -6,11 +6,13 @@ import { buildReviewPrompt } from "~/core/review/prompt/buildReviewPrompt.js";
 import { buildSecondLookPrompt } from "~/core/review/prompt/buildSecondLookPrompt.js";
 import type { ReviewPromptInput } from "~/core/review/prompt/types.js";
 import { lastReviewedCommit } from "~/core/review/secondLook.js";
+import { skipsReview } from "~/core/review/skipRules.js";
 import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
 import { recoverFindings } from "~/domains/review/pullRequest/recoverFindings.js";
 
 import { writeEarlierFindings } from "./earlierReview.js";
 import { readConversation } from "./readConversation.js";
+import { skipped } from "./skipped.js";
 import type { Prepared, PrepareInput } from "./types.js";
 import { hasNewsSince, writeChangeSince } from "./writeChangeSince.js";
 import { readOpenPullRequest, writeCode } from "./writeCode.js";
@@ -18,22 +20,24 @@ import { readOpenPullRequest, writeCode } from "./writeCode.js";
 type ReviewOptions = {
   canKeepResult: boolean;
   isBaseChanged: boolean;
+  skill: string;
 };
 
 export async function prepareReview(
   input: PrepareInput,
-  { canKeepResult, isBaseChanged }: ReviewOptions,
+  { canKeepResult, isBaseChanged, skill }: ReviewOptions,
 ): Promise<Prepared> {
-  const { ref, runner } = input;
+  const { folder, ref, runner } = input;
   const read = await readOpenPullRequest(ref);
   if (read.type === "nothing") return read;
   const { mergeBase, pullRequest, summary } = read;
   const { baseRef, headSha } = pullRequest;
+  const isStartedByHand = runner.GITHUB_EVENT_NAME === "workflow_dispatch";
+  if (!isStartedByHand && skipsReview(skill, pullRequest))
+    return { ...skipped(folder), headSha, mergeBase };
   // A second attempt means the first one stopped somewhere, maybe before the check.
   const isAskedFor =
-    isBaseChanged ||
-    runner.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-    runner.GITHUB_RUN_ATTEMPT !== "1";
+    isBaseChanged || isStartedByHand || runner.GITHUB_RUN_ATTEMPT !== "1";
   const isReviewed =
     lastReviewedCommit(summary?.state) === headSha &&
     summary?.state?.reviewedBaseBranch === baseRef &&
@@ -107,7 +111,10 @@ export async function prepareReview(
   if (state?.verdict !== undefined && !mustRun)
     return {
       ...shared,
-      prompt: buildKeptPrompt(shared.resultFile),
+      prompt: buildKeptPrompt(
+        shared.resultFile,
+        "The new commits change nothing in this pull request, so its last result still counts.",
+      ),
       result:
         lastLook === undefined
           ? { ...state.verdict, findings: [], version: 1 }
@@ -123,7 +130,7 @@ export async function prepareReview(
   const { open } = earlier;
   if (!hasOpenBlocker || open === undefined || state?.verdict === undefined)
     return { ...ready, prompt, what: "a second look" };
-  const nextPrompt = join(input.folder, "look-at-everything-new.md");
+  const nextPrompt = join(folder, "look-at-everything-new.md");
   await input.fs.writeFile(nextPrompt, prompt);
   return {
     ...ready,

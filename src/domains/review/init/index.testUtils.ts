@@ -9,6 +9,7 @@ import { defaultSpawn, type SpawnFn } from "~/shell/spawn.js";
 import type { ReviewInitDeps } from "./index.js";
 
 export type FakeGitHub = {
+  environments: Record<string, string[]>;
   isSignedOut: boolean;
   pullRequests: { state: "OPEN" | "MERGED"; url: string }[];
   /** What `gh` was asked to create, one entry per pull request. */
@@ -28,7 +29,12 @@ function makeSpawn(github: FakeGitHub): SpawnFn {
     if (command !== "gh" || github.isSignedOut) return answer("", 1);
     const line = args.join(" ");
     if (line.startsWith("repo view")) return answer('{"visibility":"PRIVATE"}');
-    if (line.startsWith("secret list")) return answer("[]");
+    if (line.startsWith("secret list")) {
+      if (!args.includes("--env")) return answer("[]");
+      const names = github.environments[args[args.indexOf("--env") + 1] ?? ""];
+      if (names === undefined) return answer("", 1);
+      return answer(JSON.stringify(names.map((name) => ({ name }))));
+    }
     if (line.startsWith("pr list"))
       return answer(JSON.stringify(github.pullRequests));
     if (line.startsWith("pr create")) {
@@ -90,6 +96,7 @@ export async function makeScratch(files: Record<string, string> = {}) {
 
   const github: FakeGitHub = {
     created: [],
+    environments: {},
     isSignedOut: false,
     pullRequests: [],
   };

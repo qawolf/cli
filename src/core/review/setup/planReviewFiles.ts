@@ -36,18 +36,20 @@ export function planWorkflow({
 
 /** Keeps what an earlier run chose unless the person asks for something else. */
 export function chooseVersions({
+  askedEnvironment,
   askedModel,
   agent,
   cliVersion,
   defaultModel,
   existing,
 }: {
+  askedEnvironment?: string | undefined;
   askedModel: string | undefined;
   agent: ReviewAgent;
   cliVersion: string;
   defaultModel: string;
   existing: string | undefined;
-}): { approve: boolean; cliVersion: string; model: string } {
+}): Pick<WorkflowChoices, "approve" | "cliVersion" | "environment" | "model"> {
   const mark = existing === undefined ? undefined : readWorkflowMark(existing);
   const keptModel = mark?.agent === agent ? mark.model : undefined;
   return {
@@ -57,6 +59,7 @@ export function chooseVersions({
       mark && isNewerVersion(cliVersion, mark.cliVersion)
         ? mark.cliVersion
         : cliVersion,
+    environment: askedEnvironment ?? mark?.environment,
     model: askedModel ?? keptModel ?? defaultModel,
   };
 }

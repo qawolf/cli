@@ -5,7 +5,7 @@ import { codexSteps } from "./agentSteps/codex.js";
 import { cursorSteps } from "./agentSteps/cursor.js";
 import { customSteps } from "./agentSteps/custom.js";
 import type { AgentSteps } from "./agentSteps/types.js";
-import { isModelName, type ReviewAgent } from "./agents.js";
+import { isEnvironmentName, isModelName, type ReviewAgent } from "./agents.js";
 import { renderPostJob, renderReviewJob } from "./renderJobs.js";
 import { renderTakeBackJob } from "./renderTakeBackJob.js";
 import { markWorkflow } from "./workflowMarker.js";
@@ -24,16 +24,21 @@ export type WorkflowChoices = {
   defaultBranch: string;
   /** False posts reviews that never approve. */
   approve: boolean;
+  environment?: string | undefined;
 };
 
 /** The whole of `.github/workflows/qawolf-code-review.yml`. */
 export function renderReviewWorkflow(choices: WorkflowChoices): string {
-  const { agent, approve, cliVersion, defaultBranch, model } = choices;
+  const { agent, approve, cliVersion, defaultBranch, environment, model } =
+    choices;
   if (!isModelName(model)) throw new Error("That is not a model name.");
+  if (environment !== undefined && !isEnvironmentName(environment))
+    throw new Error("That is not an environment's name.");
   const review = renderReviewJob({
     agents: agent === "custom" ? [customSteps] : chosenInTheSkill,
     cliVersion,
     defaultBranch,
+    environment,
     fallback: { agent, model },
     filter: reviewFilter,
   });
@@ -55,5 +60,5 @@ ${renderPostJob({ approve, cliVersion })}
 
 ${renderStartJob(defaultBranch)}
 `;
-  return markWorkflow(body, { agent, approve, cliVersion, model });
+  return markWorkflow(body, { agent, approve, cliVersion, environment, model });
 }

@@ -34,14 +34,24 @@ describe("readGitHubFacts", () => {
   });
 
   it.each([
-    ["github-actions\nqa-wolf\n", true],
-    ["qa-wolf-code\n", true],
-    ["github-actions\nqa-wolf-spirit\n", false],
-  ])("finds either QA Wolf app: %j", async (stdout, expected) => {
+    ["github-actions\nqa-wolf\n", "qa-wolf"],
+    ["qa-wolf-code\n", "qa-wolf-code"],
+    ["github-actions\nqa-wolf-spirit\n", undefined],
+  ] as const)("finds either QA Wolf app: %j", async (stdout, expected) => {
     const facts = await readFacts({
       "api repos/acme/widgets/commits/main/check-suites": stdout,
     });
-    expect(facts.hasApp).toBe(expected);
+    expect(facts.app).toBe(expected);
+  });
+
+  it("finds the bot that opens the release pull requests", async () => {
+    const author = { is_bot: true, login: "app/acme-ci" };
+    const facts = await readFacts({
+      "pr list": JSON.stringify([
+        { author, headRefName: "changeset-release/main" },
+      ]),
+    });
+    expect(facts.releaseRules).toEqual(["acme-ci[bot]:changeset-release/*"]);
   });
 
   it("doesn't take silence for a yes, because only an admin can read the setting", async () => {

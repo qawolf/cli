@@ -19,11 +19,15 @@ export function renderReviewSkill({
   areas,
   facts: { linters, reviewSkills, ruleFiles },
   model,
+  reasoning = "default",
+  skip,
 }: {
   agent: ReviewAgent;
   areas: readonly RiskArea[];
   facts: RepositoryFacts;
   model: string;
+  reasoning?: string | undefined;
+  skip: readonly string[];
 }): string {
   const check = [
     ...(ruleFiles.length > 0
@@ -55,7 +59,7 @@ export function renderReviewSkill({
     .filter((path) => !/[\s,"']/.test(path));
   const isChosenHere = agent !== "custom";
   const settings = isChosenHere
-    ? `  agent: "${agent}"\n  model: "${model}"\n  reasoning: "default"\n`
+    ? `  agent: "${agent}"\n  model: "${model}"\n  reasoning: "${reasoning}"\n`
     : "";
   const aboutSettings = isChosenHere
     ? `\`agent\`, \`model\` and \`reasoning\` at the top say who reviews. \`agent\` is \`codex\`, \`claude\` or \`cursor\`, and each reads its own secret: \`OPENAI_API_KEY\`, \`ANTHROPIC_API_KEY\` or \`CURSOR_API_KEY\`. \`reasoning\` is a level the agent knows, such as \`high\`. \`default\` leaves the choice to the agent, and Cursor takes only that.\n\n`
@@ -67,6 +71,7 @@ metadata:
 ${settings}  always-slow: "${slowPaths.join(" ")}"
   auto-fix: "fast"
   auto-merge: "fast"
+  skip: "${skip.join(" ")}"
 ---
 
 # Code review
@@ -76,6 +81,8 @@ The review reads this file from the default branch. Add one plain line under a h
 \`auto-fix\` at the top says which pull requests get their blocking findings fixed without anyone asking: \`fast\` is only the Fast lane, \`all\` is the Slow lane too. In both lanes, someone who can push can reply to a finding and ask for its fix.
 
 \`auto-merge\` at the top says which pull requests merge by themselves once every required check and approval is in: \`fast\` is only the Fast lane, \`all\` is the Slow lane too, after a person approves, and \`off\` is none. Whoever opened a pull request can always turn on GitHub's own auto-merge.
+
+\`skip\` at the top names the pull requests that get no review, by who opens them: \`renovate[bot]\`, or \`release-bot:release/*\` for only those branches. Name only bots, because nobody reviews what is on this list.
 
 ${aboutSettings}${body}
 `;

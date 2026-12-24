@@ -106,6 +106,7 @@ export const reviewPostMessages = {
     count === 0
       ? "This review has no approval that is out of date."
       : "Took back this review's approval, because it was out of date.",
+  skippedCheck: "Not reviewed, as your review skill says",
   reactionRefused: (reason: string) =>
     `GitHub did not take a reaction to a comment that says the same: ${withoutPeriod(reason)}. The review still counts it.`,
   replyAnswered: (kind: string) => `Answered the reply (${kind}).`,

@@ -35,12 +35,20 @@ merged or closed, use `qawolf/code-review-setup-2`.
 ## 2. Write the files
 
 ```sh
-npx --yes @qawolf/cli@latest review init --no-pr --json
+npx --yes @qawolf/cli@latest review init --no-pr --json > "$work.json"
 ```
 
-Add `--agent codex`, `--agent claude`, `--agent cursor` or `--model <name>` only
-if the person asked for one. On a repository that is set up already, the same
-flags change the review skill. In a repository whose own package is named
+Run it once, and read the answer from that file. Add a flag only if the person
+asked for what it sets:
+
+- `--agent codex`, `--agent claude` or `--agent cursor`
+- `--model <name>`
+- `--reasoning <level>`, such as `medium`. Cursor has none.
+- `--environment <name>`, when the key belongs in a GitHub environment and not in
+  the repository's secrets.
+
+On a repository that is set up already, the same flags change what is there.
+Never edit the workflow file by hand: `init` updates it only while nobody has. In a repository whose own package is named
 `@qawolf/cli`, `npx` fails: run `npm install --global @qawolf/cli@latest`, then
 `qawolf review init --no-pr --json`.
 
@@ -82,6 +90,9 @@ The other lines at the top are settings. Change one only if the person asked:
   takes only `default`, because its level is part of the model's name.
 - `auto-fix`: `fast` fixes blocking findings in Fast pull requests without being
   asked, `all` in Slow ones too.
+- `skip`: who opens the pull requests that need no review, such as `renovate[bot]`,
+  or `release-bot:release/*` for only those branches. `init` fills in the bot that
+  opens your release pull requests. Name only bots.
 - `auto-merge`: `fast` merges Fast pull requests once every required check
   passes, `all` merges Slow ones too after a person approves, `off` merges none.
 
@@ -94,6 +105,11 @@ Ten good lines beat forty.
 Use `pullRequest.body` as it is. If you changed **Always Slow**, make that row of
 its table say what the file now says. Write the body to a file outside the
 worktree.
+
+If the repository has its own format for commit messages or titles, use it for
+both. If it has a pull request template, put the body under its headings. If a
+commit hook fails because packages are missing, install them in the worktree.
+Never skip a hook.
 
 ```sh
 git add -f -- <each path in files>

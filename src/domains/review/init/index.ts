@@ -2,7 +2,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { reviewInitMessages } from "~/core/messages/reviewInit.js";
+import { isReasoningLevel } from "~/core/review/agentSettings.js";
 import {
+  isEnvironmentName,
   isModelName,
   isReviewAgent,
   reviewAgents,
@@ -23,9 +25,11 @@ import { InitFailure, type ToolDeps } from "./tools.js";
 
 export type ReviewInitOptions = {
   agent?: string | undefined;
+  environment?: string | undefined;
   model?: string | undefined;
   /** False with `--no-pr`. */
   pr: boolean;
+  reasoning?: string | undefined;
 };
 
 export type ReviewInitDeps = ToolDeps & {
@@ -44,12 +48,21 @@ export function makeDefaultReviewInitDeps(): ReviewInitDeps {
   };
 }
 
-function readAsked({ agent, model }: ReviewInitOptions): Asked {
+function readAsked({
+  agent,
+  environment,
+  model,
+  reasoning,
+}: ReviewInitOptions): Asked {
   if (agent !== undefined && !isReviewAgent(agent))
     throw new InitFailure(reviewInitMessages.badAgent(agent, reviewAgents));
   if (model !== undefined && !isModelName(model))
     throw new InitFailure(reviewInitMessages.badModel(model));
-  return { agent, model };
+  if (environment !== undefined && !isEnvironmentName(environment))
+    throw new InitFailure(reviewInitMessages.badEnvironment(environment));
+  if (reasoning === "" || !isReasoningLevel(reasoning ?? ""))
+    throw new InitFailure(reviewInitMessages.badReasoning(reasoning ?? ""));
+  return { agent, environment, model, reasoning };
 }
 
 async function setUp(

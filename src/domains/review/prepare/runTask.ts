@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import type { ReviewAgent } from "~/core/review/setup/agents.js";
+import { skippedResult } from "~/core/review/skipRules.js";
 import type { Fs } from "~/shell/fs.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 import type { SpawnFn } from "~/shell/spawn.js";
@@ -25,10 +26,12 @@ export type PrepareDeps = {
 function prepareTask({
   agent,
   input,
+  skill,
   task,
 }: {
   agent: ReviewAgent;
   input: PrepareInput;
+  skill: string;
   task: AgentTask;
 }): Promise<Prepared> {
   switch (task.type) {
@@ -38,6 +41,7 @@ function prepareTask({
       return prepareReview(input, {
         canKeepResult: agent !== "custom",
         isBaseChanged: task.isBaseChanged,
+        skill,
       });
     case "fix-all":
     case "reply":
@@ -50,12 +54,14 @@ export async function runTask({
   deps: { connectGitHub, cwd, env, platform, spawn },
   fs,
   runner,
+  skill,
   task,
 }: {
   agent: ReviewAgent;
   deps: PrepareDeps;
   fs: Fs;
   runner: RunnerEnv;
+  skill: string;
   task: AgentTask;
 }): Promise<Prepared> {
   const folder = join(runner.RUNNER_TEMP, "qawolf-code-review");
@@ -77,10 +83,15 @@ export async function runTask({
     },
     runner,
   };
-  const prepared = await prepareTask({ agent, input, task });
+  const prepared = await prepareTask({ agent, input, skill, task });
   if (prepared.type === "nothing") return prepared;
   if (prepared.type === "kept")
-    await fs.writeFile(prepared.resultFile, JSON.stringify(prepared.result));
+    await fs.writeFile(
+      prepared.resultFile,
+      prepared.result === undefined
+        ? skippedResult
+        : JSON.stringify(prepared.result),
+    );
   const promptFile = join(folder, "prompt.md");
   await fs.writeFile(promptFile, prepared.prompt);
   await writeRunnerValues({
