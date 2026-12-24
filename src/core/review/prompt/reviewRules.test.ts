@@ -36,6 +36,7 @@ describe.each([
     expect(about).toHaveLength(1);
     expect(about[0]).toContain("database and network calls included");
     expect(about[0]).toContain("when it gets large enough here");
+    expect(about[0]).toContain("The most that the code allows");
   });
 
   it("is style, except what the team asks for itself", () => {
