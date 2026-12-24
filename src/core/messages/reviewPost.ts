@@ -138,7 +138,7 @@ export const reviewPostMessages = {
   reasonNotPosted: (reason: string) =>
     `The reason why a finding is still open could not be posted in its thread. ${reason}`,
   threadNotReopened: (refusal: Refusal) =>
-    `The thread of a finding that is still open could not be reopened: ${withoutPeriod(refusal.message)}. The reply is there.`,
+    `The thread of a finding that is still open could not be reopened: ${withoutPeriod(refusal.message)}.`,
   threadNotResolved: (refusal: Refusal) =>
     `A settled thread could not be resolved: ${withoutPeriod(refusal.message)}. The reply is there. ${isRateLimited(refusal) ? "Resolve it on the pull request." : "Giving the job contents: write lets it resolve threads."}`,
   waitingForGitHub: (waitMs: number) =>
