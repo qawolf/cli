@@ -147,7 +147,7 @@ describe("a push to a pull request with an open finding", () => {
   const refused = { body: { errors: [{ message: "Timed out" }] } };
 
   it.each([
-    ["a full review without it", "is the base branch's now", folders("one")],
+    ["a second look without it", "is the base branch's now", folders("one")],
     ["a second look at it", "still differs", folders("two")],
     ["a full review with it", "can't be compared", refused],
   ])("is %s when its file %s", async (expected, _, compared) => {

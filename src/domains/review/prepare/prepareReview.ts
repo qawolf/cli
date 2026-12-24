@@ -74,7 +74,6 @@ export async function prepareReview(
   const needsFullReview =
     written.isListCut ||
     compared.type === "failed" ||
-    left.length > 0 ||
     (state?.reviewedBaseBranch ?? baseRef) !== baseRef;
   const sinceLastRun = {
     from: lastReviewedCommit(state),
