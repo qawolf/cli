@@ -89,7 +89,7 @@ export function renderStepsLeft(
     ...(facts.isCheckRequired
       ? []
       : [
-          `${isMerged ? "Make" : "After merging, make"} the check \`${reviewCheckName}\` required on \`${defaultBranch}\` (Settings → Rules), with ${facts.app ? `the ${reviewAppNames[facts.app]} app as its source` : "the QA Wolf app as its source once installed"}. Without that, a new commit can merge before its review is done.${
+          `${isMerged ? "Make" : "After merging, make"} the check \`${reviewCheckName}\` required on \`${defaultBranch}\`. Run \`npx @qawolf/cli@latest review init\` again and it offers to do that, or do it under Settings → Rules, with ${facts.app ? `the ${reviewAppNames[facts.app]} app as its source` : "the QA Wolf app as its source once installed"}. Without that, a new commit can merge before its review is done.${
             facts.isPublic === false
               ? ""
               : " Pull requests from forks aren't reviewed, so merging one then takes someone who can bypass the rule."
