@@ -24,6 +24,8 @@ const whatToLeaveOut: readonly string[] = [
   "- Problems that were there before and that this change doesn't make worse.",
   "- Requests for more tests, comments, documents or work outside this change, unless a rule file asks for them.",
   "- A part that isn't built yet, unless the author says this change already does it.",
+  "- A harmless difference that lasts only while a deploy replaces the old version, such as an old label. Do report broken requests, wrong results, lost data, and anything that stays wrong after the deploy.",
+  "- A repeated read, loop or copy whose cost nobody would notice. Do report avoidable database or network calls, and work that grows with the data or the traffic. Say what it costs.",
   "- Praise, questions, and a summary of the change.",
   "- Lockfiles and generated files, except for a security problem, or when the source they are made from should have changed too and didn't.",
 ];
