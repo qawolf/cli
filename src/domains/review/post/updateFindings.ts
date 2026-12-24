@@ -72,6 +72,12 @@ export function openFindings(
     .map(toSummaryFinding);
 }
 
+export const ownSuggestions = (findings: readonly FindingState[]) =>
+  openFindings(
+    findings.filter(({ startedBy }) => startedBy === undefined),
+    "suggestion",
+  );
+
 /** Only what a review has seen fixed since. */
 export function lastFixOf(
   { lastFix }: ReviewState,

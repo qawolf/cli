@@ -127,8 +127,11 @@ export function findSuggestions({
   if (!canPush.has(tickedBy))
     return nothing("The person who ticked the box can't push.");
   const findings = (summary.state?.findings ?? []).filter(
-    ({ level, needsAnswer, status }) =>
-      level === "suggestion" && status === "open" && needsAnswer !== true,
+    ({ level, needsAnswer, startedBy, status }) =>
+      level === "suggestion" &&
+      status === "open" &&
+      startedBy === undefined &&
+      needsAnswer !== true,
   );
   return findings.length === 0
     ? nothing("There is no open suggestion to fix.")

@@ -42,6 +42,13 @@ describe("a problem that another reviewer already reported", () => {
     expect(checksOf(pull)).toMatchObject([{ conclusion: "success" }]);
   });
 
+  it("isn't among the suggestions that the review offers to fix", async () => {
+    const pull = pullWithComment();
+    const ours = { ...weakTest, title: "The empty list has no test" };
+    await post(pull, [agreeing(weakTest), ours], { fix: true });
+    expect(seen(pull.comments[0]?.body)).toContain("Fix the suggestion");
+  });
+
   it("goes in their thread with its reason when they posted while this review ran", async () => {
     const pull = pullWithComment();
     await post(pull, [twiceSaved]);
