@@ -1,3 +1,4 @@
+import { pluralize } from "~/core/pluralize.js";
 import { decideLane, type LaneDecision } from "~/core/review/lane.js";
 import type { FindingState, Verdict } from "~/core/review/state.js";
 
@@ -18,6 +19,12 @@ export function laneOf(
     return {
       lane: "slow",
       reason: "The author disagrees with a blocking finding.",
+    };
+  const deferred = findings.filter(({ status }) => status === "deferred");
+  if (deferred.length > 0)
+    return {
+      lane: "slow",
+      reason: `The author leaves ${pluralize(deferred.length, "blocking finding")} unfixed.`,
     };
   if (isListCut)
     return {

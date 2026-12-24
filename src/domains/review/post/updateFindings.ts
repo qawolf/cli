@@ -52,7 +52,7 @@ export async function updateFindings(
   ];
 }
 
-function toSummaryFinding(finding: FindingState): SummaryFinding {
+export function toSummaryFinding(finding: FindingState): SummaryFinding {
   return { ...finding, needsAnswer: finding.needsAnswer ?? false };
 }
 

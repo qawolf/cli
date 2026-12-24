@@ -4,6 +4,7 @@ import {
   readAnswerMarker,
   readFindingMarker,
 } from "~/core/review/render/markers.js";
+import { isUnsettled } from "~/core/review/secondLook.js";
 import type {
   FindingState,
   ReviewState,
@@ -86,7 +87,7 @@ export function findReply({
   const finding = findings.find(
     ({ commentId: posted, id }) => id === findingId && posted === first?.id,
   );
-  if (finding?.status !== "open" && finding?.status !== "disputed")
+  if (finding === undefined || !isUnsettled(finding))
     return nothing("That finding is already settled.");
 
   const counts = ({ authorLogin, authorType }: ReviewThreadComment) =>

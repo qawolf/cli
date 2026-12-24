@@ -2,6 +2,7 @@ import { posix } from "node:path";
 
 import { z } from "zod";
 
+import { isUnsettled } from "~/core/review/secondLook.js";
 import type { FindingState } from "~/core/review/state.js";
 import type { GitHubAnswer } from "~/shell/github/types.js";
 
@@ -18,9 +19,8 @@ const answerSchema = z.object({
   repository: z.record(z.string(), folderSchema),
 });
 
-function wasOnChangedLine({ commentId, status }: FindingState): boolean {
-  const isUnsettled = status === "open" || status === "disputed";
-  return isUnsettled && commentId !== undefined;
+function wasOnChangedLine(finding: FindingState): boolean {
+  return isUnsettled(finding) && finding.commentId !== undefined;
 }
 
 function folderOf(file: string): string {

@@ -4,7 +4,7 @@ import type { SummaryView } from "~/core/review/render/summaryView.js";
 import type { ReviewState } from "~/core/review/state.js";
 import type { Summary } from "~/domains/review/pullRequest/readSummary.js";
 
-import { postCheck } from "./postCheck.js";
+import { type CheckConclusion, postCheck } from "./postCheck.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 import { writeSummary } from "./writeSummary.js";
 
@@ -20,6 +20,13 @@ export type PostOutcome =
     }
   | { reason: string; type: "moved" };
 
+function conclusionOf(view: SummaryView): CheckConclusion {
+  const isBlocked =
+    view.type !== "reviewed" || view.blocking.length > 0 || view.isRestUnseen;
+  if (isBlocked) return "failure";
+  return view.toDecide.length > 0 ? "neutral" : "success";
+}
+
 /** The summary comes first, because the check links to it. */
 export async function finish(
   context: PostContext,
@@ -34,10 +41,7 @@ export async function finish(
     clients,
     commit: links.headSha,
     mergeBase,
-    passed:
-      view.type === "reviewed" &&
-      view.blocking.length === 0 &&
-      !view.isRestUnseen,
+    conclusion: conclusionOf(view),
     pullRequest: links.pullRequest,
     repositoryPath,
     text,

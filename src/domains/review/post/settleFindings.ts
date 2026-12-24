@@ -4,7 +4,10 @@ import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { reviewBotLogins } from "~/core/review/names.js";
 import { renderSettledReply } from "~/core/review/render/replies.js";
 import { shortCommit } from "~/core/review/render/links.js";
-import { settledMarker } from "~/core/review/render/markers.js";
+import {
+  readAnswerMarker,
+  settledMarker,
+} from "~/core/review/render/markers.js";
 
 import type { SettledFinding } from "./planFindings.js";
 import { required, withEitherClient } from "./required.js";
@@ -38,9 +41,14 @@ export async function settleFindings(
   const { clients, links, log } = context;
   for (const { finding, how, note, replyTo, thread } of settled) {
     if (thread === undefined || finding.commentId === undefined) continue;
+    const saysSo = (body: string) => {
+      if (how !== "deferred") return body.startsWith(settledMarker);
+      const answer = readAnswerMarker(body);
+      return answer?.kind === "defer" && answer.replyId === replyTo;
+    };
     const hasReply = thread.comments.some(
       ({ authorLogin, body }) =>
-        reviewBotLogins.includes(authorLogin) && body.startsWith(settledMarker),
+        reviewBotLogins.includes(authorLogin) && saysSo(body),
     );
     if (!hasReply) {
       const commit = shortCommit(links.headSha);

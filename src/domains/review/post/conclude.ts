@@ -5,6 +5,7 @@ import { emptyReviewState } from "~/core/review/state.js";
 
 import { approve } from "./approve.js";
 import type { Conclusion } from "./conclusion.js";
+import { decisionsFor } from "./decisionsFor.js";
 import { finish, type PostOutcome } from "./finish.js";
 import { laneOf } from "./laneOf.js";
 import { lookAtTheRest } from "./lookAtTheRest.js";
@@ -48,8 +49,10 @@ export async function conclude(
     return lookAtTheRest(context, inputs, { ...conclusion, lastLook });
   const { reviews } = inputs;
   const blocking = openFindings(findings, "blocking");
+  const toDecide = decisionsFor(inputs, findings);
   const isClean = blocking.length === 0;
   const isDone = isClean && fix === undefined;
+  const mayMerge = isDone && toDecide.length === 0;
   const { lane, reason: laneReason } = laneOf(inputs, verdict, {
     alwaysSlow,
     findings,
@@ -83,7 +86,7 @@ export async function conclude(
         };
 
   const autoMergeBy = await setAutoMerge(context, inputs, {
-    isReady: isDone && !isStaleApprovalLeft && mergesLane(autoMerge, lane),
+    isReady: mayMerge && !isStaleApprovalLeft && mergesLane(autoMerge, lane),
     needsPerson: lane === "slow" || !mayApprove || approval === "refused",
   });
 
@@ -114,6 +117,7 @@ export async function conclude(
     reviewerRefused: asked.refused,
     risk: verdict.risk,
     suggestions: openFindings(findings, "suggestion"),
+    toDecide,
     type: "reviewed",
     whereToLook: verdict.whereToLook ?? [],
   };

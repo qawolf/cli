@@ -9,10 +9,15 @@ import {
   shortCommit,
 } from "./links.js";
 import { neutraliseLine } from "./neutralise.js";
-import type { ReviewedView, SummaryFinding } from "./summaryView.js";
+import type {
+  ReviewedView,
+  SummaryDecision,
+  SummaryFinding,
+} from "./summaryView.js";
 import { clipWords, startSentence } from "./words.js";
 
 const maxListed = 5;
+const maxQuotedWords = 30;
 
 function linkTo(finding: SummaryFinding, links: LinkBase): string {
   const title = neutraliseLine(startSentence(clipWords(finding.title, 12)), {
@@ -48,6 +53,33 @@ export function renderFindings(
       .map((one) => `${renderItem(one, links)} (suggestion)`),
   ];
   return items.length === 0 ? undefined : items.join("\n");
+}
+
+function quote(text: string): string {
+  const ownWords = text
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith(">"))
+    .join(" ");
+  return neutraliseLine(clipWords(ownWords, maxQuotedWords));
+}
+
+function renderDecision(
+  { said, ...finding }: SummaryDecision,
+  links: LinkBase,
+): string {
+  const item = `- ${linkTo(finding, links)}`;
+  return said === undefined
+    ? item
+    : `${item}: ${neutraliseLine(said.by)} [said](${commentUrl(links, said.commentId)}) “${quote(said.text)}”`;
+}
+
+export function renderDecisions(
+  { blocking, toDecide }: Pick<ReviewedView, "blocking" | "toDecide">,
+  links: LinkBase,
+): string | undefined {
+  if (toDecide.length === 0 || blocking.length > 0) return undefined;
+  const items = toDecide.map((one) => renderDecision(one, links));
+  return `**Not fixed here.** Approve only if that’s OK:\n\n${items.join("\n")}`;
 }
 
 export function renderLastFix(

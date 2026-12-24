@@ -3,6 +3,7 @@ import { maxFixPasses } from "~/core/review/names.js";
 import { renderAnswer } from "~/core/review/render/replies.js";
 import { shortCommit } from "~/core/review/render/links.js";
 import type { AnswerKind } from "~/core/review/render/markers.js";
+import { isUpToPerson } from "~/core/review/secondLook.js";
 import type { FindingState } from "~/core/review/state.js";
 import {
   findReply,
@@ -19,8 +20,10 @@ function kindOf(
   { action }: Answer,
   { finding, hasHeld }: FoundReply,
 ): AnswerKind {
+  const isBlocking = finding.level === "blocking";
+  if (action === "defer") return isBlocking ? "defer" : "settle";
   if (action !== "hold" || !hasHeld) return action;
-  return finding.level === "blocking" ? "dispute" : "settle";
+  return isBlocking ? "dispute" : "settle";
 }
 
 export async function postReply(
@@ -43,7 +46,7 @@ export async function postReply(
     throw new PostingError(
       reviewPostMessages.noAnswer("It names another finding."),
     );
-  if (finding.status === "disputed" && ["dispute", "hold"].includes(kind))
+  if (isUpToPerson(finding) && ["defer", "dispute", "hold"].includes(kind))
     return "A person already decides on that finding.";
 
   const said = reviewPostMessages.replyAnswered(kind);
@@ -61,15 +64,17 @@ export async function postReply(
     findings.map((one) => (one.id === finding.id ? { ...one, status } : one));
 
   switch (kind) {
+    case "defer":
     case "settle": {
-      const note =
-        answer?.action === "hold"
-          ? "It’s a suggestion, so you decide."
-          : (answer?.note ?? "");
+      const how = kind === "defer" ? "deferred" : "answered";
+      const isOwnChoice = kind === "settle" && answer?.action !== "settle";
+      const note = isOwnChoice
+        ? "It’s a suggestion, so you decide."
+        : (answer?.note ?? "");
       await settleFindings(context, [
-        { finding, how: "answered", note, replyTo: commentId, thread },
+        { finding, how, note, replyTo: commentId, thread },
       ]);
-      await concludeWith({ findings: withStatus("answered") });
+      await concludeWith({ findings: withStatus(how) });
       return said;
     }
     case "hold":

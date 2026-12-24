@@ -14,6 +14,10 @@ export type SummaryFinding = {
   why?: string | undefined;
 };
 
+export type SummaryDecision = SummaryFinding & {
+  said?: { by: string; commentId: number; text: string } | undefined;
+};
+
 export type SummaryReviewer = {
   /** `runs-owner` or `acme/payments`, without the @. */
   handle: string;
@@ -39,6 +43,7 @@ export type ReviewedView = {
   reviewerRefused: boolean;
   risk?: string | undefined;
   suggestions: SummaryFinding[];
+  toDecide: SummaryDecision[];
   type: "reviewed";
   whereToLook: NonNullable<ReviewResult["whereToLook"]>;
 };

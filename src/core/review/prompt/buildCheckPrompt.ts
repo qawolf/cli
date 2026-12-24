@@ -70,7 +70,7 @@ export function buildCheckPrompt({
       JSON.stringify(exampleResult, undefined, 2),
       "```",
       "",
-      `**Every blocking finding is settled, or its \`status\` is \`disputed\`:** don't write that. Read \`${nextPrompt}\` and follow it from start to end. It holds your instructions for the look at everything that is new, and for the result to write.`,
+      `**Every blocking finding is settled, or its \`status\` is \`disputed\` or \`deferred\`:** don't write that. Read \`${nextPrompt}\` and follow it from start to end. It holds your instructions for the look at everything that is new, and for the result to write.`,
     ],
   ]);
 }

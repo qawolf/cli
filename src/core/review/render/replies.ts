@@ -13,15 +13,28 @@ export function renderSettledReply({
   replyTo,
 }: {
   commit: string;
-  how: "answered" | "fixed" | "left";
+  how: "answered" | "deferred" | "fixed" | "left";
   note: string;
   /** The reply that settled it, when one did. */
   replyTo?: number | undefined;
 }): string {
-  const opening = how === "fixed" ? `Fixed in ${commit}.` : "OK, resolved.";
-  const marker =
-    replyTo === undefined ? "" : `${answerMarkerOf(replyTo, "settle")}\n`;
-  return `${settledMarker}\n${marker}${opening} ${sayNote(note)}`;
+  const isDeferred = how === "deferred";
+  const openings = {
+    answered: "OK, resolved.",
+    deferred:
+      "OK, not in this pull request. A person decides if it can merge without the fix.",
+    fixed: `Fixed in ${commit}.`,
+    left: "OK, resolved.",
+  };
+  return [
+    isDeferred ? undefined : settledMarker,
+    replyTo === undefined
+      ? undefined
+      : answerMarkerOf(replyTo, isDeferred ? "defer" : "settle"),
+    `${openings[how]} ${sayNote(note)}`,
+  ]
+    .filter((line) => line !== undefined)
+    .join("\n");
 }
 
 /** An answer that leaves the finding open. `note` is the agent's. */
@@ -31,7 +44,7 @@ export function renderAnswer({
   opening = "",
   replyTo,
 }: {
-  kind: Exclude<AnswerKind, "settle">;
+  kind: Exclude<AnswerKind, "defer" | "settle">;
   note?: string;
   /** Ours, so it is posted as it is. */
   opening?: string;

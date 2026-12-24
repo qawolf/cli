@@ -1,7 +1,9 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { findingIdOf } from "~/core/review/findingId.js";
 import type { Finding, ReviewResult } from "~/core/review/result.js";
+import { isUnsettled, isUpToPerson } from "~/core/review/secondLook.js";
 import type { FindingState } from "~/core/review/state.js";
+import { isTeamReply } from "~/domains/review/pullRequest/isTeamReply.js";
 import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
 
 import type { ReviewInputs } from "./types.js";
@@ -9,7 +11,7 @@ import type { ReviewInputs } from "./types.js";
 export type NewFinding = { finding: Finding; id: string };
 export type SettledFinding = {
   finding: FindingState;
-  how: "answered" | "fixed" | "left";
+  how: "answered" | "deferred" | "fixed" | "left";
   note: string;
   /** The reply this answers, when it isn't a new review that settles it. */
   replyTo?: number | undefined;
@@ -29,7 +31,7 @@ export type FindingsPlan = {
 
 type Conversation = Pick<ReviewInputs, "canPush" | "threads">;
 
-const threadOf = (
+export const threadOf = (
   { commentId }: FindingState,
   threads: Conversation["threads"],
 ): ReviewThread | undefined =>
@@ -44,17 +46,24 @@ function planSettled(
 ): Pick<FindingsPlan, "answeredByNobody" | "toSettle"> {
   const toSettle = new Map<string, SettledFinding>();
   const answeredByNobody: string[] = [];
-  for (const { how, id, note } of settled) {
+  for (const { how: said, id, note } of settled) {
     const finding = known.find((one) => one.id === id);
-    if (finding?.status !== "open" && finding?.status !== "disputed") continue;
+    if (finding === undefined || !isUnsettled(finding)) continue;
+    if (said === "deferred" && isUpToPerson(finding)) continue;
+    const how =
+      said === "deferred" && finding.level === "suggestion" ? "answered" : said;
     const thread = threadOf(finding, threads);
-    const hasReply =
-      thread?.comments.some(
-        ({ authorLogin, authorType }) =>
-          authorType === "person" && canPush.has(authorLogin),
-      ) ?? false;
-    if (how === "answered" && !hasReply) answeredByNobody.push(finding.id);
-    else toSettle.set(id, { finding, how, note, thread });
+    const reply = thread?.comments.findLast(isTeamReply(canPush));
+    if (how !== "fixed" && reply === undefined)
+      answeredByNobody.push(finding.id);
+    else
+      toSettle.set(id, {
+        finding,
+        how,
+        note,
+        replyTo: how === "deferred" ? reply?.id : undefined,
+        thread,
+      });
   }
   return { answeredByNobody, toSettle: [...toSettle.values()] };
 }
@@ -102,10 +111,7 @@ export function planFindings(
   const known = previous.map((finding): FindingState => {
     const done = toSettle.find((one) => one.finding.id === finding.id);
     if (done)
-      return {
-        ...finding,
-        status: done.how === "answered" ? "answered" : "fixed",
-      };
+      return { ...finding, status: done.how === "left" ? "fixed" : done.how };
     const again = reported.get(finding.id);
     if (again === undefined || finding.status !== "open") return finding;
     // A blocking finding never turns into a suggestion without being settled.

@@ -5,6 +5,7 @@ import { shortCommit } from "./links.js";
 import { summaryMarker } from "./markers.js";
 import { renderLane, renderReviewer } from "./summaryLane.js";
 import {
+  renderDecisions,
   renderFindings,
   renderFixAll,
   renderLastFix,
@@ -32,6 +33,7 @@ function partsOfReviewed(
     renderLastFix(view, links),
     renderFixAll(view),
     isRestUnseen ? undefined : renderLane(view),
+    renderDecisions(view, links),
     ...(isReviewersTurn
       ? [renderReviewer(view), renderWhereToLook(view, links)]
       : []),

@@ -10,7 +10,7 @@ const findingStateSchema = z.object({
   line: z.number().int().positive(),
   /** The author has to decide something before it can be fixed. */
   needsAnswer: z.boolean().optional(),
-  status: z.enum(["open", "fixed", "answered", "disputed"]),
+  status: z.enum(["open", "fixed", "answered", "deferred", "disputed"]),
   title: z.string(),
   /** Kept only when GitHub took no comment on its line, so the summary has to say it. */
   why: z.string().optional(),
