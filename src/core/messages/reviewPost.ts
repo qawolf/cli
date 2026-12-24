@@ -132,7 +132,7 @@ export const reviewPostMessages = {
   slowNotFixed:
     "This pull request is Slow, so nothing is fixed without being asked. Reply to a finding to ask for its fix, or set auto-fix to all in the review skill.",
   threadNotResolved: (refusal: Refusal) =>
-    `A settled thread could not be resolved: ${withoutPeriod(refusal.message)}. The reply is there. ${isRateLimited(refusal) ? "The next review tries again." : "Giving the job contents: write lets it resolve threads."}`,
+    `A settled thread could not be resolved: ${withoutPeriod(refusal.message)}. The reply is there. ${isRateLimited(refusal) ? "Resolve it on the pull request." : "Giving the job contents: write lets it resolve threads."}`,
   waitingForGitHub: (waitMs: number) =>
     `GitHub asked this job to slow down. Trying again in ${Math.ceil(waitMs / 1000)} seconds.`,
 };

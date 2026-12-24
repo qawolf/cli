@@ -69,12 +69,12 @@ export async function conclude(
       ? await pickReviewer(context, inputs, verdict.owners ?? [])
       : undefined;
 
+  if (isDone) await releaseHeldRuns(context, inputs);
   const isApproving = lane === "fast" && isDone && mayApprove;
   if (isApproving) context.clients.stopWaiting();
   // GitHub counts an approval of an older commit, so look once more right before.
   const reason = await readMove();
   if (reason !== undefined) return { reason, type: "moved" };
-  if (isDone) await releaseHeldRuns(context, inputs);
   const approval = isApproving ? await approve(context, reviews) : "fine";
   const asked =
     pick && isDone
