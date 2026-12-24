@@ -1,8 +1,6 @@
-import { posix } from "node:path";
-
 import { reviewInitMessages } from "~/core/messages/reviewInit.js";
 import { readAgentSettings } from "~/core/review/agentSettings.js";
-import { readAutoMerge, runsAfterMerge } from "~/core/review/autoMerge.js";
+import { readAutoMerge } from "~/core/review/autoMerge.js";
 import {
   mergeTokenName,
   reviewSkillPath,
@@ -24,17 +22,22 @@ import {
 import type { PullRequestFacts } from "~/core/review/setup/renderPullRequestBody.js";
 import { readWorkflowMark } from "~/core/review/setup/workflowMarker.js";
 
-import { findMissingSecrets } from "./findMissingSecrets.js";
 import { findSignedInAgents } from "./findSignedInAgents.js";
 import type { GitHubFacts } from "./github.js";
 import { planSkillFile } from "./planSkillFile.js";
-import { readOtherWorkflows } from "./readOtherWorkflows.js";
+import { readKeyFacts } from "./readKeyFacts.js";
+import {
+  namesOfThoseAfterMerge,
+  readOtherWorkflows,
+} from "./readOtherWorkflows.js";
 import type { Source } from "./sources.js";
 import { InitFailure, type ToolDeps } from "./tools.js";
 
 export type Asked = {
   agent: ReviewAgent | undefined;
+  environment: string | undefined;
   model: string | undefined;
+  reasoning: string | undefined;
 };
 
 export type Plan = {
@@ -77,6 +80,7 @@ export async function buildPlan({
   });
   const versions = chooseVersions({
     agent: pick.agent,
+    askedEnvironment: asked.environment,
     askedModel: asked.model,
     cliVersion,
     defaultModel: agentFacts[pick.agent].defaultModel,
@@ -89,14 +93,11 @@ export async function buildPlan({
   if (workflow.type === "foreign")
     throw new InitFailure(reviewInitMessages.foreignWorkflow);
 
-  const writes =
-    "content" in workflow
-      ? [{ content: workflow.content, path: reviewWorkflowPath }]
-      : [];
   const planned = await planSkillFile({
     agent: pick.agent,
     asked,
     model: versions.model,
+    releaseRules: github.releaseRules,
     skill,
     source,
   });
@@ -108,17 +109,29 @@ export async function buildPlan({
   });
   if (workflow.type === "edited" && !isApplied)
     throw new InitFailure(reviewInitMessages.settingsNotApplied);
-  writes.push(...planned.writes);
   const chosen = readAgentSettings({
     fallback: { agent: pick.agent, model: versions.model },
     skill: planned.text,
   });
+  if (chosen.type === "unusable")
+    throw new InitFailure(reviewInitMessages.badSetting(chosen));
   // What the file that will be there reads, whoever wrote it.
   const text = "content" in workflow ? workflow.content : (existing ?? "");
+  const writes = [
+    ...(text === existing ? [] : [{ content: text, path: reviewWorkflowPath }]),
+    ...planned.writes,
+  ];
   return {
     facts: {
       ...github,
       ...versions,
+      ...(await readKeyFacts(deps, {
+        agent: pick.agent,
+        environment: versions.environment,
+        repository,
+        secrets: github.secrets,
+        workflow: text,
+      })),
       agent: pick.agent,
       agentWhy: pick.why,
       areas: planned.areas,
@@ -127,16 +140,9 @@ export async function buildPlan({
       hasMergeToken: github.secrets.has(mergeTokenName),
       isSkillUpdated: planned.isSkillUpdated,
       isWorkflowKept: workflow.type === "edited",
-      missingSecrets: findMissingSecrets({
-        agent: pick.agent,
-        secrets: github.secrets,
-        workflow: text,
-      }),
-      model: chosen.type === "ok" ? chosen.settings.model : versions.model,
+      model: chosen.settings.model,
       repository,
-      workflowsAfterMerge: otherWorkflows
-        .filter(({ text: workflowText }) => runsAfterMerge(workflowText))
-        .map(({ path }) => posix.basename(path)),
+      workflowsAfterMerge: namesOfThoseAfterMerge(otherWorkflows),
     },
     isUpdate: existing !== undefined,
     writes,

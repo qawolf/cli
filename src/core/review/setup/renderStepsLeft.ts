@@ -1,5 +1,9 @@
 import { listSome } from "~/core/review/listSome.js";
-import { mergeTokenName, reviewCheckName } from "~/core/review/names.js";
+import {
+  mergeTokenName,
+  reviewAppNames,
+  reviewCheckName,
+} from "~/core/review/names.js";
 
 import type { PullRequestFacts } from "./renderPullRequestBody.js";
 
@@ -46,17 +50,24 @@ export function renderStepsLeft(
   facts: PullRequestFacts,
   { isMerged }: { isMerged: boolean },
 ): string[] {
-  const { agent, defaultBranch, repository } = facts;
+  const { agent, defaultBranch, environment, repository } = facts;
+  const inEnvironment =
+    environment === undefined ? "" : ` --env ${environment}`;
   const secrets = facts.missingSecrets.map(
     (name) =>
-      `${facts.isSecretListRead ? "Add" : "Check that there is"} the \`${name}\` secret: \`gh secret set ${name} --repo ${repository}\`, then paste the key when it asks.`,
+      `${facts.isSecretListRead ? "Add" : "Check that there is"} the \`${name}\` secret: \`gh secret set ${name} --repo ${repository}${inEnvironment}\`, then paste the key when it asks.`,
   );
   return [
     ...(agent === "custom" && !isMerged
       ? ['Put your agent\'s command in the "Review with your agent" step.']
       : []),
+    ...(environment === undefined || facts.isEnvironmentThere
+      ? []
+      : [
+          `Make the environment \`${environment}\` (Settings → Environments), and let only \`${defaultBranch}\` deploy to it. Then no other branch can read the key.`,
+        ]),
     ...secrets,
-    ...(facts.hasApp
+    ...(facts.app
       ? []
       : [
           `Install the [QA Wolf app](${appUrl}) on this repository, if it isn't there. It can't open your files; it sees pull requests, changed lines included. Without it, reviews post as GitHub Actions.`,
@@ -78,7 +89,7 @@ export function renderStepsLeft(
     ...(facts.isCheckRequired
       ? []
       : [
-          `${isMerged ? "Make" : "After merging, make"} the check \`${reviewCheckName}\` required on \`${defaultBranch}\` (Settings → Rules), with the QA Wolf app as its source once installed. Without that, a new commit can merge before its review is done.${
+          `${isMerged ? "Make" : "After merging, make"} the check \`${reviewCheckName}\` required on \`${defaultBranch}\`. Run \`npx @qawolf/cli@latest review init\` again and it offers to do that, or do it under Settings → Rules, with ${facts.app ? `the ${reviewAppNames[facts.app]} app as its source` : "the QA Wolf app as its source once installed"}. Without that, a new commit can merge before its review is done.${
             facts.isPublic === false
               ? ""
               : " Pull requests from forks aren't reviewed, so merging one then takes someone who can bypass the rule."

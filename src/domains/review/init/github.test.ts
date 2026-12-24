@@ -34,14 +34,59 @@ describe("readGitHubFacts", () => {
   });
 
   it.each([
-    ["github-actions\nqa-wolf\n", true],
-    ["qa-wolf-code\n", true],
-    ["github-actions\nqa-wolf-spirit\n", false],
-  ])("finds either QA Wolf app: %j", async (stdout, expected) => {
+    ["github-actions\nqa-wolf\n", "qa-wolf"],
+    ["qa-wolf-code\n", "qa-wolf-code"],
+    ["github-actions\nqa-wolf-spirit\n", undefined],
+  ] as const)("finds either QA Wolf app: %j", async (stdout, expected) => {
     const facts = await readFacts({
       "api repos/acme/widgets/commits/main/check-suites": stdout,
     });
-    expect(facts.hasApp).toBe(expected);
+    expect(facts.app).toBe(expected);
+  });
+
+  const fromAnyone = { context: "QA Wolf Code Review" };
+  const fromApp = { ...fromAnyone, integration_id: 65579 };
+  const rulesWith = (check: object) => ({
+    "api repos/acme/widgets/rules/branches/main": JSON.stringify([
+      { type: "deletion" },
+      { parameters: { required_status_checks: [check] }, type: "x" },
+    ]),
+  });
+  const withApp = {
+    "api repos/acme/widgets/commits/main/check-suites": "qa-wolf\n",
+  };
+  it.each([
+    ["any source, with no app", rulesWith(fromAnyone), true],
+    [
+      "any source, with the app",
+      { ...rulesWith(fromAnyone), ...withApp },
+      false,
+    ],
+    ["the app", { ...rulesWith(fromApp), ...withApp }, true],
+    ["another check", rulesWith({ context: "test" }), false],
+    [
+      "the app, in an older branch protection",
+      {
+        "api repos/acme/widgets/branches/main/protection": JSON.stringify({
+          checks: [{ app_id: 65579, context: "QA Wolf Code Review" }],
+        }),
+        ...withApp,
+      },
+      true,
+    ],
+  ])("reads if the check is required: %s", async (_, answers, expected) => {
+    const facts = await readFacts(answers);
+    expect(facts.isCheckRequired).toBe(expected);
+  });
+
+  it("finds the bot that opens the release pull requests", async () => {
+    const author = { is_bot: true, login: "app/acme-ci" };
+    const facts = await readFacts({
+      "pr list": JSON.stringify([
+        { author, headRefName: "changeset-release/main" },
+      ]),
+    });
+    expect(facts.releaseRules).toEqual(["acme-ci[bot]:changeset-release/*"]);
   });
 
   it("doesn't take silence for a yes, because only an admin can read the setting", async () => {

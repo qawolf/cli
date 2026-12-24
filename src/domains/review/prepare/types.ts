@@ -20,7 +20,7 @@ export type Prepared =
       headSha: string;
       mergeBase: string;
       prompt: string;
-      result: CheckResult | ReviewResult;
+      result: CheckResult | ReviewResult | undefined;
       resultFile: string;
       type: "kept";
     }

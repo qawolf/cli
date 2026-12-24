@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { reviewSkillPath } from "~/core/review/names.js";
+import { skippedResult } from "~/core/review/skipRules.js";
 import { emptyReviewState, type ReviewState } from "~/core/review/state.js";
 import { makeTmpDirTracker } from "~/shell/tmpDir.testUtils.js";
 
@@ -99,6 +100,24 @@ describe("qawolf review prepare", () => {
     const refused = await prepare();
     expect(refused.result?.error).toContain("`agent: gemini`");
     expect(refused.output).toBe("");
+  });
+
+  it("starts no agent for a pull request that the skill skips, unless someone asks", async () => {
+    const { prepare, repository } = await setUp();
+    await writeSkill(
+      repository.checkout,
+      '---\nmetadata:\n  skip: "renovate[bot] sam:fix"\n---\n',
+    );
+    const { environment, output, read } = await prepare();
+    expect(valuesOf(output)).toContain("run=true");
+    expect(output).not.toMatch(/^agent<</m);
+    expect(environment).not.toContain("result.json");
+    expect(await read("result.json")).toBe(skippedResult);
+    const asked = await prepare({
+      eventName: "workflow_dispatch",
+      payload: { inputs: { "pull-request": "12" } },
+    });
+    expect(valuesOf(asked.output)).toContain("agent=codex");
   });
 
   it("does the same when it runs twice", async () => {

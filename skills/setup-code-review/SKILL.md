@@ -8,8 +8,9 @@ compatibility: Requires git, Node 24 and a GitHub remote. Uses the GitHub CLI (g
 # Set up QA Wolf Code Review
 
 The end result is one pull request with a review workflow and a review skill
-that fits this repository. Do it without asking questions. Ask the person only
-when a command fails and nothing below gets you past it.
+that fits this repository. Get there without asking questions. Ask the person only
+when a command fails and nothing below gets you past it, and in steps 5 and 6,
+after the pull request is open. Put the questions of both steps in one message.
 
 Never ask for, read or print an API key or token. The person adds secrets
 themselves.
@@ -35,12 +36,20 @@ merged or closed, use `qawolf/code-review-setup-2`.
 ## 2. Write the files
 
 ```sh
-npx --yes @qawolf/cli@latest review init --no-pr --json
+npx --yes @qawolf/cli@latest review init --no-pr --json > "$work.json"
 ```
 
-Add `--agent codex`, `--agent claude`, `--agent cursor` or `--model <name>` only
-if the person asked for one. On a repository that is set up already, the same
-flags change the review skill. In a repository whose own package is named
+Run it once, and read the answer from that file. Add a flag only if the person
+asked for what it sets:
+
+- `--agent codex`, `--agent claude` or `--agent cursor`
+- `--model <name>`
+- `--reasoning <level>`, such as `medium`. Cursor has none.
+- `--environment <name>`, when the key belongs in a GitHub environment and not in
+  the repository's secrets.
+
+On a repository that is set up already, the same flags change what is there.
+Never edit the workflow file by hand: `init` updates it only while nobody has. In a repository whose own package is named
 `@qawolf/cli`, `npx` fails: run `npm install --global @qawolf/cli@latest`, then
 `qawolf review init --no-pr --json`.
 
@@ -82,6 +91,9 @@ The other lines at the top are settings. Change one only if the person asked:
   takes only `default`, because its level is part of the model's name.
 - `auto-fix`: `fast` fixes blocking findings in Fast pull requests without being
   asked, `all` in Slow ones too.
+- `skip`: who opens the pull requests that need no review, such as `renovate[bot]`,
+  or `release-bot:release/*` for only those branches. `init` fills in the bot that
+  opens your release pull requests. Name only bots.
 - `auto-merge`: `fast` merges Fast pull requests once every required check
   passes, `all` merges Slow ones too after a person approves, `off` merges none.
 
@@ -92,8 +104,13 @@ Ten good lines beat forty.
 ## 4. Open the one pull request
 
 Use `pullRequest.body` as it is. If you changed **Always Slow**, make that row of
-its table say what the file now says. Write the body to a file outside the
+its table say what the file now says, the reason included. Write the body to a file outside the
 worktree.
+
+If the repository has its own format for commit messages or titles, use it for
+both. If it has a pull request template, put the body under its headings. If a
+commit hook fails because packages are missing, install them in the worktree.
+Never skip a hook.
 
 ```sh
 git add -f -- <each path in files>
@@ -109,9 +126,34 @@ and the body to paste.
 Then remove the worktree (`git worktree remove "$work"`) and tell the person the
 pull request's link and the steps under "What only you can do".
 
-## 5. Help with the merge token
+## 5. Offer the steps on GitHub
 
-Skip this unless those steps ask for `QAWOLF_MERGE_TOKEN`. Tell the person what
+`canFinish` in the JSON lists the steps that `init` can do on GitHub, each as a
+question. Show the person all of them and ask once if you should do them. After a
+yes to all, run this in any checkout of the repository. It reads the files that
+you pushed, so it works before and after the merge:
+
+```sh
+npx --yes @qawolf/cli@latest review init --finish --json
+```
+
+`finished` names the steps it did: `environment`, `auto-merge` or
+`required-check`. `status` is `unchanged` then, because the files stay the same.
+
+After a yes to only some, leave the others out by giving the person the
+matching steps to do by hand. Never run `--finish` without a yes: it changes the
+repository's settings.
+
+Adding a key is always the person's own step. Give them the command, and tell
+them to paste the key in their own terminal, never in this chat.
+
+Once the pull request is merged, run the same command again without `--finish`.
+`canFinish` then holds the last step, which makes the check required. Ask again
+before you do it.
+
+## 6. Help with the merge token
+
+Skip this unless `stepsLeft` asks for `QAWOLF_MERGE_TOKEN`. Tell the person what
 it is for: with it, the review can merge and their workflows still run. Offer to
 do it with them now. If they'd rather not, the author of each pull request turns
 on auto-merge.

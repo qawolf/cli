@@ -3,11 +3,13 @@ import { renderPullRequestBody } from "~/core/review/setup/renderPullRequestBody
 import type { CommandContext } from "~/shell/commandContext.js";
 
 import { buildPlan, type Plan } from "./buildPlan.js";
+import { finishSetup } from "./finishSetup.js";
 import { findSetupBranch } from "./findSetupBranch.js";
 import type { ReviewInitDeps } from "./index.js";
 import { compareLink, openPullRequest } from "./openPullRequest.js";
 import { pushSetupCommit } from "./pushSetupCommit.js";
 import { fetchBranch, type Repository } from "./readRepository.js";
+import { removeDoneSteps } from "./removeDoneSteps.js";
 import { report } from "./report.js";
 import { commitSource } from "./sources.js";
 
@@ -16,11 +18,13 @@ type PlanOf = Omit<Parameters<typeof buildPlan>[0], "source">;
 export async function setUpByPullRequest({
   ctx,
   deps,
+  isFinishAsked,
   planOf,
   repository,
 }: {
   ctx: CommandContext;
   deps: ReviewInitDeps;
+  isFinishAsked: boolean;
   planOf: PlanOf;
   repository: Repository;
 }): Promise<void> {
@@ -31,13 +35,21 @@ export async function setUpByPullRequest({
       source: await commitSource(deps, repository, ref),
     });
 
+  const finish = (plan: Plan, isMerged: boolean) =>
+    finishSetup(ctx, deps, {
+      isFinishAsked,
+      isGhReady: github.isGhReady,
+      isMerged,
+      plan,
+    });
+
   const defaultRef = await fetchBranch(deps, repository, defaultBranch);
   const onDefault = await planFrom(defaultRef);
   if (onDefault.writes.length === 0) {
     const message = reviewInitMessages.inPlace;
     report(
       ctx,
-      onDefault,
+      await finish(onDefault, true),
       { message, status: "unchanged" },
       { isMerged: true },
     );
@@ -53,7 +65,8 @@ export async function setUpByPullRequest({
   const base = branch.isPushed
     ? await fetchBranch(deps, repository, branch.name)
     : defaultRef;
-  const plan = branch.isPushed ? await planFrom(base) : onDefault;
+  const before = branch.isPushed ? await planFrom(base) : onDefault;
+  const plan = await finish(before, false);
   const verb = onDefault.isUpdate ? "Update" : "Set up";
   const text = {
     body: renderPullRequestBody({
@@ -84,6 +97,12 @@ export async function setUpByPullRequest({
       report(ctx, plan, opened, { isMerged: false });
       return;
     }
+    if (branch.url)
+      await removeDoneSteps(ctx, deps, {
+        after: plan.facts,
+        before: before.facts,
+        url: branch.url,
+      });
     const message = branch.url
       ? reviewInitMessages.alreadyOpen(url)
       : reviewInitMessages.alreadyPushed(branch.name, url);

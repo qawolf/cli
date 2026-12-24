@@ -10,17 +10,18 @@ import type { Fs } from "~/shell/fs.js";
 
 import { PrepareFailure } from "./failure.js";
 
-export async function chooseAgent({
-  checkout,
-  fallback,
-  fs,
-}: {
-  checkout: string;
-  fallback: Pick<AgentSettings, "agent" | "model">;
-  fs: Fs;
-}): Promise<AgentSettings> {
+export async function readSkill(fs: Fs, checkout: string): Promise<string> {
   const path = join(checkout, reviewSkillPath);
-  const skill = (await fs.pathExists(path)) ? await fs.readFile(path) : "";
+  return (await fs.pathExists(path)) ? fs.readFile(path) : "";
+}
+
+export function chooseAgent({
+  fallback,
+  skill,
+}: {
+  fallback: Pick<AgentSettings, "agent" | "model">;
+  skill: string;
+}): AgentSettings {
   const read = readAgentSettings({ fallback, skill });
   if (read.type === "ok") return read.settings;
   throw new PrepareFailure(

@@ -1,11 +1,11 @@
 import { reviewWorkflowPath } from "~/core/review/names.js";
 
-import type { AgentSteps } from "./types.js";
+import { type AgentSteps, whenAgentIs } from "./types.js";
 
 export const customSteps: AgentSteps = {
   install: `      # Install your agent here, before its key is set. Pin its version.`,
   run: `      - name: Review with your agent
-        if: steps.prepare.outputs.run == 'true'
+        if: ${whenAgentIs("custom")}
         env:
           AGENT_API_KEY: \${{ secrets.AGENT_API_KEY }}
         run: |

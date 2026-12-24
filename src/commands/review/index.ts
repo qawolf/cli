@@ -19,7 +19,14 @@ import {
 } from "~/domains/review/prepare/index.js";
 import type { SignalRegistry } from "~/shell/signals/createSignalRegistry.js";
 
-type InitFlags = { codingAgent?: string; model?: string; pr: boolean };
+type InitFlags = {
+  codingAgent?: string;
+  environment?: string;
+  finish?: boolean;
+  model?: string;
+  pr: boolean;
+  reasoning?: string;
+};
 type PostFlags = {
   approve: boolean;
   fix: boolean;
@@ -45,6 +52,12 @@ export function registerReviewCommand(
       `One of ${reviewAgents.join(", ")} (--agent <agent> works too)`,
     )
     .option("--model <model>", "The model the agent reviews with")
+    .option("--reasoning <level>", "How hard it thinks, such as high")
+    .option(
+      "--environment <name>",
+      "The GitHub environment that holds the agent's key",
+    )
+    .option("--finish", "Do the steps left on GitHub without asking")
     .option("--no-pr", "Write the files here and open no pull request")
     .addHelpText(
       "after",
@@ -54,11 +67,11 @@ Examples:
   $ qawolf review init --agent claude
   $ qawolf review init --no-pr`,
     )
-    .action(({ codingAgent, model, pr }: InitFlags, command: Command) =>
+    .action(({ codingAgent, ...options }: InitFlags, command: Command) =>
       withContext(signals, (ctx) =>
         handleReviewInit(
           ctx,
-          { agent: codingAgent, model, pr },
+          { agent: codingAgent, ...options },
           makeDefaultReviewInitDeps(),
         ),
       )({}, command),

@@ -15,6 +15,11 @@ export const reviewAppNames: Record<ReviewApp, string> = {
   "qa-wolf-code": "QA Wolf Code",
 };
 
+export const reviewAppIds: Record<ReviewApp, number> = {
+  "qa-wolf": 65579,
+  "qa-wolf-code": 5726537,
+};
+
 /** Every login this review can post as. State is read only from comments these wrote. */
 export const reviewBotLogins: readonly string[] = [
   "qa-wolf-code[bot]",

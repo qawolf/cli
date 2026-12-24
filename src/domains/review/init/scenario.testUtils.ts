@@ -18,7 +18,7 @@ export const removeScratches = async () => {
 
 export const init = (
   { ctx, deps }: Scratch,
-  options: { agent?: string; model?: string; pr?: boolean } = {},
+  options: Partial<Parameters<typeof handleReviewInit>[1]> = {},
 ) => handleReviewInit(ctx, { pr: true, ...options }, deps);
 
 /** Why a run stopped, if it did. */

@@ -27,12 +27,14 @@ export async function planSkillFile({
   agent,
   asked,
   model,
+  releaseRules,
   skill,
   source,
 }: {
   agent: ReviewAgent;
   asked: Asked;
   model: string;
+  releaseRules: readonly string[];
   skill: string | undefined;
   source: Source;
 }): Promise<SkillPlan> {
@@ -52,6 +54,8 @@ export async function planSkillFile({
     areas,
     facts: readRepositoryFacts(source.files),
     model,
+    reasoning: asked.reasoning,
+    skip: releaseRules,
   });
   return {
     areas,

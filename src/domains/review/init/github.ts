@@ -1,8 +1,14 @@
 import { z } from "zod";
 
-import { isReviewApp, reviewCheckName } from "~/core/review/names.js";
+import { isReviewApp, type ReviewApp } from "~/core/review/names.js";
+import {
+  findReleaseRules,
+  releaseBranchSearches,
+} from "~/core/review/skipRules.js";
 
 import { makeTool, type Tool, type ToolDeps } from "./tools.js";
+import { parsed } from "./parsed.js";
+import { readIsCheckRequired } from "./readIsCheckRequired.js";
 
 export type GitHubFacts = {
   /** False when `gh` is missing, signed out or can't see the repository. */
@@ -10,38 +16,50 @@ export type GitHubFacts = {
   isPublic: boolean | undefined;
   secrets: ReadonlySet<string>;
   isSecretListRead: boolean;
-  hasApp: boolean;
+  app: ReviewApp | undefined;
   canActionsApprove: boolean;
   isAutoMergeAllowed: boolean;
   isCheckRequired: boolean;
+  releaseRules: readonly string[];
 };
 
 const unknown: GitHubFacts = {
+  app: undefined,
   canActionsApprove: false,
-  hasApp: false,
   isAutoMergeAllowed: false,
   isCheckRequired: false,
   isGhReady: false,
   isPublic: undefined,
   isSecretListRead: false,
+  releaseRules: [],
   secrets: new Set(),
 };
 
 const viewSchema = z.object({ visibility: z.string() });
 const secretsSchema = z.array(z.object({ name: z.string() }));
+const pullsSchema = z.array(
+  z.object({
+    author: z.object({ is_bot: z.boolean().optional(), login: z.string() }),
+    headRefName: z.string(),
+  }),
+);
+
+const pullsArgs = (repository: string, search: string): string[] => [
+  "pr",
+  "list",
+  "--repo",
+  repository,
+  "--state",
+  "all",
+  "--limit",
+  "5",
+  "--search",
+  search,
+  "--json",
+  "author,headRefName",
+];
 
 export const ghTool = (deps: ToolDeps): Tool => makeTool(deps, "gh");
-
-export function parsed<Value>(
-  text: string,
-  schema: z.ZodType<Value>,
-): Value | undefined {
-  try {
-    return schema.parse(JSON.parse(text));
-  } catch {
-    return undefined;
-  }
-}
 
 /** Only reads. What GitHub won't say stays unknown, and is asked of the person instead. */
 export async function readGitHubFacts(
@@ -73,21 +91,28 @@ export async function readGitHubFacts(
       api(`branches/${branch}/protection/required_status_checks`),
       gh(["api", `repos/${name}`, "--jq", ".allow_auto_merge"]),
     ]);
+  const releases = await Promise.all(
+    releaseBranchSearches.map((search) => gh(pullsArgs(name, search))),
+  );
   const own =
     secrets.exitCode === 0 ? parsed(secrets.stdout, secretsSchema) : undefined;
   const all = [...(own ?? []), ...(parsed(shared.stdout, secretsSchema) ?? [])];
+  const app = suites.stdout.split("\n").find(isReviewApp);
   return {
     canActionsApprove: actions.stdout.trim() === "true",
-    hasApp: suites.stdout.split("\n").some(isReviewApp),
-    isCheckRequired: [rules, protection].some(
-      (answer) =>
-        answer.exitCode === 0 &&
-        answer.stdout.includes(JSON.stringify(reviewCheckName)),
-    ),
+    app,
+    isCheckRequired: readIsCheckRequired({
+      app,
+      protection: protection.stdout,
+      rules: rules.stdout,
+    }),
     isAutoMergeAllowed: settings.stdout.trim() === "true",
     isGhReady: true,
     isPublic: visibility === "PUBLIC",
     isSecretListRead: own !== undefined,
+    releaseRules: findReleaseRules(
+      releases.flatMap(({ stdout }) => parsed(stdout, pullsSchema) ?? []),
+    ),
     secrets: new Set(all.map((secret) => secret.name)),
   };
 }

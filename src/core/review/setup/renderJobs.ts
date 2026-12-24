@@ -11,12 +11,14 @@ export function renderReviewJob({
   agents,
   cliVersion,
   defaultBranch,
+  environment,
   fallback,
   filter,
 }: {
   agents: readonly AgentSteps[];
   cliVersion: string;
   defaultBranch: string;
+  environment: string | undefined;
   fallback: { agent: ReviewAgent; model: string };
   /** The job's `if`. */
   filter: string;
@@ -26,7 +28,7 @@ export function renderReviewJob({
     if: >-
 ${filter}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+${environment === undefined ? "" : `    environment:\n      name: ${environment}\n      deployment: false\n`}    timeout-minutes: 30
     # A newer commit replaces the review of the older one. Other runs have a group to themselves.
     concurrency:
       group: >-

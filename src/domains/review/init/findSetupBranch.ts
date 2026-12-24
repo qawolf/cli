@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { ghTool, parsed } from "./github.js";
+import { ghTool } from "./github.js";
+import { parsed } from "./parsed.js";
 import type { Repository } from "./readRepository.js";
 import { gitIn, type ToolDeps } from "./tools.js";
 

@@ -105,6 +105,12 @@ describe("a push that changes nothing in the pull request", () => {
     expect(prompt).toContain(nothingToReview);
   });
 
+  it("keeps it for an agent that the team runs itself", async () => {
+    const review = await mergeNewerBase(elsewhere);
+    const { prompt } = await review({ codingAgent: "custom" });
+    expect(prompt).toContain(nothingToReview);
+  });
+
   it("keeps it when every reply to an open finding has its answer", async () => {
     const review = await mergeNewerBase(elsewhere);
     const threads = thread(
@@ -124,7 +130,6 @@ describe("a push that changes nothing in the pull request", () => {
       "the last run left no result",
       { state: { ...state, verdict: undefined } },
     ],
-    ["the team wrote its own step", { codingAgent: "custom" }],
   ])("gets a second look when %s", async (_, options) => {
     const review = await mergeNewerBase(elsewhere);
     const { prompt, read } = await review(options);

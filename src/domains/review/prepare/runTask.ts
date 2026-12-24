@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import type { ReviewAgent } from "~/core/review/setup/agents.js";
+import { skippedResult } from "~/core/review/skipRules.js";
 import type { Fs } from "~/shell/fs.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 import type { SpawnFn } from "~/shell/spawn.js";
@@ -23,12 +23,12 @@ export type PrepareDeps = {
 };
 
 function prepareTask({
-  agent,
   input,
+  skill,
   task,
 }: {
-  agent: ReviewAgent;
   input: PrepareInput;
+  skill: string;
   task: AgentTask;
 }): Promise<Prepared> {
   switch (task.type) {
@@ -36,8 +36,8 @@ function prepareTask({
       return prepareLessons(input);
     case "review":
       return prepareReview(input, {
-        canKeepResult: agent !== "custom",
         isBaseChanged: task.isBaseChanged,
+        skill,
       });
     case "fix-all":
     case "reply":
@@ -46,16 +46,16 @@ function prepareTask({
 }
 
 export async function runTask({
-  agent,
   deps: { connectGitHub, cwd, env, platform, spawn },
   fs,
   runner,
+  skill,
   task,
 }: {
-  agent: ReviewAgent;
   deps: PrepareDeps;
   fs: Fs;
   runner: RunnerEnv;
+  skill: string;
   task: AgentTask;
 }): Promise<Prepared> {
   const folder = join(runner.RUNNER_TEMP, "qawolf-code-review");
@@ -77,10 +77,19 @@ export async function runTask({
     },
     runner,
   };
-  const prepared = await prepareTask({ agent, input, task });
+  const prepared = await prepareTask({ input, skill, task });
   if (prepared.type === "nothing") return prepared;
   if (prepared.type === "kept")
-    await fs.writeFile(prepared.resultFile, JSON.stringify(prepared.result));
+    await fs.writeFile(
+      prepared.resultFile,
+      prepared.result === undefined
+        ? skippedResult
+        : JSON.stringify(prepared.result),
+    );
+  const isKept = prepared.type === "kept";
+  const agentFile = isKept
+    ? join(folder, "not-used.json")
+    : prepared.resultFile;
   const promptFile = join(folder, "prompt.md");
   await fs.writeFile(promptFile, prepared.prompt);
   await writeRunnerValues({
@@ -88,7 +97,7 @@ export async function runTask({
     path: runner.GITHUB_ENV,
     values: {
       QAWOLF_PROMPT_FILE: promptFile,
-      QAWOLF_RESULT_FILE: prepared.resultFile,
+      QAWOLF_RESULT_FILE: agentFile,
     },
   });
   return prepared;

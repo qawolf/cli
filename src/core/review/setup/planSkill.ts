@@ -4,6 +4,17 @@ import {
 } from "~/core/review/skillSetting.js";
 
 import { isReviewAgent, type ReviewAgent } from "./agents.js";
+import { whenAgentIs } from "./agentSteps/types.js";
+
+export type AskedSettings = {
+  agent?: ReviewAgent | undefined;
+  environment?: string | undefined;
+  model?: string | undefined;
+  reasoning?: string | undefined;
+};
+
+const isAsked = ({ agent, model, reasoning }: AskedSettings) =>
+  agent !== undefined || model !== undefined || reasoning !== undefined;
 
 export function readKeptAgent({
   inWorkflow,
@@ -24,12 +35,11 @@ export function applyAskedSettings({
   skill,
 }: {
   agent: ReviewAgent;
-  asked: { agent: ReviewAgent | undefined; model: string | undefined };
+  asked: AskedSettings;
   model: string;
   skill: string;
 }): string {
-  const isAsked = asked.agent !== undefined || asked.model !== undefined;
-  if (agent === "custom" || !isAsked) return skill;
+  if (agent === "custom" || !isAsked(asked)) return skill;
   const inSkill = readSkillSetting(skill, "agent").toLowerCase();
   const isSwitched = asked.agent !== undefined && inSkill !== agent;
   const newModel = isSwitched ? model : asked.model;
@@ -45,13 +55,14 @@ export function applyAskedSettings({
           skill: withAgent,
           value: newModel,
         });
-  return isSwitched
-    ? replaceSkillSetting({
+  const newReasoning = asked.reasoning ?? (isSwitched ? "default" : undefined);
+  return newReasoning === undefined
+    ? withModel
+    : replaceSkillSetting({
         name: "reasoning",
         skill: withModel,
-        value: "default",
-      })
-    : withModel;
+        value: newReasoning,
+      });
 }
 
 export function appliesAskedSettings({
@@ -61,15 +72,21 @@ export function appliesAskedSettings({
   workflow,
 }: {
   agent: ReviewAgent;
-  asked: { agent: ReviewAgent | undefined; model: string | undefined };
+  asked: AskedSettings;
   skill: string;
   workflow: string;
 }): boolean {
-  if (asked.agent === undefined && asked.model === undefined) return true;
+  const { environment } = asked;
+  const isInEnvironment =
+    environment === undefined || workflow.includes(`name: ${environment}\n`);
+  if (!isAsked(asked)) return isInEnvironment;
   return (
-    workflow.includes("steps.prepare.outputs.agent") &&
+    isInEnvironment &&
+    workflow.includes(whenAgentIs(agent)) &&
     readSkillSetting(skill, "agent").toLowerCase() === agent &&
     (asked.model === undefined ||
-      readSkillSetting(skill, "model") === asked.model)
+      readSkillSetting(skill, "model") === asked.model) &&
+    (asked.reasoning === undefined ||
+      readSkillSetting(skill, "reasoning") === asked.reasoning)
   );
 }
