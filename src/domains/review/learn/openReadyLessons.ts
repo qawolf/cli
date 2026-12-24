@@ -39,7 +39,7 @@ export async function openReadyLessons(
     .toSorted(byWorth);
   if (ready.length === 0) return { data: [], type: "ok" };
   const read = await readSettledLessons({
-    github: reviewGitHub,
+    github: workflowGitHub,
     lessons: ready,
     repository,
   });
