@@ -30,6 +30,7 @@ export type Clients = {
   posting: GitHubClient;
   /** The login's name in a check: an app's or `github-actions`. */
   postsAs: "github-actions" | ReviewApp;
+  stopWaiting: () => void;
   /** The workflow's own token. The app can't read or write code, so this one does. */
   workflow: GitHubClient | undefined;
 };

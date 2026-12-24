@@ -62,7 +62,7 @@ export async function pushFix(
   if (pushed.type === "failed") {
     const reason = await readMove();
     if (reason === undefined) {
-      reportProblem(reviewPostMessages.fixRefused(pushed.reason));
+      reportProblem(reviewPostMessages.fixRefused(pushed));
       return { summary: { ...said.summary, state }, type: "refused" };
     }
     await finish(context, next, { state, view });
@@ -85,8 +85,6 @@ export async function pushFix(
     repository,
   });
   if (started.type === "failed")
-    reportProblem(
-      reviewPostMessages.reviewNotStarted(pullRequest, started.message),
-    );
+    reportProblem(reviewPostMessages.reviewNotStarted(pullRequest, started));
   return { outcome: { ...said, commit }, type: "done" };
 }

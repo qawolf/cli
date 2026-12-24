@@ -30,7 +30,7 @@ async function readIsBaseChanged(
 export async function handleTakeBack(
   { apiBaseUrl, fs, ui }: CommandContext,
   { pullRequest }: { pullRequest: string },
-  { env, fetch, makeClient, writeLine }: ReviewPostDeps,
+  { env, fetch, makeClient, waitingTime, writeLine }: ReviewPostDeps,
 ): Promise<CommandResult> {
   const repository = env["GITHUB_REPOSITORY"];
   const problems: string[] = [];
@@ -47,6 +47,7 @@ export async function handleTakeBack(
         fetch,
         log: (text) => writeLine(toLogLine(text)),
         makeClient,
+        waitingTime,
         writeCommand: writeLine,
       }),
       isBaseChanged,

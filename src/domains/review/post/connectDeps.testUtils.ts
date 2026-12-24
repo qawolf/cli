@@ -1,6 +1,7 @@
 import { mock } from "bun:test";
 
 import type { ReviewApp } from "~/core/review/names.js";
+import { makeWaitingTime } from "~/shell/github/rateLimit.js";
 
 import { connect } from "./fakePullRequest.testUtils.js";
 import type { ReviewPostDeps } from "./index.js";
@@ -22,9 +23,10 @@ export function connectDeps(
     withWorkflowToken?: boolean;
   },
 ) {
-  const workflow = connect(pull, "github-actions");
-  const app = connect(pull, appSlug);
-  const merge = connect(pull, "merge-robot");
+  const waitingTime = makeWaitingTime();
+  const workflow = connect(pull, "github-actions", waitingTime);
+  const app = connect(pull, appSlug, waitingTime);
+  const merge = connect(pull, "merge-robot", waitingTime);
   const lines: string[] = [];
   const deps: ReviewPostDeps = {
     env: {
@@ -56,6 +58,7 @@ export function connectDeps(
         : token === "merge-token"
           ? merge.client
           : workflow.client,
+    waitingTime,
     writeLine: (line) => void lines.push(line),
   };
   return {

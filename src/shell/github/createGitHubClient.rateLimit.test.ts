@@ -90,9 +90,8 @@ describe("createGitHubClient under a rate limit", () => {
     expect(waits).toEqual([]);
   });
 
-  it("shares four minutes of waiting between all requests", async () => {
+  it("shares three minutes of waiting between all requests", async () => {
     const { client, waits } = makeClient([
-      refuse(secondaryLimit),
       refuse(secondaryLimit),
       refuse(secondaryLimit),
       refuse(secondaryLimit),
@@ -102,7 +101,7 @@ describe("createGitHubClient under a rate limit", () => {
     const second = await client.request(itemSchema, comment);
     expect(first).toMatchObject({ status: 429, type: "failed" });
     expect(second).toMatchObject({ status: 429, type: "failed" });
-    expect(waits).toEqual([60_000, 120_000, 60_000]);
+    expect(waits).toEqual([60_000, 120_000]);
   });
 
   it("does not send a refused permission again", async () => {

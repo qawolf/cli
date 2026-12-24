@@ -48,7 +48,8 @@ describe("commitOnBranch", () => {
     });
 
     expect(await commitOnBranch({ ...change, github: client })).toEqual({
-      reason: "Expected branch to point to abc",
+      message: "Expected branch to point to abc",
+      status: 200,
       type: "failed",
     });
   });

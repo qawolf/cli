@@ -63,6 +63,6 @@ export async function settleFindings(
       client.graphql(z.unknown(), resolve, { threadId: thread.id }),
     );
     if (answer.type === "failed")
-      log(reviewPostMessages.threadNotResolved(answer.message));
+      log(reviewPostMessages.threadNotResolved(answer));
   }
 }

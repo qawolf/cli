@@ -46,9 +46,7 @@ export async function lookAtTheRest(
     repository,
   });
   if (started.type === "ok") return posted;
-  reportProblem(
-    reviewPostMessages.reviewNotStarted(pullRequest, started.message),
-  );
+  reportProblem(reviewPostMessages.reviewNotStarted(pullRequest, started));
   return finish(
     context,
     { ...inputs, summary: posted.summary },

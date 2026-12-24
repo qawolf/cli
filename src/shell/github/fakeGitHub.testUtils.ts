@@ -1,4 +1,5 @@
 import { createGitHubClient } from "./createGitHubClient.js";
+import type { WaitingTime } from "./rateLimit.js";
 import type { GitHubClient } from "./types.js";
 
 export type FakeCall = {
@@ -16,7 +17,16 @@ type Handler = FakeAnswer | ((call: FakeCall) => FakeAnswer);
  * `GET /repos/acme/shop/pulls/12`. A call with no handler answers 404 and is
  * still recorded, so a test can assert on everything that was sent.
  */
-export function makeFakeGitHub(handlers: Record<string, Handler>): {
+export function makeFakeGitHub(
+  handlers: Record<string, Handler>,
+  {
+    onWait,
+    waitingTime,
+  }: {
+    onWait?: (() => void) | undefined;
+    waitingTime?: WaitingTime | undefined;
+  } = {},
+): {
   calls: FakeCall[];
   client: GitHubClient;
   /** The calls that changed something. */
@@ -48,8 +58,12 @@ export function makeFakeGitHub(handlers: Record<string, Handler>): {
           : Response.json(answer.body ?? {}, { status }),
       );
     },
-    sleep: () => Promise.resolve(),
+    sleep: () => {
+      onWait?.();
+      return Promise.resolve();
+    },
     token: "test-token",
+    ...(waitingTime ? { waitingTime } : {}),
   });
   return {
     calls,

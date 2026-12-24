@@ -7,8 +7,9 @@ import {
   chooseRateLimitWait,
   type GitHubReply,
   isRateLimited,
-  maxRateLimitWaitMs,
+  makeWaitingTime,
   rateLimitedStatus,
+  type WaitingTime,
 } from "./rateLimit.js";
 import {
   parseAnswer,
@@ -24,6 +25,7 @@ type Deps = {
   onRateLimit?: (waitMs: number) => void;
   sleep?: (ms: number) => Promise<void>;
   token: string;
+  waitingTime?: WaitingTime;
 };
 
 const pageSize = 100;
@@ -43,9 +45,8 @@ export function createGitHubClient({
   onRateLimit,
   sleep = defaultSleep,
   token,
+  waitingTime = makeWaitingTime(),
 }: Deps): GitHubClient {
-  const rateLimitBudget = { leftMs: maxRateLimitWaitMs };
-
   async function sendOnce(request: GitHubRequest): Promise<GitHubReply> {
     const url = new URL(`${apiUrl}${request.path}`);
     for (const [name, value] of Object.entries(request.query ?? {}))
@@ -88,13 +89,13 @@ export function createGitHubClient({
       return reply.answer;
     const waitMs = chooseRateLimitWait({
       headers: reply.headers,
-      leftMs: rateLimitBudget.leftMs,
+      leftMs: waitingTime.leftMs,
       now: Date.now(),
       retries,
     });
     if (waitMs === undefined)
       return { ...reply.answer, status: rateLimitedStatus };
-    rateLimitBudget.leftMs -= waitMs;
+    waitingTime.leftMs -= waitMs;
     onRateLimit?.(waitMs);
     await sleep(waitMs);
     return sendWithinRateLimit({ request, retries: retries + 1 });

@@ -1,10 +1,13 @@
 import type { RawAnswer } from "./readAnswer.js";
 
 export const rateLimitedStatus = 429;
-export const maxRateLimitWaitMs = 4 * 60_000;
 
 const maxRetries = 3;
 const firstWaitMs = 60_000;
+
+export type WaitingTime = { leftMs: number };
+
+export const makeWaitingTime = (): WaitingTime => ({ leftMs: 3 * 60_000 });
 
 export type GitHubReply = { answer: RawAnswer; headers: Headers };
 
