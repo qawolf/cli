@@ -14,7 +14,8 @@ export type AnswerKind =
   | "dispute"
   | "fix"
   | "hold"
-  | "settle";
+  | "settle"
+  | "still-open";
 
 export function answerMarkerOf(replyId: number, kind: AnswerKind): string {
   return `<!-- qawolf-code-review-answer ${replyId} ${kind} -->`;
@@ -28,7 +29,7 @@ export function readAnswerMarker(
     ? body.slice(settledMarker.length).trimStart()
     : body;
   const [, replyId, kind] =
-    /^<!-- qawolf-code-review-answer (\d+) (cant-fix|defer|dispute|fix|hold|settle) -->/.exec(
+    /^<!-- qawolf-code-review-answer (\d+) (cant-fix|defer|dispute|fix|hold|settle|still-open) -->/.exec(
       text,
     ) ?? [];
   return kind === undefined

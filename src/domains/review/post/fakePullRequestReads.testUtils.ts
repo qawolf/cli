@@ -52,7 +52,7 @@ function answerGraphql(pull: FakePullRequest, body: unknown, actor: string) {
     const thread = pull.threads.find(
       ({ id }) => variables.threadId === `T${id}`,
     );
-    if (thread) thread.isResolved = true;
+    if (thread) thread.isResolved = !query.includes("unresolveReviewThread");
     return { body: { data: {} } };
   }
   if (query.includes("mergeQueueEntry")) {

@@ -15,6 +15,7 @@ import type { PostOutcome } from "./finish.js";
 import { laneOf } from "./laneOf.js";
 import { planFindings } from "./planFindings.js";
 import { readSkillRules } from "./readSkillRules.js";
+import { sayStillOpen } from "./sayStillOpen.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 import { updateFindings } from "./updateFindings.js";
 
@@ -71,6 +72,10 @@ export async function postReview(
         (level === "suggestion" || passesLeft > 0),
     },
     plan,
+  });
+  await sayStillOpen(context, inputs, {
+    findings,
+    stillOpen: result.stillOpen,
   });
   return conclude(context, inputs, {
     alwaysSlow,

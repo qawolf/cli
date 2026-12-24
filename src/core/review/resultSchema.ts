@@ -83,10 +83,15 @@ const settledSchema = z
   )
   .max(100);
 
+const stillOpenSchema = z
+  .array(z.object({ id: z.string().min(1).max(64), note: sentence }))
+  .max(100);
+
 export const checkResultSchema = z.object({
   findings: z.array(z.unknown()).max(0).optional(),
   lane: z.undefined("only a look at the new changes has a lane").optional(),
   settled: settledSchema.optional(),
+  stillOpen: stillOpenSchema.optional(),
   version: z.literal(1),
 });
 
@@ -99,6 +104,7 @@ export const reviewResultSchema = z.object({
   owners: z.array(ownerSchema).max(5).optional(),
   risk: sentence.optional(),
   settled: settledSchema.optional(),
+  stillOpen: stillOpenSchema.optional(),
   version: z.literal(1),
   whereToLook: z
     .array(z.object({ file: repositoryPath, line: lineNumber, note: sentence }))
