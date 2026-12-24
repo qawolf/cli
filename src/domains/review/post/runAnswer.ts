@@ -69,13 +69,15 @@ export async function runAnswer({
   if (review === undefined) return notReviewedYet.reason;
   const context = { ...opened.context, mergeBase: review.reviewedMergeBase };
 
-  const { alwaysSlow, autoMerge, skillPaths } = await readSkillRules(context);
+  const { alwaysSlow, autoMerge, comments, skillPaths } =
+    await readSkillRules(context);
   const request: AnswerRequest = {
     concludeWith: (change) =>
       conclude(context, inputs, {
         ...change,
         alwaysSlow,
         autoMerge,
+        comments,
         lastLook: review.lastLook,
         mayApprove: input.options.approve,
         readMove,

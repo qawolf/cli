@@ -6,6 +6,7 @@ import {
   emptyReviewState,
   type FindingState,
   type LastLook,
+  type Verdict,
 } from "~/core/review/state.js";
 import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
 import { recoverFindings } from "~/domains/review/pullRequest/recoverFindings.js";
@@ -52,6 +53,15 @@ function keepWanted(result: ReviewResult, comments: Comments): ReviewResult {
   return { ...result, findings };
 }
 
+function keepEvidence(
+  result: ReviewResult,
+  before: Verdict | undefined,
+): ReviewResult {
+  if (result.evidence !== undefined || result.lane !== before?.lane)
+    return result;
+  return { ...result, evidence: before.evidence };
+}
+
 export async function postReview(
   context: PostContext,
   inputs: ReviewInputs,
@@ -63,7 +73,10 @@ export async function postReview(
   const leftPullRequest = await readLeft(context, previous);
   const rules = await readSkillRules(context);
   const { alwaysSlow, autoMerge, comments } = rules;
-  const result = keepWanted(written, comments);
+  const result = keepEvidence(
+    keepWanted(written, comments),
+    summary?.state?.verdict,
+  );
   const plan = planFindings(inputs, { leftPullRequest, previous, result });
   const { lane } = laneOf(inputs, result, { alwaysSlow, findings: plan.known });
   const fix = await chooseBlockingFixes(context, plan, {
@@ -89,6 +102,7 @@ export async function postReview(
     alwaysSlow,
     autoMerge,
     checkedComments: result.checkedComments,
+    comments,
     findings,
     fix,
     lastLook,

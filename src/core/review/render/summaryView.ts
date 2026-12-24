@@ -1,3 +1,4 @@
+import type { Comments } from "~/core/review/comments.js";
 import type { Lane, ReviewResult } from "~/core/review/result.js";
 
 import type { ReviewAbilities } from "./finding.js";
@@ -24,11 +25,17 @@ export type SummaryReviewer = {
   reason: "approved" | "asked-before" | "codeowner" | "named" | "recent";
 };
 
+export type SummaryEvidence = NonNullable<ReviewResult["evidence"]>[number];
+
 export type ReviewedView = {
   abilities: ReviewAbilities;
   approval: "fine" | "off" | "refused";
   blocking: SummaryFinding[];
+  bugs: "left" | "none-found" | "none-left";
   changedPaths: readonly string[];
+  comments: Comments;
+  evidence: readonly SummaryEvidence[];
+  filesToReview?: number | undefined;
   /** How many blocking findings are being fixed right now. */
   fixing: number;
   /** The same for suggestions, after someone asked for them. */

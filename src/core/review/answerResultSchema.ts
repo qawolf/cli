@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { editSchema, sentence } from "./resultSchema.js";
+import { editSchema } from "./resultSchema.js";
+import { sentence } from "./schemaParts.js";
 
 const findingId = z.string().min(1).max(64);
 

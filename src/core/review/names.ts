@@ -29,6 +29,7 @@ export const reviewBotLogins: readonly string[] = [
 
 export const maxFixPasses = 2;
 export const maxPlacesToLook = 3;
+export const maxRulesInEvidence = 8;
 
 /** On every pull request that taught a lesson, so the lessons can be found again with one query. */
 export const lessonLabel = "review lesson";

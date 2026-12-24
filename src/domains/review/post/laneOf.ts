@@ -31,9 +31,13 @@ export function laneOf(
       lane: "slow",
       reason: "It changes more files than GitHub lists.",
     };
+  const needsPerson =
+    verdict.lane === "fast"
+      ? verdict.evidence?.find((one) => one.needsPerson)
+      : undefined;
   return decideLane({
-    agentLane: verdict.lane,
-    agentReason: verdict.laneReason,
+    agentLane: needsPerson === undefined ? verdict.lane : "slow",
+    agentReason: needsPerson?.why ?? verdict.laneReason,
     alwaysSlow,
     changedPaths: changedFiles.flatMap(({ path, previousPath }) =>
       previousPath === undefined ? [path] : [path, previousPath],

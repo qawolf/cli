@@ -15,6 +15,7 @@ import { pushFix } from "./pushFix.js";
 import { readReviews } from "./readReviews.js";
 import { releaseHeldRuns } from "./releaseHeldRuns.js";
 import { required } from "./required.js";
+import { describeReview } from "./reviewedView.js";
 import { setAutoMerge } from "./setAutoMerge.js";
 import { setLaneLabel } from "./setLaneLabel.js";
 import { settleApprovals } from "./settleApprovals.js";
@@ -31,6 +32,7 @@ export async function conclude(
   const {
     alwaysSlow,
     autoMerge,
+    comments,
     findings,
     fix,
     mayApprove,
@@ -53,10 +55,8 @@ export async function conclude(
   const isClean = blocking.length === 0;
   const isDone = isClean && fix === undefined;
   const mayMerge = isDone && toDecide.length === 0;
-  const { lane, reason: laneReason } = laneOf(inputs, verdict, {
-    alwaysSlow,
-    findings,
-  });
+  const decision = laneOf(inputs, verdict, { alwaysSlow, findings });
+  const { lane } = decision;
   await setLaneLabel(context, lane);
 
   const { isStaleApprovalLeft } = await settleApprovals(context, reviews, {
@@ -103,24 +103,20 @@ export async function conclude(
     verdict,
   });
   const view: ReviewedView = {
+    ...describeReview(inputs, { comments, decision, findings, verdict }),
     abilities: context.abilities,
     approval,
     blocking,
-    changedPaths: inputs.changedFiles.map(({ path }) => path),
     fixing: 0,
     fixingSuggestions: 0,
     isRestUnseen: lastLook !== undefined,
-    lane,
-    laneReason,
     lastFix: lastFixOf(before, findings),
     mergesItself: autoMergeBy !== undefined,
     reviewer: pick?.approver ?? asked.reviewer,
     reviewerRefused: asked.refused,
-    risk: verdict.risk,
     suggestions: ownSuggestions(findings),
     toDecide,
     type: "reviewed",
-    whereToLook: verdict.whereToLook ?? [],
   };
   if (fix === undefined) return finish(context, inputs, { state, view });
 

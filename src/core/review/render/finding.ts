@@ -1,9 +1,9 @@
-import { reviewSkillPath } from "~/core/review/names.js";
 import type { Finding } from "~/core/review/result.js";
 
 import { fileUrl, type LinkBase } from "./links.js";
 import { findingMarkerOf } from "./markers.js";
 import { neutraliseLine, neutraliseLines } from "./neutralise.js";
+import { ruleFileName } from "./ruleFileName.js";
 import {
   clipWords,
   continueSentence,
@@ -74,13 +74,9 @@ export function renderFix(
 function renderRule(finding: Finding, links: LinkBase): string | undefined {
   const { rule } = finding;
   if (rule === undefined) return undefined;
-  const name =
-    rule.file === reviewSkillPath
-      ? "your review skill"
-      : neutraliseLine(rule.file, { links: false });
   const url = fileUrl(links, { file: rule.file, line: rule.line, ref: "HEAD" });
   const text = neutraliseLine(clipWords(rule.text, partLimits.rule));
-  return `<sub>From [${name}](${url}): “${text}”</sub>`;
+  return `<sub>From [${ruleFileName(rule.file)}](${url}): “${text}”</sub>`;
 }
 
 function renderSteps({ level, steps }: Finding): string | undefined {

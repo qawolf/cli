@@ -3,6 +3,7 @@ import { type ReviewState, renderStateBlock } from "~/core/review/state.js";
 import { headingOf } from "./heading.js";
 import { shortCommit } from "./links.js";
 import { summaryMarker } from "./markers.js";
+import { renderBugs, renderEvidence } from "./summaryEvidence.js";
 import { renderLane, renderReviewer } from "./summaryLane.js";
 import {
   renderDecisions,
@@ -31,12 +32,14 @@ function partsOfReviewed(
   return [
     renderFindings(view, links),
     renderLastFix(view, links),
+    renderBugs(view),
     renderFixAll(view),
     isRestUnseen ? undefined : renderLane(view),
     renderDecisions(view, links),
     ...(isReviewersTurn
       ? [renderReviewer(view), renderWhereToLook(view, links)]
       : []),
+    isRestUnseen ? undefined : renderEvidence(view, links),
     `<sub>${whatWasRead} ${shortCommit(links.headSha)}.${howToAnswer}${whenTheRest}</sub>`,
   ];
 }

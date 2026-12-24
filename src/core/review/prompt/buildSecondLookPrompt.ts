@@ -67,7 +67,7 @@ export function buildSecondLookPrompt({
     describeLevels(comments),
     describeLanes({ isListCut, rules }),
     [
-      `Pick the lane for the whole pull request, not only for the new commits.${previousLane === undefined ? "" : ` Last time it was \`${previousLane}\`.`} Change it only when the new commits do.`,
+      `Pick the lane for the whole pull request, not only for the new commits.${previousLane === undefined ? "" : ` Last time it was \`${previousLane}\`.`} Change it only when the new commits do. Write \`evidence\` again only when they change what it says. Without it, the list from last time stays.`,
     ],
     describeResult(files.result),
     describeLastCheck(files.result),

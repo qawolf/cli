@@ -22,6 +22,8 @@ describe("a clean Fast review", () => {
     expect(pull.requested).toEqual([]);
     expect(seen(pull.comments[0]?.body)).toBe(`### ✅ Passed, no reviewer needed
 
+No bugs found in 1 changed file.
+
 **Fast:** it only changes a message.
 
 <sub>Reviewed 4e1c9d2.</sub>`);
@@ -85,6 +87,8 @@ describe("a Slow review", () => {
     expect(
       seen(pull.comments[0]?.body).replace(/diff-[0-9a-f]{64}/, "diff-HASH"),
     ).toBe(`### 👀 Waiting on @runs-owner
+
+No bugs found in 1 changed file.
 
 **Slow:** it changes how results are saved. If it’s wrong, a run that passed could show as failed.
 
