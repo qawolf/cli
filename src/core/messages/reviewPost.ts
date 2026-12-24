@@ -129,4 +129,6 @@ export const reviewPostMessages = {
     "This pull request is Slow, so nothing is fixed without being asked. Reply to a finding to ask for its fix, or set auto-fix to all in the review skill.",
   threadNotResolved: (reason: string) =>
     `A settled thread could not be resolved: ${withoutPeriod(reason)}. The reply is there. Giving the job contents: write lets it resolve threads.`,
+  waitingForGitHub: (waitMs: number) =>
+    `GitHub asked this job to slow down. Trying again in ${Math.ceil(waitMs / 1000)} seconds.`,
 };

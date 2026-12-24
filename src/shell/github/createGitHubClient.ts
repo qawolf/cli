@@ -4,6 +4,13 @@ import { errorMessage } from "~/core/errors.js";
 import { sleep as defaultSleep } from "~/core/sleep.js";
 
 import {
+  chooseRateLimitWait,
+  type GitHubReply,
+  isRateLimited,
+  maxRateLimitWaitMs,
+  rateLimitedStatus,
+} from "./rateLimit.js";
+import {
   parseAnswer,
   type RawAnswer,
   readAnswer,
@@ -14,6 +21,7 @@ import type { GitHubClient, GitHubRequest } from "./types.js";
 type Deps = {
   apiUrl?: string | undefined;
   fetch: (url: string, init: RequestInit) => Promise<Response>;
+  onRateLimit?: (waitMs: number) => void;
   sleep?: (ms: number) => Promise<void>;
   token: string;
 };
@@ -21,6 +29,8 @@ type Deps = {
 const pageSize = 100;
 const maxPages = 30;
 const readAttempts = 3;
+const graphqlPath = "/graphql";
+
 function shouldRetry(answer: RawAnswer): boolean {
   return (
     answer.type === "failed" && (answer.status === 0 || answer.status >= 500)
@@ -30,10 +40,13 @@ function shouldRetry(answer: RawAnswer): boolean {
 export function createGitHubClient({
   apiUrl = "https://api.github.com",
   fetch,
+  onRateLimit,
   sleep = defaultSleep,
   token,
 }: Deps): GitHubClient {
-  async function sendOnce(request: GitHubRequest): Promise<RawAnswer> {
+  const rateLimitBudget = { leftMs: maxRateLimitWaitMs };
+
+  async function sendOnce(request: GitHubRequest): Promise<GitHubReply> {
     const url = new URL(`${apiUrl}${request.path}`);
     for (const [name, value] of Object.entries(request.query ?? {}))
       url.searchParams.set(name, String(value));
@@ -50,19 +63,50 @@ export function createGitHubClient({
           ? {}
           : { body: JSON.stringify(request.body) }),
       });
-      return await readAnswer(response);
+      const answer = await readAnswer(response);
+      return {
+        answer: request.path === graphqlPath ? unwrapGraphql(answer) : answer,
+        headers: response.headers,
+      };
     } catch (error) {
-      return { message: errorMessage(error), status: 0, type: "failed" };
+      return {
+        answer: { message: errorMessage(error), status: 0, type: "failed" },
+        headers: new Headers(),
+      };
     }
+  }
+
+  async function sendWithinRateLimit({
+    request,
+    retries,
+  }: {
+    request: GitHubRequest;
+    retries: number;
+  }): Promise<RawAnswer> {
+    const reply = await sendOnce(request);
+    if (reply.answer.type === "ok" || !isRateLimited(reply))
+      return reply.answer;
+    const waitMs = chooseRateLimitWait({
+      headers: reply.headers,
+      leftMs: rateLimitBudget.leftMs,
+      now: Date.now(),
+      retries,
+    });
+    if (waitMs === undefined)
+      return { ...reply.answer, status: rateLimitedStatus };
+    rateLimitBudget.leftMs -= waitMs;
+    onRateLimit?.(waitMs);
+    await sleep(waitMs);
+    return sendWithinRateLimit({ request, retries: retries + 1 });
   }
 
   /** Only a read is sent again: a write that timed out may have happened. */
   async function send(request: GitHubRequest): Promise<RawAnswer> {
     const attempts = (request.method ?? "GET") === "GET" ? readAttempts : 1;
-    let answer = await sendOnce(request);
+    let answer = await sendWithinRateLimit({ request, retries: 0 });
     for (let tried = 1; tried < attempts && shouldRetry(answer); tried += 1) {
       await sleep(500 * 2 ** tried);
-      answer = await sendOnce(request);
+      answer = await sendWithinRateLimit({ request, retries: 0 });
     }
     return answer;
   }
@@ -72,9 +116,9 @@ export function createGitHubClient({
       const answer = await send({
         body: { query, variables },
         method: "POST",
-        path: "/graphql",
+        path: graphqlPath,
       });
-      return parseAnswer(schema, unwrapGraphql(answer));
+      return parseAnswer(schema, answer);
     },
     async list(schema, { path, query }) {
       const items = [];

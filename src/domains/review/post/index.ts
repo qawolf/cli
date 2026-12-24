@@ -34,7 +34,15 @@ export function makeDefaultPostDeps(): ReviewPostDeps {
     env,
     fetch,
     makeClient: (token) =>
-      createGitHubClient({ apiUrl: env["GITHUB_API_URL"], fetch, token }),
+      createGitHubClient({
+        apiUrl: env["GITHUB_API_URL"],
+        fetch,
+        onRateLimit: (waitMs) =>
+          writeWorkflowLine(
+            toLogLine(reviewPostMessages.waitingForGitHub(waitMs)),
+          ),
+        token,
+      }),
     writeLine: writeWorkflowLine,
   };
 }
