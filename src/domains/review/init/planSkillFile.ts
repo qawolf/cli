@@ -1,5 +1,6 @@
 import { readAutoMerge } from "~/core/review/autoMerge.js";
 import { chooseComments } from "~/core/review/comments.js";
+import { readAutoFix } from "~/core/review/fix/autoFix.js";
 import { reviewSkillPath } from "~/core/review/names.js";
 import type { ReviewAgent } from "~/core/review/setup/agents.js";
 import {
@@ -21,7 +22,8 @@ const readCodeowners = async (source: Source) =>
 
 export const readChoices = (
   skill: string,
-): Pick<PullRequestFacts, "autoMerge" | "comments"> => ({
+): Pick<PullRequestFacts, "autoFix" | "autoMerge" | "comments"> => ({
+  autoFix: readAutoFix(skill),
   autoMerge: readAutoMerge(skill),
   comments: chooseComments(skill),
 });

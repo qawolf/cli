@@ -12,6 +12,7 @@ describe("readAutoFix", () => {
     ["auto-fix: All # Slow ones too", "all"],
     ["auto-fix: fast", "fast"],
     ["auto-fix:", "fast"],
+    ['auto-fix: "off"', "off"],
     ["other: all", "fast"],
     ["auto-fix: slow", "unknown"],
   ])("reads %s as %s", (line, expected) => {

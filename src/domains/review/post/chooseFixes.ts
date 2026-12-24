@@ -60,6 +60,10 @@ export async function chooseBlockingFixes(
       : [],
   );
   if (context.fixer === undefined || wanted.length === 0) return undefined;
+  if (rules.autoFix === "off") {
+    context.log(reviewPostMessages.autoFixOff);
+    return undefined;
+  }
   const fixesSlow = rules.autoFix === "all";
   if (lane === "slow" && !fixesSlow) {
     context.log(reviewPostMessages.slowNotFixed);

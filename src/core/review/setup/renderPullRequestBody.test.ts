@@ -11,6 +11,7 @@ const done: PullRequestFacts = {
   agentWhy: "You asked for it.",
   approve: true,
   areas: [],
+  autoFix: "fast",
   autoMerge: "fast",
   canActionsApprove: true,
   cliVersion: "2.30.0",
@@ -103,6 +104,16 @@ describe("renderPullRequestBody", () => {
   ] as const)("says what gets a comment with %s", (comments, chosen) => {
     expect(renderPullRequestBody({ ...done, comments })).toContain(
       `| Comments | ${chosen} |`,
+    );
+  });
+
+  it.each([
+    ["all", "Both lanes"],
+    ["fast", "Fast lane pull requests"],
+    ["off", "Only when someone asks"],
+  ] as const)("says what gets fixed with %s", (autoFix, chosen) => {
+    expect(renderPullRequestBody({ ...done, autoFix })).toContain(
+      `| Fixes | ${chosen} |`,
     );
   });
 

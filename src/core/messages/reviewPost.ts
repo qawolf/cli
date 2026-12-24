@@ -19,8 +19,10 @@ export const reviewPostMessages = {
   appToken: (app: ReviewApp) => `Posting as the ${reviewAppNames[app]} app.`,
   approvalRefused: (reason: string) =>
     `GitHub refused the approval: ${withoutPeriod(reason)}. The review still counts, and a person has to approve.`,
+  autoFixOff:
+    "The review skill's auto-fix is off, so nothing is fixed without being asked. Reply to a finding to ask for its fix.",
   autoFixUnknown:
-    "The review skill's auto-fix is neither fast nor all, so only Fast pull requests are fixed without being asked.",
+    "The review skill's auto-fix is not fast, all or off, so only Fast pull requests are fixed without being asked.",
   autoMergeFailed: (reason: string) =>
     `GitHub did not change auto-merge: ${withoutPeriod(reason)}. Check it on the pull request.`,
   autoMergeNeedsCheck: (branch: string) =>

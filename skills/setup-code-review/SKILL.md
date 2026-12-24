@@ -90,7 +90,7 @@ The other lines at the top are settings. Change one only if the person asked:
 - `reasoning`: a level that agent knows, such as `high`, or `default`. Cursor
   takes only `default`, because its level is part of the model's name.
 - `auto-fix`: `fast` fixes blocking findings in Fast pull requests without being
-  asked, `all` in Slow ones too.
+  asked, `all` in Slow ones too, `off` fixes only what someone asks for.
 - `comments`: `bugs` posts every real bug, big or small, `blocking` only what has
   to be fixed before the merge, `all` nitpicks too.
 - `skip`: who opens the pull requests that need no review, such as `renovate[bot]`,

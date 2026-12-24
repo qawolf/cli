@@ -46,7 +46,7 @@ export async function readSkillRules({
   if (readComments(text) === "unknown") log(reviewPostMessages.commentsUnknown);
   return {
     alwaysSlow: [...skillPaths, ...readAlwaysSlow(text)],
-    autoFix: autoFix === "all" ? "all" : "fast",
+    autoFix: autoFix === "unknown" ? "fast" : autoFix,
     autoMerge: autoMerge === "unknown" ? "off" : autoMerge,
     comments: chooseComments(text),
     skillPaths,
