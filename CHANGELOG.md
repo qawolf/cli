@@ -1,5 +1,19 @@
 # @qawolf/cli
 
+## 2.30.0
+
+### Minor Changes
+
+- b4b4e8e: `qawolf review` reads what other people and review tools already said on the pull request, and no longer posts the same problem again. When it finds the same blocking problem, it says so once in their thread, and its check stays red until the problem is fixed or answered. For a suggestion it only adds a 👍. It also stays silent on a reply that needs no answer, such as "thanks", and it knows its own open findings again after its summary was deleted.
+- 827b97c: `qawolf review` can leave pull requests alone. Name who opens them in `skip` at the top of the review skill, such as `renovate[bot]`, or `release-bot:release/*` for only those branches. They get a skipped check, which a required check accepts. `qawolf review init` fills in the bot that opens your Changesets or Release Please pull requests. It also takes `--reasoning`, and `--environment` for a key that is in a GitHub environment, and it names the QA Wolf app that you really have. In a terminal, `init` asks about each step that is left on GitHub and does the ones you say yes to: the key, "Allow auto-merge", the environment and, once the setup is merged, the required check. For an agent, `--finish` does them after your yes, except the key. The review leaves out two more kinds of comments: a harmless difference that lasts only while a deploy runs, and work whose cost nobody would notice.
+
+### Patch Changes
+
+- d64624c: After a pull request gets another base branch, `qawolf review` puts its check back to "in progress" until the review against the new branch is done. Before, the old result still counted for a few minutes. This works with `--no-approve` too. Run `qawolf review init` again to get it.
+- 46643e5: When a push or a reply tries to settle a blocking finding and it is still open, `qawolf review` now says why in the thread, and opens the thread again if it was resolved. Before, only the summary listed it as open.
+- 581f369: `qawolf review` can now suggest a new review rule when it posts as the QA Wolf app. The job that runs after a merge failed with "Resource not accessible by integration".
+- d6fce9e: `qawolf review` waits and tries again when GitHub asks it to slow down, so a review is no longer lost to a temporary limit. If the limit lasts too long, the error says to run the job again and no longer points at permissions.
+
 ## 2.29.3
 
 ### Patch Changes
