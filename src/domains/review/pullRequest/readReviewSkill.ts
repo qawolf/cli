@@ -7,7 +7,7 @@ import type { GitHubAnswer, GitHubClient } from "~/shell/github/types.js";
 
 const linkMode = 0o120000;
 /** More than anyone uses. Links that go in a circle stop here. */
-const maxLinks = 5;
+export const maxLinks = 5;
 
 const objectSchema = z
   .object({

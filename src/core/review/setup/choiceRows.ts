@@ -80,6 +80,23 @@ function mergingCells({ autoMerge }: PullRequestFacts): [string, string] {
   ];
 }
 
+function fixCells({ autoFix }: PullRequestFacts): [string, string] {
+  if (autoFix === "off")
+    return [
+      "Only when someone asks",
+      "Someone who can push can reply to a finding to ask for its fix. Set `auto-fix` to `fast` in the review skill, and blocking findings in Fast lane pull requests are fixed without being asked.",
+    ];
+  if (autoFix === "all")
+    return [
+      "Both lanes",
+      "It fixes blocking findings without being asked. For the Fast lane only, set `auto-fix` to `fast` in the review skill. `off` waits until someone asks.",
+    ];
+  return [
+    "Fast lane pull requests",
+    "It fixes blocking findings there without being asked. For the Slow lane too, set `auto-fix` to `all` in the review skill. `off` waits until someone asks.",
+  ];
+}
+
 export function choiceRows(facts: PullRequestFacts): Row[] {
   const { agent, model } = facts;
   const { label } = agentFacts[agent];
@@ -102,11 +119,7 @@ export function choiceRows(facts: PullRequestFacts): Row[] {
     ["Comments", ...commentCells[facts.comments]],
     ["Approvals", ...approvalCells(facts)],
     ["Merging", ...mergingCells(facts)],
-    [
-      "Fixes",
-      "Fast lane pull requests",
-      "It fixes blocking findings there without being asked. For the Slow lane too, set `auto-fix` to `all` in the review skill.",
-    ],
+    ["Fixes", ...fixCells(facts)],
     [
       "CLI",
       `\`@qawolf/cli\` ${facts.cliVersion}`,

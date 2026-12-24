@@ -1,5 +1,6 @@
 import type { AutoMerge } from "~/core/review/autoMerge.js";
 import type { Comments } from "~/core/review/comments.js";
+import type { AutoFix } from "~/core/review/fix/autoFix.js";
 
 import type { ReviewApp } from "~/core/review/names.js";
 
@@ -29,6 +30,7 @@ export type PullRequestFacts = {
   isEnvironmentThere: boolean;
   canActionsApprove: boolean;
   isCheckRequired: boolean;
+  autoFix: AutoFix | "unknown";
   autoMerge: AutoMerge | "unknown";
   comments: Comments;
   hasMergeToken: boolean;

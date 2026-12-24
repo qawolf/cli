@@ -1,7 +1,8 @@
-import { join, posix } from "node:path";
+import { join } from "node:path";
 
 import type { Fs } from "~/shell/fs.js";
 
+import { followLinks } from "./followLinks.js";
 import type { Repository } from "./readRepository.js";
 import { gitIn, type ToolDeps } from "./tools.js";
 
@@ -29,19 +30,10 @@ export async function commitSource(
     if (isLink) {
       const target = await git(["show", `${ref}:${path}`]);
       const isAbsolute = /^(\/|[A-Za-z]:)/.test(target.stdout);
-      if (!isAbsolute)
-        links.set(path, posix.join(posix.dirname(path), target.stdout));
+      if (!isAbsolute) links.set(path, target.stdout);
     }
-  const resolve = (path: string): string => {
-    const parts = path.split("/");
-    for (let end = 1; end < parts.length; end += 1) {
-      const target = links.get(parts.slice(0, end).join("/"));
-      // A link out of the repository is left to fail loudly at the write.
-      if (target && !target.startsWith(".."))
-        return posix.join(target, ...parts.slice(end));
-    }
-    return path;
-  };
+  // A link out of the repository is left to fail loudly at the write.
+  const resolve = (path: string) => followLinks({ links, path }) ?? path;
   const files = entries.map(({ path }) => path);
   const tracked = new Set(files);
   return {

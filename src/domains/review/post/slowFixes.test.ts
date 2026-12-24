@@ -47,7 +47,7 @@ describe("blocking findings in a Slow pull request", () => {
     const pull = { ...makeFixable(), skill };
     const { log } = await runPost(pull, slowReview);
     expect(pull.commits).toEqual([]);
-    expect(log).toContain("neither fast nor all");
+    expect(log).toContain("not fast, all or off");
   });
 
   it("never change the review skill itself, also where a link leads to it", async () => {
