@@ -92,13 +92,23 @@ describe("handleReviewInit, opening the pull request", () => {
     );
   });
 
-  it.each(["../../../docs/review.md", "../../../rules/review.md"])(
+  it.each([
+    ["../../../docs/review.md", "docs/review.md"],
+    ["../../../rules/review.md", "docs/review.md"],
+    ["../../../web/../docs/review.md", "teams/docs/review.md"],
+    ["../../../dots/review.md", "..docs/review.md"],
+  ])(
     "reads and updates the file that a skill linked to %s ends at",
-    async (linkedTo) => {
+    async (linkedTo, realPath) => {
       const skill =
         '---\nname: code-review\nmetadata:\n  agent: "codex"\n  auto-fix: "off"\n---\n';
-      const repository = await scratch({ "docs/review.md": skill });
-      const links = { [reviewSkillPath]: linkedTo, rules: "docs" };
+      const repository = await scratch({ [realPath]: skill });
+      const links = {
+        [reviewSkillPath]: linkedTo,
+        dots: "..docs",
+        rules: "docs",
+        web: "teams/web",
+      };
       for (const [path, to] of Object.entries(links)) {
         await repository.write("target.txt", to);
         const target = await repository.git("hash-object", "-w", "target.txt");
@@ -113,9 +123,7 @@ describe("handleReviewInit, opening the pull request", () => {
       expect(repository.github.created[0]?.body).toContain(
         "| Fixes | Only when someone asks |",
       );
-      expect(await onBranch(repository, "docs/review.md")).toContain(
-        'agent: "claude"',
-      );
+      expect(await onBranch(repository, realPath)).toContain('agent: "claude"');
       expect(await onBranch(repository, reviewSkillPath)).toBe(linkedTo);
     },
   );
