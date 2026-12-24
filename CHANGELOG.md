@@ -1,5 +1,11 @@
 # @qawolf/cli
 
+## 2.32.1
+
+### Patch Changes
+
+- e6b6486: QA Wolf Code Review looks for where a problem really comes up in the repository before it posts it, and leaves out a problem that only might. It no longer comments on a few database calls too many whose cost nobody would notice.
+
 ## 2.32.0
 
 ### Minor Changes
