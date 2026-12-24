@@ -1,5 +1,12 @@
 # @qawolf/cli
 
+## 2.29.3
+
+### Patch Changes
+
+- 3c2938e: QA Wolf Code Review costs less while a blocking finding is open. Each push first gets a short check of the open findings. When the last blocking finding is settled, the review looks at everything that is new, and it passes only after that.
+- d80c70e: QA Wolf Code Review no longer argues when an author agrees with a blocking finding but doesn’t fix it in that pull request. A person decides instead: the review asks them, quotes what the author said, and never approves or merges the pull request itself. Its check is then neutral, also when the author keeps disagreeing with a finding.
+
 ## 2.29.2
 
 ### Patch Changes
