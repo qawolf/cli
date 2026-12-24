@@ -37,7 +37,7 @@ function findThread(
   );
   if (joined !== undefined) return { isNamedByAgent: false, thread: joined };
   const named = others.find(
-    (thread) => String(idOf(thread)) === finding.sameAs,
+    (thread) => String(idOf(thread)) === finding.sameAs?.split(":")[0],
   );
   if (named !== undefined) return { isNamedByAgent: true, thread: named };
   const alike = others.find((thread) => {

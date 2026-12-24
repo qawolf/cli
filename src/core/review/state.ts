@@ -3,6 +3,7 @@ import { z } from "zod";
 import { reviewResultSchema } from "./resultSchema.js";
 
 const findingStateSchema = z.object({
+  agreedIn: z.number().int().positive().optional(),
   commentId: z.number().int().positive().optional(),
   file: z.string(),
   id: z.string(),

@@ -13,7 +13,9 @@ const repositoryPath = z
     "must be a path inside the repository",
   );
 const lineNumber = z.number().int().positive();
-const otherCommentId = z.string().regex(/^\d{1,19}$/, "must be a comment's id");
+const otherCommentId = z
+  .string()
+  .regex(/^\d{1,19}(:[0-9a-f]{8})?$/, "must be a comment's id");
 
 /** `jperl`, or `acme/billing` for a team. */
 const ownerSchema = z

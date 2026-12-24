@@ -48,16 +48,16 @@ export function listOtherComments({
     const { comments, isResolved, line, path } = thread;
     const [first] = comments;
     if (first === undefined || joined.has(first.id)) return [];
-    const wasChecked = checked.includes(checkedMarkOf(thread, canPush));
+    const id = checkedMarkOf(thread, canPush);
     return [
       {
         ...wordsOf(first),
         file: path,
-        id: String(first.id),
+        id,
         isResolved,
         ...(line === undefined ? {} : { line }),
         replies: repliesFromTeam(thread, canPush).map(wordsOf),
-        ...(wasChecked ? { wasChecked: true as const } : {}),
+        ...(checked.includes(id) ? { wasChecked: true as const } : {}),
       },
     ];
   });

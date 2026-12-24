@@ -18,11 +18,15 @@ const maxWhyWords = 25;
 
 function toState(
   { finding: { file, fix, level, line, title, why }, id, joins }: NewFinding,
-  posted: number | undefined,
+  {
+    agreedIn,
+    posted,
+  }: { agreedIn: number | undefined; posted: number | undefined },
 ): FindingState {
   const [other] = joins?.thread.comments ?? [];
   const commentId = other?.id ?? posted;
   return {
+    ...(agreedIn === undefined ? {} : { agreedIn }),
     ...(commentId === undefined
       ? { why: clipWords(why, maxWhyWords) }
       : { commentId }),
@@ -51,11 +55,16 @@ export async function updateFindings(
     plan.toPost.filter(({ joins }) => joins === undefined),
     { files: changedFiles, fixes },
   );
-  await joinThreads(context, plan.toPost, fixes);
+  const agreements = await joinThreads(context, plan.toPost, fixes);
   const isNew = new Set(plan.toPost.map(({ id }) => id));
   return [
     ...plan.known.filter(({ id }) => !isNew.has(id)),
-    ...plan.toPost.map((one) => toState(one, posted.get(one.id))),
+    ...plan.toPost.map((one) =>
+      toState(one, {
+        agreedIn: agreements.get(one.id),
+        posted: posted.get(one.id),
+      }),
+    ),
   ];
 }
 

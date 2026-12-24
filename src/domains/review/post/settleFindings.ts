@@ -9,6 +9,8 @@ import {
   settledMarker,
 } from "~/core/review/render/markers.js";
 
+import { repliesToOurFinding } from "~/domains/review/pullRequest/otherThreads.js";
+
 import type { SettledFinding } from "./planFindings.js";
 import { required, withEitherClient } from "./required.js";
 import type { PostContext } from "./types.js";
@@ -18,19 +20,22 @@ const resolve = `mutation ($threadId: ID!) {
 }`;
 
 /** Posts below a finding's comment. */
+const commentSchema = z.object({ id: z.number() });
+
 export async function replyInThread(
   { clients, links, repositoryPath }: PostContext,
   commentId: number,
   body: string,
-): Promise<void> {
-  required(
-    await clients.posting.request(z.unknown(), {
+): Promise<number> {
+  const comment = required(
+    await clients.posting.request(commentSchema, {
       body: { body },
       method: "POST",
       path: `${repositoryPath}/pulls/${links.pullRequest}/comments/${commentId}/replies`,
     }),
     "post a reply",
   );
+  return comment.id;
 }
 
 /** Says once why each finding is settled, then resolves its thread. */
@@ -50,7 +55,7 @@ export async function settleFindings(
       const answer = readAnswerMarker(body);
       return answer?.kind === "defer" && answer.replyId === replyTo;
     };
-    const hasReply = thread.comments.some(
+    const hasReply = repliesToOurFinding(thread).some(
       ({ authorLogin, body }) =>
         reviewBotLogins.includes(authorLogin) && saysSo(body),
     );

@@ -9,7 +9,7 @@ import {
   repliesIn,
   stateOf,
 } from "./otherReviewers.testUtils.js";
-import { twiceSaved, weakTest } from "./results.testUtils.js";
+import { makeResult, twiceSaved, weakTest } from "./results.testUtils.js";
 import { checksOf, replyTo, runPost } from "./runPost.testUtils.js";
 
 async function agreedPull(finding = agreeing()) {
@@ -64,6 +64,31 @@ describe("a reply in another reviewer's thread that this review agreed in", () =
     pull.comments = [];
     await post(pull, []);
     expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "failure" });
+  });
+
+  it("still blocks when it came back and the summary was not updated", async () => {
+    const { answer, pull } = await agreedPull();
+    await runPost(pull, answer("settle"), replyTo(pull, "We want both."));
+    const [summary] = pull.comments;
+    const settled = summary?.body ?? "";
+    await post(pull, [agreeing()]);
+    if (summary !== undefined) summary.body = settled;
+    await post(pull, []);
+    expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "failure" });
+  });
+
+  it("stays settled a second time when the summary is lost", async () => {
+    const { answer, pull } = await agreedPull();
+    await runPost(pull, answer("settle"), replyTo(pull, "We want both."));
+    await post(pull, [agreeing()]);
+    const id = stateOf(pull)?.findings[0]?.id ?? "";
+    const said = { body: "Still both.", id: 990, login: "casey" };
+    pull.threads[0]?.replies.push(said);
+    const settled = [{ how: "answered" as const, id, note: "Both stay." }];
+    await runPost(pull, makeResult({ settled }), { fix: false });
+    pull.comments = [];
+    await post(pull, []);
+    expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "success" });
   });
 
   it("gets an answer once a suggestion with a thumbs up became blocking", async () => {

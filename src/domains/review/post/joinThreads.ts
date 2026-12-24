@@ -34,7 +34,8 @@ export async function joinThreads(
   context: PostContext,
   findings: readonly NewFinding[],
   fixes: FindingFixes,
-): Promise<void> {
+): Promise<Map<string, number>> {
+  const agreements = new Map<string, number>();
   for (const one of findings) {
     const { finding, id, joins } = one;
     const commentId = joins?.thread.comments[0]?.id;
@@ -48,12 +49,14 @@ export async function joinThreads(
       suggestsEdits: false,
     };
     const saysWhy = !joins.isNamedByAgent || hasAnswerFromPerson(joins.thread);
-    await replyInThread(
+    const agreement = await replyInThread(
       context,
       commentId,
       saysWhy
         ? renderFinding({ abilities, finding, id, links: context.links })
         : renderAgreement({ abilities, finding, id }),
     );
+    agreements.set(id, agreement);
   }
+  return agreements;
 }

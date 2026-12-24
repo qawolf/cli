@@ -53,10 +53,9 @@ export function connect(
   };
   const allowReplies = (id: number) => {
     on(`POST ${root}/pulls/12/comments/${id}/replies`, (reply) => {
-      pull.threads
-        .find((thread) => thread.id === id)
-        ?.replies.push({ body: reply.body, id: nextId(), login });
-      return { status: 201 };
+      const posted = { body: reply.body, id: nextId(), login };
+      pull.threads.find((thread) => thread.id === id)?.replies.push(posted);
+      return { body: { id: posted.id }, status: 201 };
     });
     on(`POST ${root}/pulls/comments/${id}/reactions`, (reaction) => {
       if (pull.refusesReactions) return refuse("Not accessible", 403);

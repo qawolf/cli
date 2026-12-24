@@ -31,6 +31,7 @@ function readFinding(thread: ReviewThread): FindingState | undefined {
   const isDeferred = last?.kind === "defer";
   const [, level, title] = headline.exec(posted.body) ?? [];
   return {
+    ...(posted === first ? {} : { agreedIn: posted.id }),
     commentId: first.id,
     file: thread.path,
     id,
@@ -63,7 +64,8 @@ export function recoverFindings(
     const before = byId.get(found.id);
     const cameBack =
       (before?.status === "fixed" || before?.status === "answered") &&
-      before.commentId !== found.commentId;
+      (before.commentId !== found.commentId ||
+        before.agreedIn !== found.agreedIn);
     if (before === undefined || cameBack) byId.set(found.id, found);
   }
   return [...byId.values()];

@@ -18,8 +18,8 @@ export function describeOtherComments(path: string): string[] {
     "Both go into the result like this:",
     "",
     "```json",
-    '"findings": [{ "sameAs": "2345678901", "file": "src/billing/charge.ts", "line": 43, … }],',
-    '"checkedComments": ["2345678955"]',
+    '"findings": [{ "sameAs": "2345678901:5c1e09ab", "file": "src/billing/charge.ts", "line": 43, … }],',
+    '"checkedComments": ["2345678955:d07f3b62"]',
     "```",
   ];
 }

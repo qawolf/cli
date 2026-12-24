@@ -130,12 +130,12 @@ describe("after this review agreed with another reviewer", () => {
 
   it("remembers which other comments it checked and didn't agree with", async () => {
     const pull = pullWithComment();
-    const checkedComments = [String(otherId)];
-    await runPost(pull, makeResult({ checkedComments }));
+    const check = (id: string) =>
+      runPost(pull, makeResult({ checkedComments: [id] }));
+    await check(`${otherId}:0123abcd`);
+    await check(`${otherId}:4567abcd`);
     await runPost(pull, makeResult());
-    expect(stateOf(pull)?.checkedComments).toEqual([
-      expect.stringMatching(/^700:[0-9a-f]{8}$/),
-    ]);
+    expect(stateOf(pull)?.checkedComments).toEqual([`${otherId}:4567abcd`]);
     expect(repliesIn(pull)).toEqual([]);
     expect(pull.reactions).toEqual([]);
   });
