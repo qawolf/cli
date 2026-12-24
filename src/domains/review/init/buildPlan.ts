@@ -1,6 +1,5 @@
 import { reviewInitMessages } from "~/core/messages/reviewInit.js";
 import { readAgentSettings } from "~/core/review/agentSettings.js";
-import { readAutoMerge } from "~/core/review/autoMerge.js";
 import {
   mergeTokenName,
   reviewSkillPath,
@@ -24,7 +23,7 @@ import { readWorkflowMark } from "~/core/review/setup/workflowMarker.js";
 
 import { findSignedInAgents } from "./findSignedInAgents.js";
 import type { GitHubFacts } from "./github.js";
-import { planSkillFile } from "./planSkillFile.js";
+import { planSkillFile, readChoices } from "./planSkillFile.js";
 import { readKeyFacts } from "./readKeyFacts.js";
 import {
   namesOfThoseAfterMerge,
@@ -135,7 +134,7 @@ export async function buildPlan({
       agent: pick.agent,
       agentWhy: pick.why,
       areas: planned.areas,
-      autoMerge: readAutoMerge(planned.text),
+      ...readChoices(planned.text),
       defaultBranch,
       hasMergeToken: github.secrets.has(mergeTokenName),
       isSkillUpdated: planned.isSkillUpdated,

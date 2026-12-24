@@ -1,3 +1,5 @@
+import type { Comments } from "~/core/review/comments.js";
+
 import { agentFacts, type ReviewAgent } from "./agents.js";
 import type { PullRequestFacts } from "./renderPullRequestBody.js";
 
@@ -8,6 +10,21 @@ const agentLimits: Record<ReviewAgent, string> = {
   cursor:
     "It runs commands with no sandbox, so text in a pull request could talk it into misusing its own key. Codex and Claude Code are held tighter.",
   custom: "Whatever your command allows. It gets no GitHub token.",
+};
+
+const commentCells: Record<Comments, [string, string]> = {
+  all: [
+    "Real bugs and nitpicks",
+    "A nitpick never blocks a merge. For real bugs only, set `comments` to `bugs` in the review skill.",
+  ],
+  blocking: [
+    "Only what has to be fixed before the merge",
+    "For smaller bugs too, set `comments` to `bugs` in the review skill. `all` adds nitpicks.",
+  ],
+  bugs: [
+    "Real bugs, big or small",
+    "For nitpicks too, set `comments` to `all` in the review skill. `blocking` keeps only what has to be fixed before the merge.",
+  ],
 };
 
 type Row = [string, string, string];
@@ -82,11 +99,7 @@ export function choiceRows(facts: PullRequestFacts): Row[] {
       "The agent's job can't write to GitHub",
       `${agentLimits[agent]} A second job, with no agent and no key, posts the review and pushes fixes.`,
     ],
-    [
-      "Comments",
-      "Real bugs, big or small",
-      "For nitpicks too, set `comments` to `all` in the review skill. `blocking` keeps only what has to be fixed before the merge.",
-    ],
+    ["Comments", ...commentCells[facts.comments]],
     ["Approvals", ...approvalCells(facts)],
     ["Merging", ...mergingCells(facts)],
     [

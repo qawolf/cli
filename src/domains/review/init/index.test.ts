@@ -83,6 +83,15 @@ describe("handleReviewInit, opening the pull request", () => {
     expect(body).toContain("Only its agent, model and reasoning changed.");
   });
 
+  it("says what the team's own skill already wants comments on", async () => {
+    const skill = '---\nname: code-review\nmetadata:\n  comments: "all"\n---\n';
+    const repository = await scratch({ [reviewSkillPath]: skill });
+    await init(repository);
+    expect(repository.github.created[0]?.body).toContain(
+      "| Comments | Real bugs and nitpicks |",
+    );
+  });
+
   it("starts a new branch once the earlier pull request is merged", async () => {
     const repository = await scratch();
     await init(repository);

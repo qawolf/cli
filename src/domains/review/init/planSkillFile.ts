@@ -1,3 +1,5 @@
+import { readAutoMerge } from "~/core/review/autoMerge.js";
+import { chooseComments } from "~/core/review/comments.js";
 import { reviewSkillPath } from "~/core/review/names.js";
 import type { ReviewAgent } from "~/core/review/setup/agents.js";
 import {
@@ -6,6 +8,7 @@ import {
 } from "~/core/review/setup/findRiskAreas.js";
 import { applyAskedSettings } from "~/core/review/setup/planSkill.js";
 import { readRepositoryFacts } from "~/core/review/setup/readRepositoryFacts.js";
+import type { PullRequestFacts } from "~/core/review/setup/renderPullRequestBody.js";
 import { renderReviewSkill } from "~/core/review/setup/renderReviewSkill.js";
 
 import type { Asked } from "./buildPlan.js";
@@ -15,6 +18,13 @@ const readCodeowners = async (source: Source) =>
   (await source.read(".github/CODEOWNERS")) ??
   (await source.read("CODEOWNERS")) ??
   (await source.read("docs/CODEOWNERS"));
+
+export const readChoices = (
+  skill: string,
+): Pick<PullRequestFacts, "autoMerge" | "comments"> => ({
+  autoMerge: readAutoMerge(skill),
+  comments: chooseComments(skill),
+});
 
 type SkillPlan = {
   areas: readonly RiskArea[] | undefined;
