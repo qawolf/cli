@@ -6,6 +6,7 @@ const findingStateSchema = z.object({
   commentId: z.number().int().positive().optional(),
   file: z.string(),
   id: z.string(),
+  leftToPersonIn: z.number().int().positive().optional(),
   level: z.enum(["blocking", "suggestion"]),
   line: z.number().int().positive(),
   /** The author has to decide something before it can be fixed. */

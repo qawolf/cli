@@ -60,8 +60,13 @@ export async function postReply(
         renderAnswer({ ...text, replyTo: commentId }),
       );
   };
-  const withStatus = (status: FindingState["status"]) =>
-    findings.map((one) => (one.id === finding.id ? { ...one, status } : one));
+  const withStatus = (status: FindingState["status"]) => {
+    const changed = { ...finding, status };
+    const now = isUpToPerson(changed)
+      ? { ...changed, leftToPersonIn: commentId }
+      : changed;
+    return findings.map((one) => (one.id === finding.id ? now : one));
+  };
 
   switch (kind) {
     case "defer":

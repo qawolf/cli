@@ -1,5 +1,6 @@
 import { reviewBotLogins } from "~/core/review/names.js";
 import {
+  readAnswerMarker,
   readFindingMarker,
   settledMarker,
 } from "~/core/review/render/markers.js";
@@ -13,22 +14,27 @@ function readFinding(thread: ReviewThread): FindingState | undefined {
   if (first === undefined || !reviewBotLogins.includes(first.authorLogin))
     return undefined;
   const id = readFindingMarker(first.body);
+  const ours = replies.filter(({ authorLogin }) =>
+    reviewBotLogins.includes(authorLogin),
+  );
+  const answers = ours.map(({ body }) => readAnswerMarker(body));
+  const wasDeferred = answers.some((answer) => answer?.kind === "defer");
   const isSettled =
-    thread.isResolved ||
-    replies.some(
-      ({ authorLogin, body }) =>
-        reviewBotLogins.includes(authorLogin) && body.startsWith(settledMarker),
-    );
+    (thread.isResolved && !wasDeferred) ||
+    ours.some(({ body }) => body.startsWith(settledMarker));
   if (id === undefined || isSettled) return undefined;
+  const last = answers.findLast((answer) => answer !== undefined);
+  const isDeferred = last?.kind === "defer";
   const [, level, title] = headline.exec(first.body) ?? [];
   return {
     commentId: first.id,
     file: thread.path,
     id,
+    ...(isDeferred ? { leftToPersonIn: last.replyId } : {}),
     // One that can't be read holds the merge, rather than letting it through.
     level: level === "Suggestion" ? "suggestion" : "blocking",
     line: thread.line ?? 1,
-    status: "open",
+    status: isDeferred ? "deferred" : "open",
     title: (title ?? "A finding")
       .replace(/\\([^\w\s])|\\_/g, (_, character?: string) => character ?? "_")
       .replace(/\u200b/g, "")

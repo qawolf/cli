@@ -104,12 +104,29 @@ describe("a blocking finding that the author fixes later", () => {
     expect(checksOf(pull)).toMatchObject([{ conclusion: "success" }]);
   });
 
-  it("quotes the author, also when someone else replied last", async () => {
+  it("quotes the author when a review finds more than one reply", async () => {
     const { deferred, pull, run } = await reviewed();
     replyTo(pull, later);
     replyTo(pull, "Fine with me.", "riley");
     await run(deferred);
     expect(seen(pull.comments[0]?.body)).toContain(`“${later}”`);
+  });
+
+  it("quotes the reply that it answered, also when the author said something before", async () => {
+    const { defer, pull, run } = await reviewed();
+    replyTo(pull, "I fix it here.");
+    await run(defer, replyTo(pull, "It can wait for RUN-7.", "riley"));
+    expect(seen(pull.comments[0]?.body)).toContain(
+      ") “It can wait for RUN-7.”",
+    );
+  });
+
+  it("is still a person's decision after someone deletes the summary", async () => {
+    const { defer, pull, run } = await reviewed();
+    await run(defer, replyTo(pull, later));
+    pull.comments = [];
+    await run(makeResult());
+    expectAPersonToDecide(pull);
   });
 
   it("never merges by itself, whatever the team turned on", async () => {

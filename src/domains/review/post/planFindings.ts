@@ -29,7 +29,7 @@ export type FindingsPlan = {
   toSettle: SettledFinding[];
 };
 
-type Conversation = Pick<ReviewInputs, "canPush" | "threads">;
+type Conversation = Pick<ReviewInputs, "canPush" | "pullRequest" | "threads">;
 
 export const threadOf = (
   { commentId }: FindingState,
@@ -42,7 +42,7 @@ export const threadOf = (
 function planSettled(
   known: readonly FindingState[],
   settled: NonNullable<ReviewResult["settled"]>,
-  { canPush, threads }: Conversation,
+  { canPush, pullRequest: { authorLogin: author }, threads }: Conversation,
 ): Pick<FindingsPlan, "answeredByNobody" | "toSettle"> {
   const toSettle = new Map<string, SettledFinding>();
   const answeredByNobody: string[] = [];
@@ -53,7 +53,10 @@ function planSettled(
     const how =
       said === "deferred" && finding.level === "suggestion" ? "answered" : said;
     const thread = threadOf(finding, threads);
-    const reply = thread?.comments.findLast(isTeamReply(canPush));
+    const replies = thread?.comments.filter(isTeamReply(canPush)) ?? [];
+    const reply =
+      replies.findLast(({ authorLogin }) => authorLogin === author) ??
+      replies.at(-1);
     if (how !== "fixed" && reply === undefined)
       answeredByNobody.push(finding.id);
     else
@@ -70,7 +73,7 @@ function planSettled(
 
 /** Decides what to post and what to settle, so a second run finds nothing left to do. */
 export function planFindings(
-  { canPush, threads }: Conversation,
+  { canPush, pullRequest, threads }: Conversation,
   {
     leftPullRequest,
     previous,
@@ -94,7 +97,7 @@ export function planFindings(
   const { answeredByNobody, toSettle: settledByAgent } = planSettled(
     still,
     settled,
-    { canPush, threads },
+    { canPush, pullRequest, threads },
   );
   const toSettle = [
     ...settledByAgent,
@@ -111,7 +114,11 @@ export function planFindings(
   const known = previous.map((finding): FindingState => {
     const done = toSettle.find((one) => one.finding.id === finding.id);
     if (done)
-      return { ...finding, status: done.how === "left" ? "fixed" : done.how };
+      return {
+        ...finding,
+        ...(done.how === "deferred" ? { leftToPersonIn: done.replyTo } : {}),
+        status: done.how === "left" ? "fixed" : done.how,
+      };
     const again = reported.get(finding.id);
     if (again === undefined || finding.status !== "open") return finding;
     // A blocking finding never turns into a suggestion without being settled.
