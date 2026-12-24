@@ -7,8 +7,10 @@ import { buildSecondLookPrompt } from "~/core/review/prompt/buildSecondLookPromp
 import type { ReviewPromptInput } from "~/core/review/prompt/types.js";
 import { lastReviewedCommit } from "~/core/review/secondLook.js";
 import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
+import { recoverFindings } from "~/domains/review/pullRequest/recoverFindings.js";
 
 import { writeEarlierFindings } from "./earlierReview.js";
+import { readConversation } from "./readConversation.js";
 import type { Prepared, PrepareInput } from "./types.js";
 import { hasNewsSince, writeChangeSince } from "./writeChangeSince.js";
 import { readOpenPullRequest, writeCode } from "./writeCode.js";
@@ -42,19 +44,26 @@ export async function prepareReview(
 
   const written = await writeCode(input, pullRequest);
   const state = summary?.state;
-  const findings = state?.findings ?? [];
+  const conversation = await readConversation(ref);
+  const findings = recoverFindings(state?.findings ?? [], conversation.threads);
   const compared = await readFindingsThatLeft(ref, {
     findings,
     headSha,
     mergeBase,
   });
   const left = compared.type === "ok" ? compared.data : [];
-  const { hasOpenBlocker, hasReplyToAnswer, ...earlier } =
+  const { hasOpenBlocker, hasReplyToAnswer, otherComments, ...earlier } =
     await writeEarlierFindings(input, {
+      checked: state?.checkedComments ?? [],
+      conversation,
       known: findings.filter((finding) => !left.includes(finding)),
       settledSince: state?.lastLook?.settledSince ?? [],
     });
-  const promptInput: ReviewPromptInput = { ...written, earlier };
+  const promptInput: ReviewPromptInput = {
+    ...written,
+    earlier,
+    otherComments,
+  };
   const shared = { headSha, mergeBase, resultFile: written.files.result };
   const ready = { ...shared, type: "ready" } as const;
   const needsFullReview =

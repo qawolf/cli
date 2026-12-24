@@ -7,6 +7,7 @@ import {
   type LastLook,
 } from "~/core/review/state.js";
 import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsThatLeft.js";
+import { recoverFindings } from "~/domains/review/pullRequest/recoverFindings.js";
 
 import { chooseBlockingFixes } from "./chooseFixes.js";
 import { conclude } from "./conclude.js";
@@ -14,7 +15,6 @@ import type { PostOutcome } from "./finish.js";
 import { laneOf } from "./laneOf.js";
 import { planFindings } from "./planFindings.js";
 import { readSkillRules } from "./readSkillRules.js";
-import { recoverFindings } from "./recoverFindings.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 import { updateFindings } from "./updateFindings.js";
 
@@ -75,6 +75,7 @@ export async function postReview(
   return conclude(context, inputs, {
     alwaysSlow,
     autoMerge,
+    checkedComments: result.checkedComments,
     findings,
     fix,
     lastLook,

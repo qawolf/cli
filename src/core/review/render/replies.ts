@@ -9,18 +9,22 @@ const sayNote = (note: string) =>
 export function renderSettledReply({
   commit,
   how,
+  isOurThread = true,
   note,
   replyTo,
 }: {
   commit: string;
   how: "answered" | "deferred" | "fixed" | "left";
+  isOurThread?: boolean;
   note: string;
   /** The reply that settled it, when one did. */
   replyTo?: number | undefined;
 }): string {
   const isDeferred = how === "deferred";
   const openings = {
-    answered: "OK, resolved.",
+    answered: isOurThread
+      ? "OK, resolved."
+      : "OK, this no longer blocks my review.",
     deferred:
       "OK, not in this pull request. A person decides if it can merge without the fix.",
     fixed: `Fixed in ${commit}.`,

@@ -5,16 +5,21 @@ import {
   settledMarker,
 } from "~/core/review/render/markers.js";
 import type { FindingState } from "~/core/review/state.js";
-import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
+
+import { isOurFinding, repliesToOurFinding } from "./otherThreads.js";
+import type { ReviewThread } from "./types.js";
 
 const headline = /^\*\*(Blocking|Suggestion): (.*)\*\*$/m;
 
+const newestCommentOf = ({ agreedIn, commentId = 0 }: FindingState): number =>
+  agreedIn ?? commentId;
+
 function readFinding(thread: ReviewThread): FindingState | undefined {
-  const [first, ...replies] = thread.comments;
-  if (first === undefined || !reviewBotLogins.includes(first.authorLogin))
-    return undefined;
-  const id = readFindingMarker(first.body);
-  const ours = replies.filter(({ authorLogin }) =>
+  const [first] = thread.comments;
+  const posted = thread.comments.findLast(isOurFinding);
+  if (first === undefined || posted === undefined) return undefined;
+  const id = readFindingMarker(posted.body);
+  const ours = repliesToOurFinding(thread).filter(({ authorLogin }) =>
     reviewBotLogins.includes(authorLogin),
   );
   const answers = ours.map(({ body }) => readAnswerMarker(body));
@@ -27,8 +32,9 @@ function readFinding(thread: ReviewThread): FindingState | undefined {
     (answer) => answer !== undefined && answer.kind !== "cant-fix",
   );
   const isDeferred = last?.kind === "defer";
-  const [, level, title] = headline.exec(first.body) ?? [];
+  const [, level, title] = headline.exec(posted.body) ?? [];
   return {
+    ...(posted === first ? {} : { agreedIn: posted.id }),
     commentId: first.id,
     file: thread.path,
     id,
@@ -36,6 +42,7 @@ function readFinding(thread: ReviewThread): FindingState | undefined {
     // One that can't be read holds the merge, rather than letting it through.
     level: level === "Suggestion" ? "suggestion" : "blocking",
     line: thread.line ?? 1,
+    ...(posted === first ? {} : { startedBy: first.authorLogin }),
     status: isDeferred ? "deferred" : "open",
     title: (title ?? "A finding")
       .replace(/\\([^\w\s])|\\_/g, (_, character?: string) => character ?? "_")
@@ -58,10 +65,11 @@ export function recoverFindings(
     const found = readFinding(thread);
     if (found === undefined) continue;
     const before = byId.get(found.id);
-    const cameBack =
-      (before?.status === "fixed" || before?.status === "answered") &&
-      before.commentId !== found.commentId;
-    if (before === undefined || cameBack) byId.set(found.id, found);
+    if (
+      before === undefined ||
+      newestCommentOf(found) > newestCommentOf(before)
+    )
+      byId.set(found.id, found);
   }
   return [...byId.values()];
 }

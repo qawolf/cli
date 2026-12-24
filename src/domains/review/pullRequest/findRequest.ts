@@ -2,7 +2,6 @@ import { reviewBotLogins } from "~/core/review/names.js";
 import {
   type AnswerKind,
   readAnswerMarker,
-  readFindingMarker,
 } from "~/core/review/render/markers.js";
 import { isUnsettled } from "~/core/review/secondLook.js";
 import type {
@@ -12,6 +11,7 @@ import type {
 } from "~/core/review/state.js";
 import { isFixAllTicked, type ReviewTask } from "~/core/review/task.js";
 
+import { repliesToOurFinding } from "./otherThreads.js";
 import type { Summary } from "./readSummary.js";
 import type {
   PullRequest,
@@ -75,17 +75,14 @@ export function findReply({
   findings: readonly FindingState[];
   threads: readonly ReviewThread[];
 }): FoundReply | Nothing {
-  const thread = threads.find(({ comments }) =>
-    comments.slice(1).some(({ id }) => id === commentId),
+  const thread = threads.find((one) =>
+    repliesToOurFinding(one).some(({ id }) => id === commentId),
   );
-  const [first, ...replies] = thread?.comments ?? [];
-  const isOurs =
-    first !== undefined && reviewBotLogins.includes(first.authorLogin);
-  const findingId = isOurs ? readFindingMarker(first.body) : undefined;
-  if (thread === undefined || findingId === undefined)
+  if (thread === undefined)
     return nothing("The comment is not a reply to a finding of this review.");
-  const finding = findings.find(
-    ({ commentId: posted, id }) => id === findingId && posted === first?.id,
+  const replies = repliesToOurFinding(thread);
+  const finding = findings.findLast(
+    ({ commentId: posted }) => posted === thread.comments[0]?.id,
   );
   if (finding === undefined || !isUnsettled(finding))
     return nothing("That finding is already settled.");
@@ -130,8 +127,11 @@ export function findSuggestions({
   if (!canPush.has(tickedBy))
     return nothing("The person who ticked the box can't push.");
   const findings = (summary.state?.findings ?? []).filter(
-    ({ level, needsAnswer, status }) =>
-      level === "suggestion" && status === "open" && needsAnswer !== true,
+    ({ level, needsAnswer, startedBy, status }) =>
+      level === "suggestion" &&
+      status === "open" &&
+      startedBy === undefined &&
+      needsAnswer !== true,
   );
   return findings.length === 0
     ? nothing("There is no open suggestion to fix.")

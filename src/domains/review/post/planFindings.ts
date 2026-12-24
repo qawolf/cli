@@ -4,11 +4,16 @@ import type { Finding, ReviewResult } from "~/core/review/result.js";
 import { isUnsettled, isUpToPerson } from "~/core/review/secondLook.js";
 import type { FindingState } from "~/core/review/state.js";
 import { isTeamReply } from "~/domains/review/pullRequest/isTeamReply.js";
+import { repliesSinceOurFinding } from "~/domains/review/pullRequest/otherThreads.js";
 import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
 
+import {
+  chooseThreads,
+  isOnlyThumbsUp,
+  type NewFinding,
+} from "./chooseThreads.js";
 import type { ReviewInputs } from "./types.js";
 
-export type NewFinding = { finding: Finding; id: string };
 export type SettledFinding = {
   finding: FindingState;
   how: "answered" | "deferred" | "fixed" | "left";
@@ -53,7 +58,10 @@ function planSettled(
     const how =
       said === "deferred" && finding.level === "suggestion" ? "answered" : said;
     const thread = threadOf(finding, threads);
-    const replies = thread?.comments.filter(isTeamReply(canPush)) ?? [];
+    const replies =
+      thread === undefined
+        ? []
+        : repliesSinceOurFinding(thread).filter(isTeamReply(canPush));
     const reply =
       replies.findLast(({ authorLogin }) => authorLogin === author) ??
       replies.at(-1);
@@ -126,14 +134,16 @@ export function planFindings(
     return { ...finding, level, line: again.line };
   });
   const isPosted = ([id, { level }]: [string, Finding]) =>
-    known.some(
-      ({ id: knownId, status }) =>
-        knownId === id &&
-        status !== "fixed" &&
-        !(status === "answered" && level === "blocking"),
-    );
-  const toPost = [...reported]
+    previous.some((finding, index) => {
+      const status = known[index]?.status;
+      const needsWords =
+        level === "blocking" &&
+        (status === "answered" || isOnlyThumbsUp(finding));
+      return finding.id === id && status !== "fixed" && !needsWords;
+    });
+  const isNew = [...reported]
     .filter((one) => !isPosted(one))
     .map(([id, finding]) => ({ finding, id }));
+  const toPost = chooseThreads(isNew, { canPush, known, threads });
   return { answeredByNobody, known, reported, toPost, toSettle };
 }

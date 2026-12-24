@@ -19,7 +19,7 @@ import { setAutoMerge } from "./setAutoMerge.js";
 import { setLaneLabel } from "./setLaneLabel.js";
 import { settleApprovals } from "./settleApprovals.js";
 import type { PostContext, ReviewInputs } from "./types.js";
-import { lastFixOf, openFindings } from "./updateFindings.js";
+import { lastFixOf, openFindings, ownSuggestions } from "./updateFindings.js";
 
 /** Makes the lane, the approval, the summary and the check match the findings, then pushes the fix. */
 export async function conclude(
@@ -92,6 +92,7 @@ export async function conclude(
   const state = nextState({
     autoMergeBy,
     before,
+    checkedComments: conclusion.checkedComments,
     findings,
     lane,
     lastLook,
@@ -115,7 +116,7 @@ export async function conclude(
     reviewer: pick?.approver ?? asked.reviewer,
     reviewerRefused: asked.refused,
     risk: verdict.risk,
-    suggestions: openFindings(findings, "suggestion"),
+    suggestions: ownSuggestions(findings),
     toDecide,
     type: "reviewed",
     whereToLook: verdict.whereToLook ?? [],

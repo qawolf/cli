@@ -3,6 +3,7 @@ import { z } from "zod";
 import { reviewResultSchema } from "./resultSchema.js";
 
 const findingStateSchema = z.object({
+  agreedIn: z.number().int().positive().optional(),
   commentId: z.number().int().positive().optional(),
   file: z.string(),
   id: z.string(),
@@ -11,6 +12,7 @@ const findingStateSchema = z.object({
   line: z.number().int().positive(),
   /** The author has to decide something before it can be fixed. */
   needsAnswer: z.boolean().optional(),
+  startedBy: z.string().optional(),
   status: z.enum(["open", "fixed", "answered", "deferred", "disputed"]),
   title: z.string(),
   /** Kept only when GitHub took no comment on its line, so the summary has to say it. */
@@ -30,6 +32,7 @@ const lessonStateSchema = z.object({
 
 const reviewStateSchema = z.object({
   autoMergeBy: z.string().optional(),
+  checkedComments: z.array(z.string()).optional(),
   findings: z.array(findingStateSchema),
   fixPasses: z.number().int().nonnegative(),
   lane: z.enum(["fast", "slow"]).optional(),

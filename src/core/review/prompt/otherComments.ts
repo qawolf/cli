@@ -1,0 +1,25 @@
+export function describeOtherComments(path: string): string[] {
+  return [
+    "## What others already said",
+    "",
+    `\`${path}\` lists what people and other review tools said about this change, with the replies. The author reads all of it, so the same problem from you again, in the same words or in others, wastes their time. Look for problems yourself first. Then hold every finding against this list:`,
+    "",
+    '- **The same problem, and its thread is open:** keep the finding, and add `"sameAs"` with the `id` of that comment. It isn\'t posted again: your agreement goes below that comment.',
+    "- **The same problem, but `isResolved` is true or a person gave a reason why it is fine:** leave it out. The one exception is a blocking problem that the code as it is now still has. Keep that one with `sameAs`, and say in `why` what they missed.",
+    "- **The same lines, but another problem:** that is a finding of its own, without `sameAs`.",
+    "- **A comment without an `id`** has no thread to agree in. When it says the same, leave a suggestion out, and keep a blocking finding without `sameAs`.",
+    "",
+    "Then take each comment with an `id` that isn't resolved and that says something you didn't find. Its author can be wrong, so prove it as you prove your own:",
+    "",
+    "- It holds: add it to `findings`, in your own words, with `sameAs`.",
+    "- It doesn't hold, or it is something you leave out: put its `id` in `checkedComments`.",
+    "- `wasChecked` is true: you did this in an earlier look. Skip it, unless the new commits change the code it is about.",
+    "",
+    "Both go into the result like this:",
+    "",
+    "```json",
+    '"findings": [{ "sameAs": "2345678901:5c1e09ab", "file": "src/billing/charge.ts", "line": 43, … }],',
+    '"checkedComments": ["2345678955:d07f3b62"]',
+    "```",
+  ];
+}

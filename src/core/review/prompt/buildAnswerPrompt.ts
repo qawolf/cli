@@ -48,6 +48,7 @@ const howToAnswer: readonly string[] = [
   '- `"fix"`: they asked you to fix it, or they answered your question so that the fix is now clear. `edits` is the whole fix, and `note` says what it does.',
   "- `\"defer\"`: only for a blocking finding. They don't say that it is wrong, but they don't fix it in this pull request: it comes later, or they accept the risk. That is their choice, so don't argue. A person decides whether it can merge like that. `note` says what that person should know: whether what they said is true in the code, and what can still go wrong.",
   "- `\"hold\"`: the reason is wrong and the code shows it, or you can't tell what the fix should be. `note` says why once, and names the code that shows it. Don't repeat the finding.",
+  '- `"none"`: the reply asks for nothing and gives no reason, such as “thanks” or “on it”, or it is meant for someone else. Nothing is posted, and the finding stays open.',
   "",
   `Read the code the finding is about, and what the reply points to. Stop when you can pick one. ${howToReadLittle}`,
   "",
@@ -80,7 +81,7 @@ export function buildAnswerPrompt({
     ],
     [
       ...describeFiles(files, describeReviewFolders(files.codeFolder)),
-      `- \`${findingsFile}\`: ${isReply ? "the finding, and" : "the suggestions, and"} what was said about ${isReply ? "it" : "them"}, the oldest first. Every person in it can push to this repository.`,
+      `- \`${findingsFile}\`: ${isReply ? "the finding, and" : "the suggestions, and"} what was said about ${isReply ? "it" : "them"}, the oldest first. Every person in it can push to this repository. When a finding has a \`startedBy\`, that person or tool wrote its \`text\`, and you agreed with it.`,
     ],
     describeTrust(
       files,
@@ -101,7 +102,7 @@ export function buildAnswerPrompt({
       `- \`answers\`: ${isReply ? "exactly one" : "one for each suggestion you fix"}. \`id\` is copied exactly.`,
       `- \`edits\`: only with \`"fix"\`. ${editRules}`,
       "- `file`: the path inside the repository. Never the folder you read it from.",
-      "- `note`: one plain sentence of at most 30 words. No @names, no links, no HTML.",
+      "- `note`: one plain sentence of at most 30 words. No @names, no links, no HTML. A `none` has no `note`.",
     ],
     [
       "## Before you finish",

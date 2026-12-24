@@ -1,7 +1,7 @@
 import type { z } from "zod";
 
+import { answerResultSchema } from "./answerResultSchema.js";
 import {
-  answerResultSchema,
   checkResultSchema,
   type editSchema,
   learnResultSchema,
@@ -30,7 +30,7 @@ function withoutFence(text: string): string {
 
 /** What a review can do without. Leaving out `settled` only keeps findings open. */
 const optionalPart =
-  /^(?:findings\.\d+\.(?:fix|rule|startLine|steps)|owners|risk|settled|whereToLook)(?=\.|$)/;
+  /^(?:findings\.\d+\.(?:fix|rule|sameAs|startLine|steps)|checkedComments|owners|risk|settled|whereToLook)(?=\.|$)/;
 
 const pathOf = ({ path }: z.core.$ZodIssue) => path.join(".");
 const describeIssue = (issue: z.core.$ZodIssue) =>

@@ -16,6 +16,7 @@ export type ReviewAbilities = {
   answersReplies: boolean;
   fixesBlocking: boolean;
   fixesSuggestions: boolean;
+  suggestsEdits?: boolean;
 };
 
 const wordLimits = { blocking: 80, suggestion: 45 } as const;
@@ -41,7 +42,7 @@ function renderSuggestionBlock(finding: Finding): string | undefined {
   return `${fence}suggestion\n${code}${fence}`;
 }
 
-function renderFix(
+export function renderFix(
   finding: Finding,
   abilities: ReviewAbilities,
 ): { text: string; words: number } | undefined {
@@ -61,7 +62,10 @@ function renderFix(
   );
   if (level === "blocking" && abilities.fixesBlocking)
     return say(`I’m fixing this now: ${summary}`);
-  const block = renderSuggestionBlock(finding);
+  const block =
+    abilities.suggestsEdits === false
+      ? undefined
+      : renderSuggestionBlock(finding);
   return block === undefined
     ? say(`To fix it: ${summary}`)
     : { text: block, words: 0 };
@@ -82,6 +86,12 @@ function renderRule(finding: Finding, links: LinkBase): string | undefined {
 function renderSteps({ level, steps }: Finding): string | undefined {
   if (level !== "blocking" || !steps) return undefined;
   return `<details>\n<summary>Step by step</summary>\n\n${neutraliseLines(steps)}\n\n</details>`;
+}
+
+export function renderHeadline({ level, title }: Finding, id: string): string {
+  const label = level === "blocking" ? "Blocking" : "Suggestion";
+  const words = continueSentence(clipWords(title, partLimits.title));
+  return `${findingMarkerOf(id)}\n**${label}: ${neutraliseLine(words, { links: false })}**`;
 }
 
 /** One inline comment, with its id hidden at the start. */
@@ -108,9 +118,8 @@ export function renderFinding({
     (fix?.words ?? 0) -
     ruleWords -
     (finding.rule ? 5 : 1);
-  const label = finding.level === "blocking" ? "Blocking" : "Suggestion";
   return [
-    `${findingMarkerOf(id)}\n**${label}: ${neutraliseLine(title, { links: false })}**`,
+    renderHeadline(finding, id),
     neutraliseLine(clipWords(finding.why, Math.max(left, fewestWhyWords))),
     renderSteps(finding),
     fix?.text,

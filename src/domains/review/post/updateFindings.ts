@@ -5,9 +5,12 @@ import type {
 } from "~/core/review/render/summaryView.js";
 import { clipWords } from "~/core/review/render/words.js";
 import type { FindingState, ReviewState } from "~/core/review/state.js";
+import { isOurFinding } from "~/domains/review/pullRequest/otherThreads.js";
 
 import type { FindingFixes } from "./chooseFixes.js";
-import type { FindingsPlan, NewFinding } from "./planFindings.js";
+import type { NewFinding } from "./chooseThreads.js";
+import { joinThreads } from "./joinThreads.js";
+import type { FindingsPlan } from "./planFindings.js";
 import { postFindings } from "./postFindings.js";
 import { settleFindings } from "./settleFindings.js";
 import type { PostContext, ReviewInputs } from "./types.js";
@@ -15,10 +18,16 @@ import type { PostContext, ReviewInputs } from "./types.js";
 const maxWhyWords = 25;
 
 function toState(
-  { finding: { file, fix, level, line, title, why }, id }: NewFinding,
-  commentId: number | undefined,
+  { finding: { file, fix, level, line, title, why }, id, joins }: NewFinding,
+  {
+    agreedIn,
+    posted,
+  }: { agreedIn: number | undefined; posted: number | undefined },
 ): FindingState {
+  const [other] = joins?.thread.comments ?? [];
+  const commentId = other?.id ?? posted;
   return {
+    ...(agreedIn === undefined ? {} : { agreedIn }),
     ...(commentId === undefined
       ? { why: clipWords(why, maxWhyWords) }
       : { commentId }),
@@ -27,6 +36,7 @@ function toState(
     level,
     line,
     ...(fix?.kind === "question" ? { needsAnswer: true } : {}),
+    ...(other === undefined ? {} : { startedBy: other.authorLogin }),
     status: "open",
     title,
   };
@@ -41,14 +51,23 @@ export async function updateFindings(
   for (const id of plan.answeredByNobody)
     context.log(reviewPostMessages.answerWithoutReply(id));
   await settleFindings(context, plan.toSettle);
-  const posted = await postFindings(context, plan.toPost, {
-    files: changedFiles,
-    fixes,
-  });
+  const posted = await postFindings(
+    context,
+    plan.toPost.filter(({ joins }) => joins === undefined),
+    { files: changedFiles, fixes },
+  );
+  const agreements = await joinThreads(context, plan.toPost, fixes);
   const isNew = new Set(plan.toPost.map(({ id }) => id));
   return [
     ...plan.known.filter(({ id }) => !isNew.has(id)),
-    ...plan.toPost.map((one) => toState(one, posted.get(one.id))),
+    ...plan.toPost.map((one) =>
+      toState(one, {
+        agreedIn:
+          agreements.get(one.id) ??
+          one.joins?.thread.comments.findLast(isOurFinding)?.id,
+        posted: posted.get(one.id),
+      }),
+    ),
   ];
 }
 
@@ -64,6 +83,12 @@ export function openFindings(
     .filter(({ level, status }) => level === wanted && status === "open")
     .map(toSummaryFinding);
 }
+
+export const ownSuggestions = (findings: readonly FindingState[]) =>
+  openFindings(
+    findings.filter(({ startedBy }) => startedBy === undefined),
+    "suggestion",
+  );
 
 /** Only what a review has seen fixed since. */
 export function lastFixOf(

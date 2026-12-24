@@ -6,9 +6,14 @@ import type {
   Verdict,
 } from "~/core/review/state.js";
 
+const newestMarks = (marks: readonly string[]) => [
+  ...new Map(marks.map((mark) => [mark.split(":")[0], mark])).values(),
+];
+
 export function nextState({
   autoMergeBy,
   before,
+  checkedComments = [],
   findings,
   lane,
   lastLook,
@@ -19,6 +24,7 @@ export function nextState({
 }: {
   autoMergeBy: string | undefined;
   before: ReviewState;
+  checkedComments: readonly string[] | undefined;
   findings: FindingState[];
   lane: Lane;
   lastLook: LastLook | undefined;
@@ -29,6 +35,10 @@ export function nextState({
 }): ReviewState {
   return {
     autoMergeBy,
+    checkedComments: newestMarks([
+      ...(before.checkedComments ?? []),
+      ...checkedComments,
+    ]),
     findings,
     fixPasses: before.fixPasses,
     lane,

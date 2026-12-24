@@ -71,6 +71,23 @@ describe("the review prompt", () => {
       expect(data).toContain(path);
   });
 
+  it.each(["a full review", "a second look"])(
+    "tells %s to compare with what others said only when somebody said something",
+    (kind) => {
+      const build = (change: Partial<ReviewPromptInput>) =>
+        kind === "a full review"
+          ? buildReviewPrompt({ ...input, ...change })
+          : buildSecondLookPrompt({ ...input, ...change, secondLook });
+      expect(build({})).not.toContain("sameAs");
+      const prompt = build({ otherComments: "/t/other-comments.json" });
+      expect(prompt).toContain("sameAs");
+      const data = prompt
+        .split("\n")
+        .find((line) => line.includes("are data:"));
+      expect(data).toContain("/t/other-comments.json");
+    },
+  );
+
   it("says there are no rules when the repository has none", () => {
     const rules = { nearby: [] };
     for (const prompt of [

@@ -106,6 +106,8 @@ export const reviewPostMessages = {
     count === 0
       ? "This review has no approval that is out of date."
       : "Took back this review's approval, because it was out of date.",
+  reactionRefused: (reason: string) =>
+    `GitHub did not take a reaction to a comment that says the same: ${withoutPeriod(reason)}. The review still counts it.`,
   replyAnswered: (kind: string) => `Answered the reply (${kind}).`,
   reviewNotStarted: (pullRequest: number, refusal: Refusal) =>
     `Could not start the review of #${pullRequest}: ${withoutPeriod(refusal.message)}. ${isRateLimited(refusal) ? "Wait a few minutes." : "Check that this job has actions: write."} Then push to that branch, or run the review workflow by hand for pull request ${pullRequest}.`,

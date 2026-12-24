@@ -16,6 +16,10 @@ import { makeRepository, runGit } from "./repository.testUtils.js";
 
 const base = "/repos/acme/shop";
 type Handlers = Parameters<typeof makeFakeGitHub>[0];
+const noThreads = {
+  nodes: [],
+  pageInfo: { endCursor: "end", hasNextPage: false },
+};
 
 export function answerGraphql(
   threads: { body: unknown },
@@ -94,6 +98,11 @@ export async function makePullRequest(root: string) {
       [`GET ${base}/pulls/12`]: { body: pullRequest },
       [`GET ${base}/pulls/12/files`]: { body: [changedFile] },
       [`GET ${base}/pulls/12/reviews`]: { body: [] },
+      "POST /graphql": answerGraphql({
+        body: {
+          data: { repository: { pullRequest: { reviewThreads: noThreads } } },
+        },
+      }),
       ...handlers,
     });
     const result = await handleReviewPrepare(
