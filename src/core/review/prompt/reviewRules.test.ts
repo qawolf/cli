@@ -29,14 +29,25 @@ describe.each([
     expect(about[0]).toContain(end);
   });
 
-  it("is a database call too many, unless it gets large here", () => {
-    const about = describeHow("bugs").filter((line) =>
+  const aboutWork = (comments: Parameters<typeof describeHow>[0]) =>
+    describeHow(comments).filter((line) =>
       line.includes("whose cost nobody would notice"),
     );
-    expect(about).toHaveLength(1);
-    expect(about[0]).toContain("database and network calls included");
-    expect(about[0]).toContain("when it gets large enough here");
-    expect(about[0]).toContain("The most that the code allows");
+
+  it.each(["blocking", "bugs"] as const)(
+    "is a database call too many with `%s`, unless it gets large here",
+    (comments) => {
+      const about = aboutWork(comments);
+      expect(about).toHaveLength(1);
+      expect(about[0]).toContain("database and network calls included");
+      expect(about[0]).toContain("when it gets large enough here");
+      expect(about[0]).toContain("The most that the code allows");
+    },
+  );
+
+  it("is not a database call too many when a team asks for all comments", () => {
+    expect(aboutWork("all")).toHaveLength(1);
+    expect(aboutWork("all")[0]).toContain("Do report avoidable database");
   });
 
   it("is style, except what the team asks for itself", () => {
