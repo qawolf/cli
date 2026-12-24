@@ -72,6 +72,7 @@ export function makePullRequest() {
     onWait: () => {},
     /** Lines GitHub refuses although they look fine. */
     refusedLines: [] as number[],
+    approvalRefusal: 422,
     refusesApprovalBy: [] as string[],
     refusesCheck: false,
     refusesDismissal: false,

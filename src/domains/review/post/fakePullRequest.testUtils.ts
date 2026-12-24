@@ -87,6 +87,7 @@ export function connect(
     if (event === "APPROVE" && pull.refusesApprovalBy.includes(login))
       return refuse(
         "GitHub Actions is not permitted to approve pull requests.",
+        pull.approvalRefusal,
       );
     if (comments.some(({ line }) => pull.refusedLines.includes(line)))
       return refuse("Line could not be resolved");

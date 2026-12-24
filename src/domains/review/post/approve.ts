@@ -6,8 +6,10 @@ import { approvalMarker } from "~/core/review/render/markers.js";
 import { ourApprovals, type Review } from "./readReviews.js";
 import type { PostContext } from "./types.js";
 
-const isRefusal = ({ status }: { status: number }) =>
-  status === 422 || status === 403;
+type Failure = { message: string; status: number };
+
+const isRateLimit = ({ status }: Failure) => status === 429;
+const isRefusal = ({ status }: Failure) => status === 403 || status === 422;
 
 /** Approves the reviewed commit once. GitHub can refuse, and then a person has to. */
 export async function approve(
@@ -20,7 +22,11 @@ export async function approve(
       clients.approvers.some(({ login }) => login === user?.login),
   );
   if (isApproved) return "fine";
-  const refusals: { login: string; message: string; status: number }[] = [];
+  const reportFailure = ({ message, status }: Failure) =>
+    reportProblem(
+      reviewPostMessages.refused("approve the pull request", message, status),
+    );
+  const refusals: (Failure & { login: string })[] = [];
   for (const { github, login } of clients.approvers) {
     const answer = await github.request(z.unknown(), {
       body: {
@@ -32,15 +38,15 @@ export async function approve(
       path: `${repositoryPath}/pulls/${links.pullRequest}/reviews`,
     });
     if (answer.type === "ok") return "fine";
-    const { message, status } = answer;
-    if (!isRefusal(answer)) {
-      reportProblem(
-        reviewPostMessages.refused("approve the pull request", message, status),
-      );
+    if (!isRefusal(answer) && !isRateLimit(answer)) {
+      reportFailure(answer);
       return "refused";
     }
-    refusals.push({ login, message, status });
+    refusals.push({ login, message: answer.message, status: answer.status });
   }
-  if (refusals.length > 0) log(reviewPostMessages.approvalRefused(refusals));
+  const limited = refusals.find(isRateLimit);
+  if (limited) reportFailure(limited);
+  else if (refusals.length > 0)
+    log(reviewPostMessages.approvalRefused(refusals));
   return "refused";
 }

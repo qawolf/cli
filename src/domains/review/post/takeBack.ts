@@ -3,7 +3,7 @@ import { z } from "zod";
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 
 import { ourApprovals, type Review } from "./readReviews.js";
-import { withEitherClient } from "./required.js";
+import { withFirstAllowed } from "./required.js";
 import type { PostContext } from "./types.js";
 
 type TakeBackContext = Pick<
@@ -17,21 +17,18 @@ export async function takeBackApprovals(
   reviews: readonly Review[],
   why: string,
 ): Promise<boolean> {
-  const approvingApp = clients.approvers.find(
-    ({ login }) => login !== "github-actions[bot]",
-  );
-  const dismissers = {
-    posting: approvingApp?.github ?? clients.posting,
-    workflow: clients.workflow,
-  };
+  const approvers = clients.approvers.map(({ github }) => github);
   const refused: number[] = [];
   for (const { id } of ourApprovals(reviews)) {
-    const answer = await withEitherClient(dismissers, (client) =>
-      client.request(z.unknown(), {
-        body: { event: "DISMISS", message: why },
-        method: "PUT",
-        path: `${repositoryPath}/pulls/${links.pullRequest}/reviews/${id}/dismissals`,
-      }),
+    const answer = await withFirstAllowed(
+      clients.posting,
+      approvers,
+      (client) =>
+        client.request(z.unknown(), {
+          body: { event: "DISMISS", message: why },
+          method: "PUT",
+          path: `${repositoryPath}/pulls/${links.pullRequest}/reviews/${id}/dismissals`,
+        }),
     );
     if (answer.type === "ok") continue;
     refused.push(id);

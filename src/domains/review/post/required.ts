@@ -20,10 +20,21 @@ export async function withEitherClient<Data>(
   clients: { posting: GitHubClient; workflow: GitHubClient | undefined },
   send: (client: GitHubClient) => Promise<GitHubAnswer<Data>>,
 ): Promise<GitHubAnswer<Data>> {
-  const first = await send(clients.posting);
+  return withFirstAllowed(
+    clients.posting,
+    clients.workflow === undefined ? [] : [clients.workflow],
+    send,
+  );
+}
+
+export async function withFirstAllowed<Data>(
+  client: GitHubClient,
+  others: readonly GitHubClient[],
+  send: (client: GitHubClient) => Promise<GitHubAnswer<Data>>,
+): Promise<GitHubAnswer<Data>> {
+  const answer = await send(client);
   const isRefused =
-    first.type === "failed" && first.status !== 0 && first.status < 500;
-  return isRefused && clients.workflow && clients.workflow !== clients.posting
-    ? send(clients.workflow)
-    : first;
+    answer.type === "failed" && answer.status !== 0 && answer.status < 500;
+  const [next, ...rest] = others.filter((other) => other !== client);
+  return isRefused && next ? withFirstAllowed(next, rest, send) : answer;
 }

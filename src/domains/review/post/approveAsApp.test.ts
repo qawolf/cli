@@ -25,13 +25,26 @@ describe("an app whose approval GitHub counts", () => {
     },
   );
 
-  it("leaves it to github-actions on the app's own pull request", async () => {
+  it.each([
+    ["on the app's own pull request", 422],
+    ["when the app made too many requests", 429],
+  ])("leaves it to github-actions %s", async (_when, status) => {
     const pull = makePullRequest();
+    pull.approvalRefusal = status;
     pull.refusesApprovalBy = ["qa-wolf-code[bot]"];
     const { answer, log } = await runPost(pull, makeResult(), { approver });
     expect(answer).toBeUndefined();
     expect(reviewsOf(pull)).toEqual([["github-actions[bot]", "APPROVED"]]);
     expect(log).not.toContain("refused the approval");
+  });
+
+  it("asks to run the job again when everyone who can approve is limited", async () => {
+    const pull = makePullRequest();
+    pull.approvalRefusal = 429;
+    pull.refusesApprovalBy = ["qa-wolf-code[bot]", "github-actions[bot]"];
+    const { answer } = await runPost(pull, makeResult(), { approver });
+    expect(reviewsOf(pull)).toEqual([]);
+    expect(answer?.error).toContain("approve the pull request");
   });
 
   it("says why a person has to approve when GitHub refuses both", async () => {
@@ -73,11 +86,18 @@ describe("an app whose approval GitHub counts", () => {
     expect(answer?.error).toContain("approve the pull request");
   });
 
-  it("takes its approval back itself where only it may", async () => {
-    const pull = makePullRequest();
-    await runPost(pull, makeResult(), { approver });
-    pull.refusesDismissalBy = ["qa-wolf[bot]", "github-actions[bot]"];
-    await runPost(pull, slowResult, { approver });
-    expect(reviewsOf(pull)).toEqual([["qa-wolf-code[bot]", "DISMISSED"]]);
-  });
+  it.each(["github-actions[bot]", "qa-wolf[bot]", "qa-wolf-code[bot]"])(
+    "takes an approval back where only %s may",
+    async (allowed) => {
+      const pull = makePullRequest();
+      await runPost(pull, makeResult(), { approver });
+      pull.refusesDismissalBy = [
+        "github-actions[bot]",
+        "qa-wolf[bot]",
+        "qa-wolf-code[bot]",
+      ].filter((login) => login !== allowed);
+      await runPost(pull, slowResult, { approver });
+      expect(reviewsOf(pull)).toEqual([["qa-wolf-code[bot]", "DISMISSED"]]);
+    },
+  );
 });
