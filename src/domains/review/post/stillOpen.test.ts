@@ -84,6 +84,18 @@ describe("a finding that a push didn't fix", () => {
     expect(botReplies()).toEqual(["Fixed in 7c0de11. It saves one now."]);
   });
 
+  it("still posts the result when GitHub refuses the reason", async () => {
+    const { botReplies, post, pull } = await pushedAgain();
+    pull.refusesReplies = true;
+    const { answer } = await post();
+    expect(answer?.error).toBeUndefined();
+    expect(botReplies()).toEqual([]);
+    expect(checksOf(pull).at(-1)).toMatchObject({
+      commit: "7c0de11",
+      conclusion: "failure",
+    });
+  });
+
   it("stays silent on a suggestion", async () => {
     const { botReplies, post, stillOpen } = await pushedAgain(weakTest);
     await post({ ...makeResult(), stillOpen });

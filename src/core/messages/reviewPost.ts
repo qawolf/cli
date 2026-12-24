@@ -135,6 +135,8 @@ export const reviewPostMessages = {
     `Could not start the CI that GitHub holds on the fix: ${withoutPeriod(refusal.message)}. ${isRateLimited(refusal) ? "Run this job again" : "Check that this job has actions: write"}, or approve the waiting runs on the pull request.`,
   slowNotFixed:
     "This pull request is Slow, so nothing is fixed without being asked. Reply to a finding to ask for its fix, or set auto-fix to all in the review skill.",
+  reasonNotPosted: (reason: string) =>
+    `The reason why a finding is still open could not be posted in its thread. ${reason}`,
   threadNotReopened: (refusal: Refusal) =>
     `The thread of a finding that is still open could not be reopened: ${withoutPeriod(refusal.message)}. The reply is there.`,
   threadNotResolved: (refusal: Refusal) =>

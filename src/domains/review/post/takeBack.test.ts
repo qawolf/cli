@@ -18,11 +18,12 @@ const statesOf = ({ reviews }: FakePullRequest) =>
   reviews.map(({ state }) => state);
 
 const pushed = { action: "synchronize" };
-const baseChanged = {
+const retargetedTo = (ref: string) => ({
   action: "edited",
   changes: { base: { ref: { from: "next" } } },
-  pull_request: { head: { sha: headSha } },
-};
+  pull_request: { base: { ref }, head: { sha: headSha } },
+});
+const baseChanged = retargetedTo("main");
 
 async function takeBack(
   pull: FakePullRequest,
@@ -130,6 +131,14 @@ describe("a push after our approval", () => {
     await takeBack(pull, { event: baseChanged });
     expect(statesOf(pull)).toEqual(["DISMISSED", "APPROVED"]);
     expect(checksOf(pull).at(-1)?.conclusion).toBe("success");
+  });
+
+  it("leaves the result alone when the base branch changed once more", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, makeResult());
+    await takeBack(pull, { event: retargetedTo("older") });
+    expect(statesOf(pull)).toEqual(["APPROVED"]);
+    expect(checksOf(pull)).toMatchObject([{ conclusion: "success" }]);
   });
 
   it("fails when GitHub keeps the approval", async () => {

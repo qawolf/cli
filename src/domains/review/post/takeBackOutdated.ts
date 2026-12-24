@@ -7,28 +7,31 @@ import { required } from "./required.js";
 import { takeBackOutdatedApprovals } from "./takeBack.js";
 import type { Clients, PostContext } from "./types.js";
 
+export type Retarget = { baseRef: string; headSha: string };
+
 export async function takeBackOutdated({
   clients,
   pullRequest,
   reportProblem,
   repository,
-  retargetedCommit,
+  retarget,
   serverUrl,
 }: Pick<PostContext, "reportProblem"> & {
   clients: Clients;
   pullRequest: number;
   repository: string;
-  retargetedCommit: string | undefined;
+  retarget: Retarget | undefined;
   serverUrl: string;
 }): Promise<string> {
   const ref = { github: clients.posting, number: pullRequest, repository };
-  const { headSha } = required(
+  const { baseRef, headSha } = required(
     await readPullRequest(ref),
     "show the pull request",
   );
   const reviews = required(await readReviews(ref), "list the reviews");
   const repositoryPath = `/repos/${repository}`;
-  const isBaseChanged = retargetedCommit === headSha;
+  const isBaseChanged =
+    retarget?.headSha === headSha && retarget.baseRef === baseRef;
   const takeBack = () =>
     takeBackOutdatedApprovals(
       {

@@ -78,6 +78,7 @@ export function makePullRequest() {
     refusesReviewers: [] as string[],
     refusesReactions: false,
     refusesRelease: false,
+    refusesReplies: false,
     refusesToCommit: false,
     refusesToStart: false,
     released: [] as number[],

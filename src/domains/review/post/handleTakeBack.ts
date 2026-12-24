@@ -9,25 +9,28 @@ import { exitCodes } from "~/shell/exit.js";
 import { getClients } from "./getClients.js";
 import type { ReviewPostDeps } from "./index.js";
 import { PostingError } from "./required.js";
-import { takeBackOutdated } from "./takeBackOutdated.js";
+import { type Retarget, takeBackOutdated } from "./takeBackOutdated.js";
 import { toLogLine } from "./toLogLine.js";
 
 const retargetSchema = z.object({
-  pull_request: z.object({ head: z.object({ sha: z.string() }) }),
+  pull_request: z.object({
+    base: z.object({ ref: z.string() }),
+    head: z.object({ sha: z.string() }),
+  }),
 });
 
-async function readRetargetedCommit(
+async function readRetarget(
   env: ReviewPostDeps["env"],
   fs: Pick<CommandContext["fs"], "readFile">,
-): Promise<string | undefined> {
+): Promise<Retarget | undefined> {
   const eventPath = env["GITHUB_EVENT_PATH"];
   if (!eventPath)
     throw new PostingError(reviewPostMessages.missing("GITHUB_EVENT_PATH"));
   try {
     const event: unknown = JSON.parse(await fs.readFile(eventPath));
-    return isBaseChange(event)
-      ? retargetSchema.parse(event).pull_request.head.sha
-      : undefined;
+    if (!isBaseChange(event)) return undefined;
+    const { base, head } = retargetSchema.parse(event).pull_request;
+    return { baseRef: base.ref, headSha: head.sha };
   } catch (error) {
     throw new PostingError(
       reviewPostMessages.eventUnreadable(errorMessage(error)),
@@ -48,7 +51,7 @@ export async function handleTakeBack(
       throw new PostingError(reviewPostMessages.missing("GITHUB_REPOSITORY"));
     if (!/^[1-9]\d*$/.test(pullRequest))
       throw new PostingError(reviewPostMessages.badPullRequest);
-    const retargetedCommit = await readRetargetedCommit(env, fs);
+    const retarget = await readRetarget(env, fs);
     const said = await takeBackOutdated({
       clients: await getClients({
         apexUrl: apiBaseUrl,
@@ -62,7 +65,7 @@ export async function handleTakeBack(
       pullRequest: Number(pullRequest),
       reportProblem: (problem) => void problems.push(problem),
       repository,
-      retargetedCommit,
+      retarget,
       serverUrl: env["GITHUB_SERVER_URL"] ?? "https://github.com",
     });
     if (problems.length > 0)

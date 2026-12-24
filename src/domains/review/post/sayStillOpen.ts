@@ -1,3 +1,4 @@
+import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { reviewBotLogins } from "~/core/review/names.js";
 import { shortCommit } from "~/core/review/render/links.js";
 import { renderStillOpen, stillOpenIn } from "~/core/review/render/replies.js";
@@ -7,6 +8,7 @@ import { findReplyToAnswer } from "~/domains/review/pullRequest/findReplyToAnswe
 
 import { threadOf } from "./planFindings.js";
 import { reopenThread } from "./reopenThread.js";
+import { PostingError } from "./required.js";
 import { replyInThread } from "./settleFindings.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 
@@ -43,7 +45,10 @@ export async function sayStillOpen(
         context,
         commentId,
         renderStillOpen({ commit, note: said.note, replyTo }),
-      );
+      ).catch((error: unknown) => {
+        if (!(error instanceof PostingError)) throw error;
+        context.log(reviewPostMessages.reasonNotPosted(error.message));
+      });
     await reopenThread(context, { finding, thread });
   }
 }
