@@ -16,6 +16,19 @@ describe.each([
     expect(aboutStyle("all")).toBeUndefined();
   });
 
+  it.each([
+    ["all" as const, "unless a rule file asks"],
+    ["bugs" as const, "unless a line that the team wrote itself"],
+    ["blocking" as const, "or for work outside this change."],
+  ])("is a request for tests with `%s`: %s", (comments, end) => {
+    const about = describeHow(comments).filter((line) =>
+      line.startsWith("- Requests"),
+    );
+    expect(about).toHaveLength(1);
+    expect(about[0]).toContain("more or better tests");
+    expect(about[0]).toContain(end);
+  });
+
   it("is style, except what the team asks for itself", () => {
     expect(aboutStyle("bugs")).toContain("unless a line that the team wrote");
   });
