@@ -77,6 +77,22 @@ describe("handleReviewInit, with a person in the terminal", () => {
     expect(created.body).not.toContain("Turn on **Allow auto-merge**");
   });
 
+  it("takes a finished step out later when the list could not be saved", async () => {
+    const repository = await scratch();
+    const { spawn } = repository.deps;
+    await init(repository);
+    repository.github.secrets = ["OPENAI_API_KEY"];
+    repository.deps.spawn = (command, args, options) =>
+      args[1] === "edit"
+        ? Promise.resolve({ exitCode: 1, stderr: "Try later", stdout: "" })
+        : spawn(command, args, options);
+    await init(repository);
+    expect(callsOf(repository.ctx.ui.warn).join()).toContain("Try later");
+    repository.deps.spawn = spawn;
+    await init(repository);
+    expect(repository.github.created[0]?.body).not.toContain(addKey.line);
+  });
+
   it("opens nothing when they stop at a question", async () => {
     const repository = await scratch();
     const { person } = withPerson(repository, "stop");

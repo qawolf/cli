@@ -49,6 +49,8 @@ export const reviewInitMessages = {
   secretNotSet: (name: string) => `${name} was not added.`,
   stepFailed: (reason: string) =>
     `GitHub didn't do that, so it stays in the list. ${reason}`,
+  listNotUpdated: (reason: string) =>
+    `The list of steps in the pull request could not be updated. Run this again to try once more. ${reason}`,
   stopped:
     "Stopped, and no pull request was opened. Run this again to go on where you left off.",
   settingsNotApplied: `You've edited ${reviewWorkflowPath}, so your options weren't applied and nothing changed. Change it there, or delete it and run this again.`,

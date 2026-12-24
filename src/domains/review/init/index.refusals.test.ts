@@ -65,6 +65,17 @@ describe("handleReviewInit, leaving things alone and saying why", () => {
     ).toContain("weren't applied");
   });
 
+  it("switches no agent in a workflow that runs the team's own", async () => {
+    const repository = await scratch();
+    await init(repository, { agent: "custom", pr: false });
+    const path = join(repository.root, reviewWorkflowPath);
+    const edited = (await readFile(path, "utf8")).replace("exit 1", "ours");
+    await repository.write(reviewWorkflowPath, edited);
+    expect(
+      await refusal(init(repository, { agent: "codex", pr: false })),
+    ).toContain("weren't applied");
+  });
+
   it("refuses to replace a workflow it didn't write", async () => {
     const repository = await scratch({
       [reviewWorkflowPath]: "name: ours\non: push\n",

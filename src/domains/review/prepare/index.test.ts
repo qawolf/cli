@@ -108,9 +108,10 @@ describe("qawolf review prepare", () => {
       repository.checkout,
       '---\nmetadata:\n  skip: "renovate[bot] sam:fix"\n---\n',
     );
-    const { output, read } = await prepare();
+    const { environment, output, read } = await prepare();
     expect(valuesOf(output)).toContain("run=true");
     expect(output).not.toMatch(/^agent<</m);
+    expect(environment).not.toContain("result.json");
     expect(await read("result.json")).toBe(skippedResult);
     const asked = await prepare({
       eventName: "workflow_dispatch",

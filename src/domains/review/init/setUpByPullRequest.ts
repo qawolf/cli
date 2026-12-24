@@ -98,7 +98,7 @@ export async function setUpByPullRequest({
       return;
     }
     if (branch.url)
-      await removeDoneSteps(deps, {
+      await removeDoneSteps(ctx, deps, {
         after: plan.facts,
         before: before.facts,
         url: branch.url,

@@ -86,6 +86,10 @@ export async function runTask({
         ? skippedResult
         : JSON.stringify(prepared.result),
     );
+  const isKept = prepared.type === "kept";
+  const agentFile = isKept
+    ? join(folder, "not-used.json")
+    : prepared.resultFile;
   const promptFile = join(folder, "prompt.md");
   await fs.writeFile(promptFile, prepared.prompt);
   await writeRunnerValues({
@@ -93,7 +97,7 @@ export async function runTask({
     path: runner.GITHUB_ENV,
     values: {
       QAWOLF_PROMPT_FILE: promptFile,
-      QAWOLF_RESULT_FILE: prepared.resultFile,
+      QAWOLF_RESULT_FILE: agentFile,
     },
   });
   return prepared;

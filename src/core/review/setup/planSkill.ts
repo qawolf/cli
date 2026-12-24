@@ -4,6 +4,7 @@ import {
 } from "~/core/review/skillSetting.js";
 
 import { isReviewAgent, type ReviewAgent } from "./agents.js";
+import { whenAgentIs } from "./agentSteps/types.js";
 
 export type AskedSettings = {
   agent?: ReviewAgent | undefined;
@@ -81,7 +82,7 @@ export function appliesAskedSettings({
   if (!isAsked(asked)) return isInEnvironment;
   return (
     isInEnvironment &&
-    workflow.includes("steps.prepare.outputs.agent") &&
+    workflow.includes(whenAgentIs(agent)) &&
     readSkillSetting(skill, "agent").toLowerCase() === agent &&
     (asked.model === undefined ||
       readSkillSetting(skill, "model") === asked.model) &&
