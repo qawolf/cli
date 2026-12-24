@@ -55,13 +55,12 @@ function approvalCells({
 }: PullRequestFacts): [string, string] {
   if (!approve)
     return ["Never approves", "A person approves every pull request."];
-  const until =
-    canActionsApprove || canAppApprove
-      ? ""
-      : " Until this repository has the QA Wolf Code app or lets GitHub Actions approve, a person approves the Fast lane too.";
+  const needs = canAppApprove
+    ? " The QA Wolf Code app approves, so an owner has to have accepted its write access to code."
+    : " Until this repository has the QA Wolf Code app or lets GitHub Actions approve, a person approves the Fast lane too.";
   return [
     "Approves Fast lane pull requests",
-    `Only with nothing blocking, and a new commit takes the approval back until it is reviewed. Slow lane ones wait for a person.${until}`,
+    `Only with nothing blocking, and a new commit takes the approval back until it is reviewed. Slow lane ones wait for a person.${canActionsApprove ? "" : needs}`,
   ];
 }
 

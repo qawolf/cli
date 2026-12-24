@@ -126,10 +126,12 @@ describe("renderPullRequestBody", () => {
     expect(
       renderPullRequestBody({ ...done, canActionsApprove: false }),
     ).toContain(until);
-    for (const facts of [
-      { app: undefined },
-      { canActionsApprove: false, canAppApprove: true },
-    ])
-      expect(renderPullRequestBody({ ...done, ...facts })).not.toContain(until);
+    expect(renderPullRequestBody({ ...done, app: undefined })).not.toContain(
+      until,
+    );
+    const withApp = { canActionsApprove: false, canAppApprove: true };
+    const body = renderPullRequestBody({ ...done, ...withApp });
+    expect(body).not.toContain(until);
+    expect(body).toContain("accepted its write access to code");
   });
 });

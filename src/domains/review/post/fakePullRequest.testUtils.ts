@@ -99,6 +99,8 @@ export function connect(
       login,
       state,
     });
+    if (event === "APPROVE" && pull.losesApprovalAnswer)
+      return refuse("Bad Gateway", 502);
     comments.forEach((comment) => addThread(comment, id));
     handlers[`GET ${root}/pulls/12/reviews/${id}/comments`] = () => ({
       body: pull.threads.filter(({ review }) => review === id),
@@ -112,7 +114,8 @@ export function connect(
   );
   for (const review of pull.reviews)
     on(`PUT ${root}/pulls/12/reviews/${review.id}/dismissals`, () => {
-      if (pull.refusesDismissal) return refuse("Must have write access", 403);
+      if (pull.refusesDismissal || pull.refusesDismissalBy.includes(login))
+        return refuse("Must have write access", 403);
       review.state = "DISMISSED";
       return {};
     });

@@ -20,7 +20,7 @@ export async function approve(
       clients.approvers.some(({ login }) => login === user?.login),
   );
   if (isApproved) return "fine";
-  const failures: { login: string; message: string; status: number }[] = [];
+  const refusals: { login: string; message: string; status: number }[] = [];
   for (const { github, login } of clients.approvers) {
     const answer = await github.request(z.unknown(), {
       body: {
@@ -32,13 +32,15 @@ export async function approve(
       path: `${repositoryPath}/pulls/${links.pullRequest}/reviews`,
     });
     if (answer.type === "ok") return "fine";
-    failures.push({ login, message: answer.message, status: answer.status });
+    const { message, status } = answer;
+    if (!isRefusal(answer)) {
+      reportProblem(
+        reviewPostMessages.refused("approve the pull request", message, status),
+      );
+      return "refused";
+    }
+    refusals.push({ login, message, status });
   }
-  const refusals = failures.filter(isRefusal);
   if (refusals.length > 0) log(reviewPostMessages.approvalRefused(refusals));
-  for (const { message, status } of failures.filter((one) => !isRefusal(one)))
-    reportProblem(
-      reviewPostMessages.refused("approve the pull request", message, status),
-    );
   return "refused";
 }

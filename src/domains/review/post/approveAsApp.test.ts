@@ -64,4 +64,20 @@ describe("an app whose approval GitHub counts", () => {
     expect(pull.reviews[0]?.commit).toBe(headSha);
     expect(reviewsOf(pull)).toEqual([["qa-wolf-code[bot]", "DISMISSED"]]);
   });
+
+  it("doesn't approve a second time when GitHub's answer is lost", async () => {
+    const pull = makePullRequest();
+    pull.losesApprovalAnswer = true;
+    const { answer } = await runPost(pull, makeResult(), { approver });
+    expect(reviewsOf(pull)).toEqual([["qa-wolf-code[bot]", "APPROVED"]]);
+    expect(answer?.error).toContain("approve the pull request");
+  });
+
+  it("takes its approval back itself where only it may", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, makeResult(), { approver });
+    pull.refusesDismissalBy = ["qa-wolf[bot]", "github-actions[bot]"];
+    await runPost(pull, slowResult, { approver });
+    expect(reviewsOf(pull)).toEqual([["qa-wolf-code[bot]", "DISMISSED"]]);
+  });
 });

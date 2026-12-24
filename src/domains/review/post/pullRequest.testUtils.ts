@@ -62,6 +62,7 @@ export function makePullRequest() {
     history: [] as string[],
     labels: [] as string[],
     isLimited: (_call: FakeCall): boolean => false,
+    losesApprovalAnswer: false,
     mergeBase,
     /** The commit GitHub shows in the merge queue. Empty when it isn't in one. */
     queueCommit,
@@ -74,6 +75,7 @@ export function makePullRequest() {
     refusesApprovalBy: [] as string[],
     refusesCheck: false,
     refusesDismissal: false,
+    refusesDismissalBy: [] as string[],
     /** Handles GitHub won't let anyone request. */
     refusesReviewers: [] as string[],
     refusesReactions: false,

@@ -17,9 +17,16 @@ export async function takeBackApprovals(
   reviews: readonly Review[],
   why: string,
 ): Promise<boolean> {
+  const approvingApp = clients.approvers.find(
+    ({ login }) => login !== "github-actions[bot]",
+  );
+  const dismissers = {
+    posting: approvingApp?.github ?? clients.posting,
+    workflow: clients.workflow,
+  };
   const refused: number[] = [];
   for (const { id } of ourApprovals(reviews)) {
-    const answer = await withEitherClient(clients, (client) =>
+    const answer = await withEitherClient(dismissers, (client) =>
       client.request(z.unknown(), {
         body: { event: "DISMISS", message: why },
         method: "PUT",
