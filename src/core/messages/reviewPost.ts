@@ -17,8 +17,8 @@ export const reviewPostMessages = {
   answerWithoutReply: (id: string) =>
     `Finding ${id} stays open: the review called it answered, but nobody replied to it.`,
   appToken: (app: ReviewApp) => `Posting as the ${reviewAppNames[app]} app.`,
-  approvalRefused: (reason: string) =>
-    `GitHub refused the approval: ${withoutPeriod(reason)}. The review still counts, and a person has to approve.`,
+  approvalRefused: (refusals: readonly (Refusal & { login: string })[]) =>
+    `GitHub refused the approval ${refusals.map(({ login, message }) => `by ${login}: ${withoutPeriod(message)}`).join("; ")}. The review still counts, and a person has to approve.`,
   autoFixOff:
     "The review skill's auto-fix is off, so nothing is fixed without being asked. Reply to a finding to ask for its fix.",
   autoFixUnknown:

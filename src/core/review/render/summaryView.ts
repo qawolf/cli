@@ -26,7 +26,7 @@ export type SummaryReviewer = {
 
 export type ReviewedView = {
   abilities: ReviewAbilities;
-  approval: "refused" | "fine";
+  approval: "fine" | "off" | "refused";
   blocking: SummaryFinding[];
   changedPaths: readonly string[];
   /** How many blocking findings are being fixed right now. */

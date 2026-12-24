@@ -45,6 +45,7 @@ export async function runPost(
   pull: FakePullRequest,
   result: AnswerResult | ReviewResult | string | undefined,
   options: {
+    approver?: ReviewApp;
     appSlug?: ReviewApp;
     approve?: boolean;
     event?: string;
@@ -82,6 +83,7 @@ export async function runPost(
     lines,
     writes: allWrites,
   } = connectDeps(pull, {
+    approver: options.approver,
     appSlug: options.appSlug,
     event,
     withApp,

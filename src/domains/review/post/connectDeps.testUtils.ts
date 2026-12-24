@@ -10,12 +10,14 @@ import { type FakePullRequest, repository } from "./pullRequest.testUtils.js";
 export function connectDeps(
   pull: FakePullRequest,
   {
+    approver,
     appSlug = "qa-wolf",
     event,
     withApp,
     withMergeToken = false,
     withWorkflowToken = true,
   }: {
+    approver?: ReviewApp | undefined;
     appSlug?: ReviewApp | undefined;
     event: string;
     withApp: boolean;
@@ -26,6 +28,7 @@ export function connectDeps(
   const waitingTime = makeWaitingTime();
   const workflow = connect(pull, "github-actions", waitingTime);
   const app = connect(pull, appSlug, waitingTime);
+  const approving = connect(pull, approver ?? appSlug, waitingTime);
   const merge = connect(pull, "merge-robot", waitingTime);
   const lines: string[] = [];
   const deps: ReviewPostDeps = {
@@ -46,6 +49,9 @@ export function connectDeps(
           : withApp
             ? Response.json({
                 app: appSlug,
+                ...(approver && {
+                  approver: { app: approver, token: "approver-token" },
+                }),
                 expiresAt: "soon",
                 token: "app-token",
               })
@@ -53,17 +59,18 @@ export function connectDeps(
       ),
     ),
     makeClient: (token) =>
-      token === "app-token"
-        ? app.client
-        : token === "merge-token"
-          ? merge.client
-          : workflow.client,
+      ({
+        "app-token": app,
+        "approver-token": approving,
+        "merge-token": merge,
+      })[token]?.client ?? workflow.client,
     waitingTime,
     writeLine: (line) => void lines.push(line),
   };
   return {
     deps,
     lines,
-    writes: () => [...app.writes(), ...merge.writes(), ...workflow.writes()],
+    writes: () =>
+      [app, approving, merge, workflow].flatMap((one) => one.writes()),
   };
 }

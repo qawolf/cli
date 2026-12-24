@@ -5,6 +5,11 @@ import type { ReviewedView, SummaryView } from "./summaryView.js";
 export type Heading = { icon: "✅" | "❌" | "⏳" | "⚠️" | "👀"; text: string };
 
 const reviewing: Heading = { icon: "⏳", text: "Reviewing" };
+const passed: Record<ReviewedView["approval"], string> = {
+  fine: "Passed, no reviewer needed",
+  off: "Passed",
+  refused: "Passed, a person has to approve",
+};
 
 function headingOfReviewed(view: ReviewedView): Heading {
   const { blocking, fixing, lane, reviewer } = view;
@@ -19,14 +24,7 @@ function headingOfReviewed(view: ReviewedView): Heading {
     };
   if (blocking.length > 0) return { icon: "❌", text: findings };
   if (view.isRestUnseen) return reviewing;
-  if (lane === "fast")
-    return {
-      icon: "✅",
-      text:
-        view.approval === "refused"
-          ? "Passed, a person has to approve"
-          : "Passed, no reviewer needed",
-    };
+  if (lane === "fast") return { icon: "✅", text: passed[view.approval] };
   if (reviewer?.reason === "approved")
     return { icon: "✅", text: `Passed, approved by @${reviewer.handle}` };
   return {

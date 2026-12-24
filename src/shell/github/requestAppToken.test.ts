@@ -64,6 +64,22 @@ describe("requestAppToken", () => {
     expect(answer).toMatchObject({ app: "qa-wolf-code", token: "ghs_1" });
   });
 
+  it("hides the token of the app that approves too", async () => {
+    const approver = { app: "qa-wolf-code", token: "ghs_2" };
+    const { answer, masked } = await request([
+      identity,
+      () =>
+        Response.json({
+          app: "qa-wolf",
+          approver,
+          expiresAt: "2026-12-22T04:10:00Z",
+          token: "ghs_1",
+        }),
+    ]);
+    expect(answer).toMatchObject({ app: "qa-wolf", approver, token: "ghs_1" });
+    expect(masked).toEqual(["identity-secret", "ghs_1", "ghs_2"]);
+  });
+
   it.each([
     [
       404,

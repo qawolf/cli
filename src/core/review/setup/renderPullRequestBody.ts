@@ -29,6 +29,7 @@ export type PullRequestFacts = {
   environment?: string | undefined;
   isEnvironmentThere: boolean;
   canActionsApprove: boolean;
+  canAppApprove: boolean;
   isCheckRequired: boolean;
   autoFix: AutoFix | "unknown";
   autoMerge: AutoMerge | "unknown";

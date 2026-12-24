@@ -75,7 +75,8 @@ export async function conclude(
   // GitHub counts an approval of an older commit, so look once more right before.
   const reason = await readMove();
   if (reason !== undefined) return { reason, type: "moved" };
-  const approval = isApproving ? await approve(context, reviews) : "fine";
+  const notGiven = mayApprove ? "fine" : "off";
+  const approval = isApproving ? await approve(context, reviews) : notGiven;
   const asked =
     pick && isDone
       ? await askReviewer(context, pick)
@@ -86,7 +87,7 @@ export async function conclude(
 
   const autoMergeBy = await setAutoMerge(context, inputs, {
     isReady: mayMerge && !isStaleApprovalLeft && mergesLane(autoMerge, lane),
-    needsPerson: lane === "slow" || !mayApprove || approval === "refused",
+    needsPerson: lane === "slow" || approval !== "fine",
   });
 
   const state = nextState({

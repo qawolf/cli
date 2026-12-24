@@ -14,6 +14,7 @@ const done: PullRequestFacts = {
   autoFix: "fast",
   autoMerge: "fast",
   canActionsApprove: true,
+  canAppApprove: false,
   cliVersion: "2.30.0",
   comments: "bugs",
   defaultBranch: "main",
@@ -54,12 +55,15 @@ describe("renderStepsLeft", () => {
     expect(steps({ isCheckRequired: false }).join("\n")).not.toContain("forks");
   });
 
-  it("leaves it to the team to let every workflow approve", () => {
+  it("offers the app that can approve before letting every workflow approve", () => {
     const setting =
       "**Allow GitHub Actions to create and approve pull requests**";
     const [first] = steps({ canActionsApprove: false });
     expect(first).toContain(setting);
     expect(first).toContain("Every workflow in this repository");
+    expect(first).toContain("https://github.com/apps/qa-wolf-code");
+    const withApp = steps({ canActionsApprove: false, canAppApprove: true });
+    expect(withApp).toEqual(steps({}));
     const never = steps({ approve: false, canActionsApprove: false });
     expect(never.join("\n")).not.toContain(setting);
   });
@@ -118,12 +122,16 @@ describe("renderPullRequestBody", () => {
   });
 
   it("doesn't promise an approval that GitHub won't let Actions give", () => {
-    const until = "Until this repository lets GitHub Actions approve";
+    const until = "Until this repository has the QA Wolf Code app";
     expect(
       renderPullRequestBody({ ...done, canActionsApprove: false }),
     ).toContain(until);
     expect(renderPullRequestBody({ ...done, app: undefined })).not.toContain(
       until,
     );
+    const withApp = { canActionsApprove: false, canAppApprove: true };
+    const body = renderPullRequestBody({ ...done, ...withApp });
+    expect(body).not.toContain(until);
+    expect(body).toContain("accepted its write access to code");
   });
 });

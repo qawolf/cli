@@ -84,9 +84,10 @@ export function connect(
   answerReads(pull, handlers, actor);
 
   on(`POST ${root}/pulls/12/reviews`, ({ body, comments = [], event }) => {
-    if (event === "APPROVE" && pull.refusesApproval)
+    if (event === "APPROVE" && pull.refusesApprovalBy.includes(login))
       return refuse(
         "GitHub Actions is not permitted to approve pull requests.",
+        pull.approvalRefusal,
       );
     if (comments.some(({ line }) => pull.refusedLines.includes(line)))
       return refuse("Line could not be resolved");
@@ -99,6 +100,8 @@ export function connect(
       login,
       state,
     });
+    if (event === "APPROVE" && pull.losesApprovalAnswer)
+      return refuse("Bad Gateway", 502);
     comments.forEach((comment) => addThread(comment, id));
     handlers[`GET ${root}/pulls/12/reviews/${id}/comments`] = () => ({
       body: pull.threads.filter(({ review }) => review === id),
@@ -112,7 +115,8 @@ export function connect(
   );
   for (const review of pull.reviews)
     on(`PUT ${root}/pulls/12/reviews/${review.id}/dismissals`, () => {
-      if (pull.refusesDismissal) return refuse("Must have write access", 403);
+      if (pull.refusesDismissal || pull.refusesDismissalBy.includes(login))
+        return refuse("Must have write access", 403);
       review.state = "DISMISSED";
       return {};
     });
