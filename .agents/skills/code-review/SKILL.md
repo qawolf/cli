@@ -8,6 +8,7 @@ metadata:
   always-slow: "src/commands/auth/ src/domains/auth/ src/domains/gitCredential/ src/shell/workos/ src/core/review/ src/domains/review/ /package.json"
   auto-fix: "fast"
   auto-merge: "off"
+  skip: "qa-wolf-ci-main[bot]:changeset-release/*"
 ---
 
 # Code review
