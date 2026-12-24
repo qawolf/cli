@@ -1,4 +1,4 @@
-# qawolf-review-init agent=codex model=gpt-6.2-sol cli=2.32.0 approve=false environment=code-review sha256=038ebf90f0a5223d
+# qawolf-review-init agent=codex model=gpt-6.2-sol cli=2.32.1 approve=false environment=code-review sha256=077101f8900b63ad
 # `qawolf review init` updates this file only while you haven't edited it.
 # Reviews each pull request with your own agent. https://github.com/qawolf/cli
 # The agent, its model and its reasoning are set at the top of .agents/skills/code-review/SKILL.md.
@@ -54,7 +54,7 @@ jobs:
           package-manager-cache: false
       # Installed, not run with npx: npx fails in a repository whose own package has this name.
       - name: Install the QA Wolf CLI
-        run: npm install --global @qawolf/cli@2.32.0
+        run: npm install --global @qawolf/cli@2.32.1
       - name: Take back a result that is out of date
         env:
           GH_TOKEN: ${{ github.token }}
@@ -106,7 +106,7 @@ jobs:
           package-manager-cache: false
       # Installed, not run with npx: npx fails in a repository whose own package has this name.
       - name: Install the QA Wolf CLI
-        run: npm install --global @qawolf/cli@2.32.0
+        run: npm install --global @qawolf/cli@2.32.1
       - name: Collect the pull request
         id: prepare
         env:
@@ -226,7 +226,7 @@ jobs:
           package-manager-cache: false
       # Installed, not run with npx: npx fails in a repository whose own package has this name.
       - name: Install the QA Wolf CLI
-        run: npm install --global @qawolf/cli@2.32.0
+        run: npm install --global @qawolf/cli@2.32.1
       - name: Fetch the result
         if: needs.review.result == 'success' && needs.review.outputs.run == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
