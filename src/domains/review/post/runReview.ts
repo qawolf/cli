@@ -1,10 +1,10 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
-import { parseReviewResult } from "~/core/review/result.js";
 
 import type { PostOutcome } from "./finish.js";
 import { openRun, type RunInput } from "./openRun.js";
 import { postNotReviewed } from "./postNotReviewed.js";
 import { postReview } from "./postReview.js";
+import { readReviewResult } from "./readReviewResult.js";
 
 export async function runReview({
   pullRequest,
@@ -20,7 +20,10 @@ export async function runReview({
     log(reviewPostMessages.noResult);
     return postNotReviewed(context, inputs, "The review left no result.");
   }
-  const parsed = parseReviewResult(await fs.readFile(options.resultFile));
+  const parsed = readReviewResult(await fs.readFile(options.resultFile), {
+    headSha: context.links.headSha,
+    state: inputs.summary?.state,
+  });
   if (parsed.type === "invalid") {
     log(reviewPostMessages.badResult(parsed.reason));
     return postNotReviewed(
@@ -32,8 +35,8 @@ export async function runReview({
   if (parsed.leftOut.length > 0)
     log(reviewPostMessages.leftOut(parsed.leftOut));
   return postReview(context, inputs, {
+    ...parsed.result,
     mayApprove: options.approve,
     readMove,
-    result: parsed.result,
   });
 }

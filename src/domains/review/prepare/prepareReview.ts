@@ -1,3 +1,6 @@
+import { join } from "node:path";
+
+import { buildCheckPrompt } from "~/core/review/prompt/buildCheckPrompt.js";
 import { buildKeptPrompt } from "~/core/review/prompt/buildKeptPrompt.js";
 import { buildReviewPrompt } from "~/core/review/prompt/buildReviewPrompt.js";
 import { buildSecondLookPrompt } from "~/core/review/prompt/buildSecondLookPrompt.js";
@@ -7,7 +10,7 @@ import { readFindingsThatLeft } from "~/domains/review/pullRequest/readFindingsT
 
 import { writeEarlierFindings } from "./earlierReview.js";
 import type { Prepared, PrepareInput } from "./types.js";
-import { writeChangeSince } from "./writeChangeSince.js";
+import { hasNewsSince, writeChangeSince } from "./writeChangeSince.js";
 import { readOpenPullRequest, writeCode } from "./writeCode.js";
 
 type ReviewOptions = {
@@ -32,7 +35,8 @@ export async function prepareReview(
   const isReviewed =
     lastReviewedCommit(summary?.state) === headSha &&
     summary?.state?.reviewedBaseBranch === baseRef &&
-    summary.state.reviewedMergeBase === mergeBase;
+    summary.state.reviewedMergeBase === mergeBase &&
+    summary.state.lastLook === undefined;
   if (isReviewed && !isAskedFor)
     return { reason: "This commit is already reviewed.", type: "nothing" };
 
@@ -46,10 +50,10 @@ export async function prepareReview(
   });
   const left = compared.type === "ok" ? compared.data : [];
   const { hasOpenBlocker, hasReplyToAnswer, ...earlier } =
-    await writeEarlierFindings(
-      input,
-      findings.filter((finding) => !left.includes(finding)),
-    );
+    await writeEarlierFindings(input, {
+      known: findings.filter((finding) => !left.includes(finding)),
+      settledSince: state?.lastLook?.settledSince ?? [],
+    });
   const promptInput: ReviewPromptInput = { ...written, earlier };
   const shared = { headSha, mergeBase, resultFile: written.files.result };
   const ready = { ...shared, type: "ready" } as const;
@@ -58,13 +62,21 @@ export async function prepareReview(
     compared.type === "failed" ||
     left.length > 0 ||
     (state?.reviewedBaseBranch ?? baseRef) !== baseRef;
+  const sinceLastRun = {
+    from: lastReviewedCommit(state),
+    headSha,
+    mergeBase,
+    mergeBaseBefore: state?.reviewedMergeBase ?? mergeBase,
+  };
+  const lastLook = state?.lastLook;
   const changesSince = needsFullReview
     ? undefined
     : await writeChangeSince(input, {
-        from: lastReviewedCommit(state),
-        headSha,
-        mergeBase,
-        mergeBaseBefore: state?.reviewedMergeBase ?? mergeBase,
+        ...sinceLastRun,
+        ...(lastLook && {
+          from: lastLook.commit,
+          mergeBaseBefore: lastLook.mergeBase ?? mergeBase,
+        }),
       });
   if (changesSince === undefined)
     return {
@@ -72,18 +84,25 @@ export async function prepareReview(
       prompt: buildReviewPrompt(promptInput),
       what: "a full review",
     };
-  const { hasNews, isSmall, path } = changesSince;
+  const { isSmall, path } = changesSince;
   const canBaseSettleBlocker =
     hasOpenBlocker && state?.reviewedMergeBase !== mergeBase;
-  if (
-    canKeepResult &&
-    state?.verdict !== undefined &&
-    !(hasNews || hasReplyToAnswer || canBaseSettleBlocker || isAskedFor)
-  )
+  const mustRun =
+    !canKeepResult ||
+    hasReplyToAnswer ||
+    canBaseSettleBlocker ||
+    isAskedFor ||
+    (lastLook === undefined
+      ? changesSince.hasNews
+      : !hasOpenBlocker || (await hasNewsSince(input, sinceLastRun)));
+  if (state?.verdict !== undefined && !mustRun)
     return {
       ...shared,
       prompt: buildKeptPrompt(shared.resultFile),
-      result: { ...state.verdict, findings: [], version: 1 },
+      result:
+        lastLook === undefined
+          ? { ...state.verdict, findings: [], version: 1 }
+          : { settled: [], version: 1 },
       type: "kept",
     };
   const secondLook = {
@@ -91,9 +110,22 @@ export async function prepareReview(
     isSmallPush: isSmall,
     previousLane: state?.lane,
   };
+  const prompt = buildSecondLookPrompt({ ...promptInput, secondLook });
+  const { open } = earlier;
+  if (!hasOpenBlocker || open === undefined || state?.verdict === undefined)
+    return { ...ready, prompt, what: "a second look" };
+  const nextPrompt = join(input.folder, "look-at-everything-new.md");
+  await input.fs.writeFile(nextPrompt, prompt);
   return {
     ...ready,
-    prompt: buildSecondLookPrompt({ ...promptInput, secondLook }),
-    what: "a second look",
+    prompt: buildCheckPrompt({
+      changesSince: path,
+      files: written.files,
+      isBaseNewer: canBaseSettleBlocker,
+      nextPrompt,
+      openFindings: open,
+      subject: written.subject,
+    }),
+    what: "a check of the open findings",
   };
 }

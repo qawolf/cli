@@ -1,4 +1,4 @@
-import type { ReviewResult } from "~/core/review/result.js";
+import type { CheckResult, ReviewResult } from "~/core/review/result.js";
 import type { PullRequestRef } from "~/domains/review/pullRequest/types.js";
 import type { Fs } from "~/shell/fs.js";
 
@@ -20,7 +20,7 @@ export type Prepared =
       headSha: string;
       mergeBase: string;
       prompt: string;
-      result: ReviewResult;
+      result: CheckResult | ReviewResult;
       resultFile: string;
       type: "kept";
     }

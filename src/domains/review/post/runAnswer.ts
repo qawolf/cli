@@ -7,7 +7,8 @@ import {
 } from "~/domains/review/pullRequest/findRequest.js";
 import { reasonToSkip } from "~/domains/review/pullRequest/reasonToSkip.js";
 
-import { conclude, type Conclusion } from "./conclude.js";
+import { conclude } from "./conclude.js";
+import type { Conclusion } from "./conclusion.js";
 import type { PostOutcome } from "./finish.js";
 import { openRun, type RunInput } from "./openRun.js";
 import { postFixAll } from "./postFixAll.js";
@@ -75,6 +76,7 @@ export async function runAnswer({
         ...change,
         alwaysSlow,
         autoMerge,
+        lastLook: review.lastLook,
         mayApprove: input.options.approve,
         readMove,
         verdict: review.verdict,

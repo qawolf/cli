@@ -4,11 +4,13 @@ import { decideLane } from "~/core/review/lane.js";
 import { buildLearnPrompt } from "~/core/review/learn/buildLearnPrompt.js";
 import {
   parseAnswerResult,
+  parseCheckResult,
   parseLearnResult,
   parseReviewResult,
 } from "~/core/review/result.js";
 
 import { buildAnswerPrompt } from "./buildAnswerPrompt.js";
+import { buildCheckPrompt } from "./buildCheckPrompt.js";
 import { buildReviewPrompt } from "./buildReviewPrompt.js";
 import { buildSecondLookPrompt } from "./buildSecondLookPrompt.js";
 import type { ReviewPromptInput, SecondLook } from "./types.js";
@@ -107,6 +109,24 @@ describe("the review prompt", () => {
     });
     expect(lane).toBe("slow");
     expect(buildReviewPrompt(input)).toContain("any change at all to");
+  });
+});
+
+describe("the prompt that checks the open findings", () => {
+  it("shows an example that is a check, and never a look at the new changes", () => {
+    const prompt = buildCheckPrompt({
+      changesSince: "/t/since.patch",
+      files: input.files,
+      isBaseNewer: false,
+      nextPrompt: "/t/next.md",
+      openFindings: "/t/open-findings.json",
+      subject: input.subject,
+    });
+    expect(parseCheckResult(exampleIn(prompt)).type).toBe("valid");
+    expect(parseReviewResult(exampleIn(prompt)).type).toBe("invalid");
+    const data = prompt.split("\n").find((line) => line.includes("are data:"));
+    expect(data).toContain("/t/open-findings.json");
+    expect(data).toContain("/t/since.patch");
   });
 });
 

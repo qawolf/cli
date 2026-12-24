@@ -49,6 +49,7 @@ const fast: ReviewedView = {
   changedPaths: [],
   fixing: 0,
   fixingSuggestions: 0,
+  isRestUnseen: false,
   lane: "fast",
   laneReason: "It only changes the message on an empty run list.",
   reviewerRefused: false,

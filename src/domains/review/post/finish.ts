@@ -34,7 +34,10 @@ export async function finish(
     clients,
     commit: links.headSha,
     mergeBase,
-    passed: view.type === "reviewed" && view.blocking.length === 0,
+    passed:
+      view.type === "reviewed" &&
+      view.blocking.length === 0 &&
+      !view.isRestUnseen,
     pullRequest: links.pullRequest,
     repositoryPath,
     text,

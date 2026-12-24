@@ -4,6 +4,8 @@ import type { ReviewedView, SummaryView } from "./summaryView.js";
 
 export type Heading = { icon: "✅" | "❌" | "⏳" | "⚠️" | "👀"; text: string };
 
+const reviewing: Heading = { icon: "⏳", text: "Reviewing" };
+
 function headingOfReviewed(view: ReviewedView): Heading {
   const { blocking, fixing, lane, reviewer } = view;
   const findings = pluralize(blocking.length, "blocking finding");
@@ -16,6 +18,7 @@ function headingOfReviewed(view: ReviewedView): Heading {
           : `Fixing ${findings}`,
     };
   if (blocking.length > 0) return { icon: "❌", text: findings };
+  if (view.isRestUnseen) return reviewing;
   if (lane === "fast")
     return {
       icon: "✅",
@@ -34,7 +37,7 @@ function headingOfReviewed(view: ReviewedView): Heading {
 
 /** What is left to do. The summary and the check both open with it. */
 export function headingOf(view: SummaryView): Heading {
-  if (view.type === "reviewing") return { icon: "⏳", text: "Reviewing" };
+  if (view.type === "reviewing") return reviewing;
   if (view.type === "not-reviewed") return { icon: "⚠️", text: "Not reviewed" };
   return headingOfReviewed(view);
 }

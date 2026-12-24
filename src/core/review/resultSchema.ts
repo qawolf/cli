@@ -69,6 +69,23 @@ const findingSchema = z
     },
   );
 
+const settledSchema = z
+  .array(
+    z.object({
+      how: z.enum(["fixed", "answered"]),
+      id: z.string().min(1).max(64),
+      note: sentence,
+    }),
+  )
+  .max(100);
+
+export const checkResultSchema = z.object({
+  findings: z.array(z.unknown()).max(0).optional(),
+  lane: z.undefined("only a look at the new changes has a lane").optional(),
+  settled: settledSchema.optional(),
+  version: z.literal(1),
+});
+
 export const reviewResultSchema = z.object({
   findings: z.array(findingSchema).max(50),
   lane: z.enum(["fast", "slow"]),
@@ -76,16 +93,7 @@ export const reviewResultSchema = z.object({
   /** Only when the team's skill says where owners are written down. `CODEOWNERS` needs no help. */
   owners: z.array(ownerSchema).max(5).optional(),
   risk: sentence.optional(),
-  settled: z
-    .array(
-      z.object({
-        how: z.enum(["fixed", "answered"]),
-        id: z.string().min(1).max(64),
-        note: sentence,
-      }),
-    )
-    .max(100)
-    .optional(),
+  settled: settledSchema.optional(),
   version: z.literal(1),
   whereToLook: z
     .array(z.object({ file: repositoryPath, line: lineNumber, note: sentence }))

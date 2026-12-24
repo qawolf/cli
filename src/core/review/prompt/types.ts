@@ -15,6 +15,7 @@ export type PromptFiles = {
 export type RuleFiles = { nearby: readonly string[]; skill?: string };
 
 export type EarlierFindings = {
+  mayBeBack?: boolean;
   open: string | undefined;
   settled: string | undefined;
 };
