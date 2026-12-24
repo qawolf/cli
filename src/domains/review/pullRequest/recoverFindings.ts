@@ -11,6 +11,9 @@ import type { ReviewThread } from "./types.js";
 
 const headline = /^\*\*(Blocking|Suggestion): (.*)\*\*$/m;
 
+const newestCommentOf = ({ agreedIn, commentId = 0 }: FindingState): number =>
+  agreedIn ?? commentId;
+
 function readFinding(thread: ReviewThread): FindingState | undefined {
   const [first] = thread.comments;
   const posted = thread.comments.findLast(isOurFinding);
@@ -62,13 +65,11 @@ export function recoverFindings(
     const found = readFinding(thread);
     if (found === undefined) continue;
     const before = byId.get(found.id);
-    const wasSettled =
-      before?.status === "fixed" || before?.status === "answered";
-    const cameBack =
-      before?.commentId === found.commentId
-        ? before?.agreedIn !== found.agreedIn
-        : wasSettled;
-    if (before === undefined || cameBack) byId.set(found.id, found);
+    if (
+      before === undefined ||
+      newestCommentOf(found) > newestCommentOf(before)
+    )
+      byId.set(found.id, found);
   }
   return [...byId.values()];
 }

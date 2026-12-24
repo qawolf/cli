@@ -5,6 +5,7 @@ import type {
 } from "~/core/review/render/summaryView.js";
 import { clipWords } from "~/core/review/render/words.js";
 import type { FindingState, ReviewState } from "~/core/review/state.js";
+import { isOurFinding } from "~/domains/review/pullRequest/otherThreads.js";
 
 import type { FindingFixes } from "./chooseFixes.js";
 import type { NewFinding } from "./chooseThreads.js";
@@ -61,7 +62,9 @@ export async function updateFindings(
     ...plan.known.filter(({ id }) => !isNew.has(id)),
     ...plan.toPost.map((one) =>
       toState(one, {
-        agreedIn: agreements.get(one.id),
+        agreedIn:
+          agreements.get(one.id) ??
+          one.joins?.thread.comments.findLast(isOurFinding)?.id,
         posted: posted.get(one.id),
       }),
     ),

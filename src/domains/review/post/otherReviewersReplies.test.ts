@@ -98,6 +98,16 @@ describe("a reply in another reviewer's thread that this review agreed in", () =
     expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "failure" });
   });
 
+  it("doesn't block again when it was fixed and comes back as a suggestion", async () => {
+    const { pull } = await agreedPull();
+    const id = stateOf(pull)?.findings[0]?.id ?? "";
+    const settled = [{ how: "fixed" as const, id, note: "It saves once." }];
+    await runPost(pull, makeResult({ settled }), { fix: false });
+    await post(pull, [agreeing({ ...twiceSaved, level: "suggestion" })]);
+    await post(pull, []);
+    expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "success" });
+  });
+
   it("stays settled a second time when the summary is lost", async () => {
     const { answer, pull } = await agreedPull();
     await runPost(pull, answer("settle"), replyTo(pull, "We want both."));
