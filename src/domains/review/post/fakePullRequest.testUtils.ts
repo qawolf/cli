@@ -53,6 +53,7 @@ export function connect(
   };
   const allowReplies = (id: number) => {
     on(`POST ${root}/pulls/12/comments/${id}/replies`, (reply) => {
+      if (pull.refusesReplies) return refuse("Not Found", 404);
       const posted = { body: reply.body, id: nextId(), login };
       pull.threads.find((thread) => thread.id === id)?.replies.push(posted);
       return { body: { id: posted.id }, status: 201 };

@@ -14,6 +14,13 @@ const exampleResult: CheckResult = {
       note: "The invoice's status is now checked before the charge.",
     },
   ],
+  stillOpen: [
+    {
+      id: "9b1d44e0a2c6",
+      lastReply: 5041823891,
+      note: "A refund still skips the check, so it can be paid out twice.",
+    },
+  ],
   version: 1,
 };
 
@@ -64,7 +71,7 @@ export function buildCheckPrompt({
     [
       "## What to do then",
       "",
-      `**A blocking finding is still open:** write one JSON object to \`${files.result}\`, with the findings that are settled, and stop. No Markdown fence, nothing before or after it. \`settled\` is \`[]\` when there are none, \`id\` is copied exactly, and \`note\` is one sentence that says what changed or which reason you accept:`,
+      `**A blocking finding is still open:** write one JSON object to \`${files.result}\`, with the findings that are settled and the ones that somebody tried to settle, and stop. No Markdown fence, nothing before or after it. Each list is \`[]\` when there are none, and \`id\` is copied exactly, and so is \`lastReply\` when the file has one. In \`settled\`, \`note\` is one sentence that says what changed or which reason you accept:`,
       "",
       "```json",
       JSON.stringify(exampleResult, undefined, 2),

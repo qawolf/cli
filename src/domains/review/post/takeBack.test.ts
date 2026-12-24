@@ -10,7 +10,7 @@ import {
   makePullRequest,
 } from "./pullRequest.testUtils.js";
 import { makeResult } from "./results.testUtils.js";
-import { runPost } from "./runPost.testUtils.js";
+import { checksOf, runPost } from "./runPost.testUtils.js";
 
 const nextCommit = "77b1f3a".padEnd(40, "0");
 
@@ -18,10 +18,12 @@ const statesOf = ({ reviews }: FakePullRequest) =>
   reviews.map(({ state }) => state);
 
 const pushed = { action: "synchronize" };
-const baseChanged = {
+const retargetedTo = (ref: string) => ({
   action: "edited",
   changes: { base: { ref: { from: "next" } } },
-};
+  pull_request: { base: { ref }, head: { sha: headSha } },
+});
+const baseChanged = retargetedTo("main");
 
 async function takeBack(
   pull: FakePullRequest,
@@ -97,6 +99,46 @@ describe("a push after our approval", () => {
     expect(statesOf(pull)).toEqual(["APPROVED"]);
     await takeBack(pull, { event: baseChanged });
     expect(statesOf(pull)).toEqual(["DISMISSED"]);
+  });
+
+  it("holds the old result back until the new base branch has its review", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, makeResult());
+    await takeBack(pull);
+    expect(checksOf(pull)).toMatchObject([{ conclusion: "success" }]);
+    await takeBack(pull, { event: baseChanged });
+    expect(pull.checks.at(-1)).toMatchObject({
+      body: { external_id: "pull/12", status: "in_progress" },
+      commit: headSha,
+    });
+    expect(checksOf(pull)).toMatchObject([{ conclusion: undefined }]);
+    await runPost(pull, makeResult());
+    expect(checksOf(pull)).toMatchObject([{ conclusion: "success" }]);
+  });
+
+  it("still takes the approval back when GitHub refuses the check", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, makeResult());
+    pull.refusesCheck = true;
+    const answer = await takeBack(pull, { event: baseChanged });
+    expect(answer?.error).toContain("GitHub did not post the check");
+    expect(statesOf(pull)).toEqual(["DISMISSED"]);
+  });
+
+  it("leaves a newer commit's result alone when an old run starts again", async () => {
+    const pull = await approvedThenPushed();
+    await runPost(pull, makeResult(), { reviewed: nextCommit });
+    await takeBack(pull, { event: baseChanged });
+    expect(statesOf(pull)).toEqual(["DISMISSED", "APPROVED"]);
+    expect(checksOf(pull).at(-1)?.conclusion).toBe("success");
+  });
+
+  it("leaves the result alone when the base branch changed once more", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, makeResult());
+    await takeBack(pull, { event: retargetedTo("older") });
+    expect(statesOf(pull)).toEqual(["APPROVED"]);
+    expect(checksOf(pull)).toMatchObject([{ conclusion: "success" }]);
   });
 
   it("fails when GitHub keeps the approval", async () => {

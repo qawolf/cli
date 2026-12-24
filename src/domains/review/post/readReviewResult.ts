@@ -41,11 +41,12 @@ export function readReviewResult(
     !isCheck
   )
     return review;
-  const { settled } = check.result;
+  const { settled, stillOpen } = check.result;
   const result = {
     ...state.verdict,
     findings: [],
     settled,
+    stillOpen,
     version: 1 as const,
   };
   return { ...check, result: { lastLook, result } };

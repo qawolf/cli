@@ -72,11 +72,13 @@ export function makePullRequest() {
     /** Lines GitHub refuses although they look fine. */
     refusedLines: [] as number[],
     refusesApproval: false,
+    refusesCheck: false,
     refusesDismissal: false,
     /** Handles GitHub won't let anyone request. */
     refusesReviewers: [] as string[],
     refusesReactions: false,
     refusesRelease: false,
+    refusesReplies: false,
     refusesToCommit: false,
     refusesToStart: false,
     released: [] as number[],

@@ -41,6 +41,23 @@ export function renderSettledReply({
     .join("\n");
 }
 
+export const stillOpenIn = (commit: string) => `Still open in ${commit}.`;
+
+export function renderStillOpen({
+  commit,
+  note,
+  replyTo,
+}: {
+  commit: string;
+  note: string;
+  replyTo: number | undefined;
+}): string {
+  const text = `${stillOpenIn(commit)} ${sayNote(note)}`;
+  return replyTo === undefined
+    ? text
+    : `${answerMarkerOf(replyTo, "still-open")}\n${text}`;
+}
+
 /** An answer that leaves the finding open. `note` is the agent's. */
 export function renderAnswer({
   kind,
@@ -48,7 +65,7 @@ export function renderAnswer({
   opening = "",
   replyTo,
 }: {
-  kind: Exclude<AnswerKind, "defer" | "settle">;
+  kind: Exclude<AnswerKind, "defer" | "settle" | "still-open">;
   note?: string;
   /** Ours, so it is posted as it is. */
   opening?: string;

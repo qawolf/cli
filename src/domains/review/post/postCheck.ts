@@ -66,7 +66,7 @@ export async function postCheck({
 }: {
   clients: Clients;
   commit: string;
-  conclusion: CheckConclusion;
+  conclusion: CheckConclusion | "pending";
   mergeBase?: string | undefined;
   pullRequest: number;
   repositoryPath: string;
@@ -77,14 +77,18 @@ export async function postCheck({
   required(
     await clients.posting.request(z.unknown(), {
       body: {
-        completed_at: new Date().toISOString(),
-        conclusion,
+        ...(conclusion === "pending"
+          ? { status: "in_progress" }
+          : {
+              completed_at: new Date().toISOString(),
+              conclusion,
+              status: "completed",
+            }),
         details_url: url,
         external_id: checkIdentityOf({ mergeBase, pullRequest }),
         head_sha: commit,
         name: reviewCheckName,
         output: { summary: `${text}. [${what}](${url})`, title: text },
-        status: "completed",
       },
       method: "POST",
       path: `${repositoryPath}/check-runs`,

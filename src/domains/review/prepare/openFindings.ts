@@ -1,10 +1,8 @@
 import { reviewBotLogins } from "~/core/review/names.js";
-import { readAnswerMarker } from "~/core/review/render/markers.js";
 import type { FindingState } from "~/core/review/state.js";
-import {
-  repliesSinceOurFinding,
-  repliesToOurFinding,
-} from "~/domains/review/pullRequest/otherThreads.js";
+import { findReplyToAnswer } from "~/domains/review/pullRequest/findReplyToAnswer.js";
+import { isTeamReply } from "~/domains/review/pullRequest/isTeamReply.js";
+import { repliesSinceOurFinding } from "~/domains/review/pullRequest/otherThreads.js";
 import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
 
 import { clean, textOf, wordsOf } from "./findingText.js";
@@ -16,6 +14,7 @@ export type FindingWithReplies = Pick<
   "file" | "id" | "level" | "line" | "status" | "title"
 > & {
   isThreadResolved: boolean;
+  lastReply?: number;
   replies: Reply[];
   startedBy?: string;
   text: string;
@@ -33,15 +32,21 @@ export function peopleIn(threads: readonly ReviewThread[]): string[] {
 }
 
 function repliesIn(
-  thread: ReviewThread,
+  thread: ReviewThread | undefined,
   canPush: ReadonlySet<string>,
-): Reply[] {
-  return repliesSinceOurFinding(thread)
-    .filter(
-      ({ authorLogin, authorType }) =>
-        authorType === "person" && canPush.has(authorLogin),
-    )
-    .map(({ authorLogin, body }) => ({ author: authorLogin, body }));
+): Pick<FindingWithReplies, "lastReply" | "replies"> {
+  const replies =
+    thread === undefined
+      ? []
+      : repliesSinceOurFinding(thread).filter(isTeamReply(canPush));
+  const last = replies.at(-1);
+  return {
+    ...(last === undefined ? {} : { lastReply: last.id }),
+    replies: replies.map(({ authorLogin, body }) => ({
+      author: authorLogin,
+      body,
+    })),
+  };
 }
 
 export function hasReplyToAnswer({
@@ -53,25 +58,15 @@ export function hasReplyToAnswer({
   findings: readonly FindingState[];
   threads: readonly ReviewThread[];
 }): boolean {
-  return findings.some(({ commentId, startedBy }) => {
+  return findings.some((finding) => {
     const thread = threads.find(
       ({ comments: [first] }) =>
-        commentId !== undefined && first?.id === commentId,
+        finding.commentId !== undefined && first?.id === finding.commentId,
     );
-    const comments =
-      thread === undefined || startedBy === undefined
-        ? (thread?.comments ?? [])
-        : repliesToOurFinding(thread);
-    const reply = comments.findLast(
-      ({ authorLogin, authorType }) =>
-        authorType === "person" && canPush.has(authorLogin),
+    return (
+      thread !== undefined &&
+      findReplyToAnswer(thread, { canPush, finding }) !== undefined
     );
-    const isAnswered = comments.some(
-      ({ authorLogin, body }) =>
-        reviewBotLogins.includes(authorLogin) &&
-        readAnswerMarker(body)?.replyId === reply?.id,
-    );
-    return reply !== undefined && !isAnswered;
   });
 }
 
@@ -97,7 +92,7 @@ export function withReplies({
       isThreadResolved: thread?.isResolved ?? false,
       level,
       line,
-      replies: thread === undefined ? [] : repliesIn(thread, canPush),
+      ...repliesIn(thread, canPush),
       ...starterOf(finding),
       status,
       text: textOf(finding, thread === undefined ? [] : wordsOf(thread)),

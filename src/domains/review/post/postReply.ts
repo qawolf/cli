@@ -11,6 +11,7 @@ import {
 } from "~/domains/review/pullRequest/findRequest.js";
 
 import { chooseFixes } from "./chooseFixes.js";
+import { reopenThread } from "./reopenThread.js";
 import { PostingError } from "./required.js";
 import type { Answer, AnswerRequest } from "./runAnswer.js";
 import { replyInThread, settleFindings } from "./settleFindings.js";
@@ -51,6 +52,7 @@ export async function postReply(
     return "A person already decides on that finding.";
 
   const said = reviewPostMessages.replyAnswered(kind);
+  if (kind === "still-open") return said;
   const say = async (
     text: Omit<Parameters<typeof renderAnswer>[0], "replyTo">,
   ) => {
@@ -85,6 +87,7 @@ export async function postReply(
     }
     case "hold":
       await say({ kind, note: answer?.note ?? "" });
+      await reopenThread(context, { finding, thread });
       return said;
     case "dispute":
       await say({

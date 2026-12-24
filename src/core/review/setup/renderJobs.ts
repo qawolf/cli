@@ -80,7 +80,7 @@ export function renderPostJob({
   const noApprove = approve ? "" : " --no-approve";
   return `  # Has no agent and no agent key. It trusts nothing from the review job but the result file.
   post:
-    needs: review
+    needs: [review, take-back-approval]
     # A failed review is posted as "Not reviewed". The merge queue has nothing to review, and
     # a rule the team decided on makes room for the next one.
     if: >-

@@ -106,6 +106,7 @@ export const reviewPostMessages = {
     count === 0
       ? "This review has no approval that is out of date."
       : "Took back this review's approval, because it was out of date.",
+  baseChangedCheck: "Waiting for a review against the new base branch",
   skippedCheck: "Not reviewed, as your review skill says",
   reactionRefused: (reason: string) =>
     `GitHub did not take a reaction to a comment that says the same: ${withoutPeriod(reason)}. The review still counts it.`,
@@ -134,6 +135,10 @@ export const reviewPostMessages = {
     `Could not start the CI that GitHub holds on the fix: ${withoutPeriod(refusal.message)}. ${isRateLimited(refusal) ? "Run this job again" : "Check that this job has actions: write"}, or approve the waiting runs on the pull request.`,
   slowNotFixed:
     "This pull request is Slow, so nothing is fixed without being asked. Reply to a finding to ask for its fix, or set auto-fix to all in the review skill.",
+  reasonNotPosted: (reason: string) =>
+    `The reason why a finding is still open could not be posted in its thread. ${reason}`,
+  threadNotReopened: (refusal: Refusal) =>
+    `The thread of a finding that is still open could not be reopened: ${withoutPeriod(refusal.message)}.`,
   threadNotResolved: (refusal: Refusal) =>
     `A settled thread could not be resolved: ${withoutPeriod(refusal.message)}. The reply is there. ${isRateLimited(refusal) ? "Resolve it on the pull request." : "Giving the job contents: write lets it resolve threads."}`,
   waitingForGitHub: (waitMs: number) =>
