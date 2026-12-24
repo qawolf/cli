@@ -1,8 +1,13 @@
 import { reviewBotLogins } from "~/core/review/names.js";
 import { readAnswerMarker } from "~/core/review/render/markers.js";
 import type { FindingState } from "~/core/review/state.js";
-import { repliesToOurFinding } from "~/domains/review/pullRequest/otherThreads.js";
+import {
+  repliesSinceOurFinding,
+  repliesToOurFinding,
+} from "~/domains/review/pullRequest/otherThreads.js";
 import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
+
+import { clean, textOf, wordsOf } from "./findingText.js";
 
 type Reply = { author: string; body: string };
 
@@ -15,13 +20,6 @@ export type FindingWithReplies = Pick<
   startedBy?: string;
   text: string;
 };
-
-const clean = (body: string) => body.replace(/<!--.*?-->\s*/g, "");
-
-const textOf = (
-  { title, why }: FindingState,
-  posted: ReviewThread["comments"][number] | undefined,
-) => (posted === undefined ? (why ?? title) : clean(posted.body));
 
 const starterOf = ({ startedBy }: FindingState) =>
   startedBy === undefined ? {} : { startedBy: `@${startedBy}` };
@@ -38,8 +36,7 @@ function repliesIn(
   thread: ReviewThread,
   canPush: ReadonlySet<string>,
 ): Reply[] {
-  return thread.comments
-    .slice(1)
+  return repliesSinceOurFinding(thread)
     .filter(
       ({ authorLogin, authorType }) =>
         authorType === "person" && canPush.has(authorLogin),
@@ -103,7 +100,7 @@ export function withReplies({
       replies: thread === undefined ? [] : repliesIn(thread, canPush),
       ...starterOf(finding),
       status,
-      text: textOf(finding, thread?.comments[0]),
+      text: textOf(finding, thread === undefined ? [] : wordsOf(thread)),
       title,
     };
   });
@@ -121,11 +118,11 @@ export function withConversation({
 }) {
   return findings.map((finding) => {
     const { commentId, file, id, level, line, status, title } = finding;
-    const [first, ...replies] =
-      threads.find(
-        ({ comments }) =>
-          commentId !== undefined && comments[0]?.id === commentId,
-      )?.comments ?? [];
+    const thread = threads.find(
+      ({ comments }) =>
+        commentId !== undefined && comments[0]?.id === commentId,
+    );
+    const replies = thread?.comments.slice(1) ?? [];
     return {
       conversation: replies.flatMap(({ authorLogin, authorType, body }) => {
         if (reviewBotLogins.includes(authorLogin))
@@ -140,7 +137,7 @@ export function withConversation({
       line,
       ...starterOf(finding),
       status,
-      text: textOf(finding, first),
+      text: textOf(finding, thread?.comments.slice(0, 1) ?? []),
       title,
     };
   });

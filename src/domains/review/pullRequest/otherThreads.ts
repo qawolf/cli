@@ -20,6 +20,13 @@ export function repliesToOurFinding({
   return index === -1 ? [] : comments.slice(index + 1);
 }
 
+export function repliesSinceOurFinding({
+  comments,
+}: ReviewThread): ReviewThreadComment[] {
+  const ours = Math.max(comments.findLastIndex(isOurFinding), 0);
+  return comments.slice(ours + 1);
+}
+
 export function threadsByOthers(
   threads: readonly ReviewThread[],
   canPush: ReadonlySet<string>,

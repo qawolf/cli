@@ -4,6 +4,7 @@ import type { Finding, ReviewResult } from "~/core/review/result.js";
 import { isUnsettled, isUpToPerson } from "~/core/review/secondLook.js";
 import type { FindingState } from "~/core/review/state.js";
 import { isTeamReply } from "~/domains/review/pullRequest/isTeamReply.js";
+import { repliesSinceOurFinding } from "~/domains/review/pullRequest/otherThreads.js";
 import type { ReviewThread } from "~/domains/review/pullRequest/types.js";
 
 import {
@@ -58,7 +59,9 @@ function planSettled(
       said === "deferred" && finding.level === "suggestion" ? "answered" : said;
     const thread = threadOf(finding, threads);
     const replies =
-      thread?.comments.slice(1).filter(isTeamReply(canPush)) ?? [];
+      thread === undefined
+        ? []
+        : repliesSinceOurFinding(thread).filter(isTeamReply(canPush));
     const reply =
       replies.findLast(({ authorLogin }) => authorLogin === author) ??
       replies.at(-1);

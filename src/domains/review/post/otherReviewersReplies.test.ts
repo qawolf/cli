@@ -87,6 +87,17 @@ describe("a reply in another reviewer's thread that this review agreed in", () =
     expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "failure" });
   });
 
+  it("isn't answered by a reply from before it came back", async () => {
+    const { answer, pull } = await agreedPull();
+    await runPost(pull, answer("settle"), replyTo(pull, "We want both."));
+    await post(pull, [agreeing()]);
+    const id = stateOf(pull)?.findings[0]?.id ?? "";
+    const settled = [{ how: "answered" as const, id, note: "Both stay." }];
+    const { log } = await runPost(pull, makeResult({ settled }));
+    expect(log).toContain("nobody replied to it");
+    expect(checksOf(pull).at(-1)).toMatchObject({ conclusion: "failure" });
+  });
+
   it("stays settled a second time when the summary is lost", async () => {
     const { answer, pull } = await agreedPull();
     await runPost(pull, answer("settle"), replyTo(pull, "We want both."));

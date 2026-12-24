@@ -102,6 +102,41 @@ describe("what a review is told about other people's comments", () => {
     expect(await read("open-findings.json")).toContain("orders vanish");
   });
 
+  it("gives an agreement with only the replies that came after it", async () => {
+    const { repository, reviewPush } = await makeReviewedPullRequest(
+      await tmp.makeTmpDir(),
+    );
+    await repository.commit({ "src/a.ts": "one\n2\n3\n" });
+    const agreed: ReviewState["findings"][number] = {
+      agreedIn: 52,
+      commentId: 50,
+      file: "src/a.ts",
+      id: "0123456789ab",
+      level: "blocking",
+      line: 2,
+      startedBy: "other-reviewer[bot]",
+      status: "open",
+      title: "Orders vanish",
+    };
+    const said = [
+      bot("Orders are lost."),
+      { body: "Can't happen.", by: "sam" },
+      { body: ourWords, by: "qa-wolf", isBot: true },
+      { body: "I see it now.", by: "sam" },
+    ];
+    const { read } = await reviewPush({
+      state: { findings: [agreed] },
+      threads: threadsWith([thread(50, said)]),
+    });
+    const [finding] = JSON.parse(
+      (await read("open-findings.json")) ?? "",
+    ) as unknown[];
+    expect(finding).toMatchObject({
+      replies: [{ author: "sam", body: "I see it now." }],
+      text: "Orders are lost.\n\n**Blocking: orders vanish**\n\nThey do.",
+    });
+  });
+
   it.each([
     ["was checked as it is now", [`Totals are wrong.${fold}`, "Why?"], true],
     ["got a reply since it was checked", [`Totals are wrong.${fold}`], false],
