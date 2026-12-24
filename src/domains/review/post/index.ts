@@ -3,6 +3,7 @@ import type { ReviewTask } from "~/core/review/task.js";
 import type { CommandContext, CommandResult } from "~/shell/commandContext.js";
 import { exitCodes } from "~/shell/exit.js";
 import { createGitHubClient } from "~/shell/github/createGitHubClient.js";
+import { makeWaitingTime, type WaitingTime } from "~/shell/github/rateLimit.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 import { writeWorkflowLine } from "~/shell/github/writeWorkflowLine.js";
 
@@ -22,19 +23,31 @@ export type ReviewPostDeps = {
   env: Record<string, string | undefined>;
   fetch: (url: string, init: RequestInit) => Promise<Response>;
   makeClient: (token: string) => GitHubClient;
+  waitingTime: WaitingTime;
   /** Writes one raw line that the Actions runner reads. */
   writeLine: (line: string) => void;
 };
 
 export function makeDefaultPostDeps(): ReviewPostDeps {
   const { env } = process;
+  const waitingTime = makeWaitingTime();
   const fetch: ReviewPostDeps["fetch"] = (url, init) =>
     globalThis.fetch(url, init);
   return {
     env,
     fetch,
     makeClient: (token) =>
-      createGitHubClient({ apiUrl: env["GITHUB_API_URL"], fetch, token }),
+      createGitHubClient({
+        apiUrl: env["GITHUB_API_URL"],
+        fetch,
+        onRateLimit: (waitMs) =>
+          writeWorkflowLine(
+            toLogLine(reviewPostMessages.waitingForGitHub(waitMs)),
+          ),
+        token,
+        waitingTime,
+      }),
+    waitingTime,
     writeLine: writeWorkflowLine,
   };
 }
@@ -46,7 +59,7 @@ const isCommit = (value: string) => /^[0-9a-f]{40}$/.test(value);
 async function postTask(
   { apiBaseUrl, fs }: CommandContext,
   options: ReviewPostOptions,
-  { env, fetch, makeClient, writeLine }: ReviewPostDeps,
+  { env, fetch, makeClient, waitingTime, writeLine }: ReviewPostDeps,
   reportProblem: (problem: string) => void,
 ): Promise<Answer> {
   const log = (text: string) => writeLine(toLogLine(text));
@@ -69,6 +82,7 @@ async function postTask(
     fetch,
     log,
     makeClient,
+    waitingTime,
     writeCommand: writeLine,
   });
   const shared = { clients, fs, log, reportProblem, repository, serverUrl };

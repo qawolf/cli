@@ -15,10 +15,10 @@ function describe(rule: LessonOutcome): { isProblem: boolean; text: string } {
       const { notReviewed, url } = rule;
       const opened = reviewPostMessages.ruleOpened(url);
       if (notReviewed === undefined) return { isProblem: false, text: opened };
-      const { pullRequest, reason } = notReviewed;
+      const { pullRequest, ...refusal } = notReviewed;
       return {
         isProblem: true,
-        text: `${opened} ${reviewPostMessages.reviewNotStarted(pullRequest, reason)}`,
+        text: `${opened} ${reviewPostMessages.reviewNotStarted(pullRequest, refusal)}`,
       };
     }
     case "branch-ready":

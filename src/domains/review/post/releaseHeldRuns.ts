@@ -30,7 +30,7 @@ export async function releaseHeldRuns(
     },
   });
   if (found.type === "failed") {
-    reportProblem(reviewPostMessages.runsNotReleased(found.message));
+    reportProblem(reviewPostMessages.runsNotReleased(found));
     return;
   }
   const held = found.data.workflow_runs.filter(
@@ -42,7 +42,7 @@ export async function releaseHeldRuns(
       path: `${runs}/${id}/approve`,
     });
     if (released.type === "failed")
-      reportProblem(reviewPostMessages.runsNotReleased(released.message));
+      reportProblem(reviewPostMessages.runsNotReleased(released));
     else log(reviewPostMessages.runReleased(id));
   }
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import { idIn, makeFixable } from "./fixable.testUtils.js";
-import { headSha } from "./pullRequest.testUtils.js";
+import { limitOnce } from "./limitRequests.testUtils.js";
+import { headSha, root } from "./pullRequest.testUtils.js";
 import { makeResult, twiceSaved } from "./results.testUtils.js";
 import { runPost } from "./runPost.testUtils.js";
 
@@ -36,6 +37,20 @@ describe("the team's CI that GitHub holds on a fix", () => {
     expect(answer).toBeUndefined();
     expect(pull.released).toEqual([71, 72]);
   });
+
+  it.each([`GET ${root}/actions/runs`, `POST ${root}/actions/runs/71/approve`])(
+    "starts after a short rate limit on %s",
+    async (route) => {
+      const { pull, settled } = await fixedAndHeld();
+      limitOnce(pull, { route });
+      const { answer } = await runPost(pull, makeResult({ settled }), {
+        reviewed: pull.head,
+      });
+      expect(answer).toBeUndefined();
+      expect(pull.released).toEqual([71, 72]);
+      expect(pull.reviews.at(-1)?.state).toBe("APPROVED");
+    },
+  );
 
   it("stays held while the fix has a blocking finding", async () => {
     const { pull } = await fixedAndHeld();

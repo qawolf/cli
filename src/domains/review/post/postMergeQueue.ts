@@ -48,10 +48,15 @@ async function isInQueue(
   );
 }
 
-function withoutTheApp({ workflow }: Clients): Clients {
+function withoutTheApp({ stopWaiting, workflow }: Clients): Clients {
   if (workflow === undefined)
     throw new PostingError(reviewPostMessages.notInQueueRefused);
-  return { posting: workflow, postsAs: "github-actions", workflow };
+  return {
+    posting: workflow,
+    postsAs: "github-actions",
+    stopWaiting,
+    workflow,
+  };
 }
 
 /**
@@ -120,9 +125,7 @@ export async function postMergeQueue({
       ? await startReview({ github: reader, pullRequest, repository })
       : undefined;
   if (started?.type === "failed")
-    reportProblem(
-      reviewPostMessages.reviewNotStarted(pullRequest, started.message),
-    );
+    reportProblem(reviewPostMessages.reviewNotStarted(pullRequest, started));
   await postCheck({
     clients: postAs,
     commit: queueCommit,

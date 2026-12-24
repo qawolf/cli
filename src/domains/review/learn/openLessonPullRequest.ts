@@ -18,7 +18,7 @@ export type LessonOutcome =
   | {
       check: string;
       /** Why the review of it didn't start. */
-      notReviewed?: { pullRequest: number; reason: string };
+      notReviewed?: { message: string; pullRequest: number; status: number };
       type: "opened";
       url: string;
     }
@@ -76,7 +76,7 @@ async function pushRule({
     },
     repository,
   });
-  return committed.type === "failed" ? committed.reason : undefined;
+  return committed.type === "failed" ? committed.message : undefined;
 }
 
 export async function openLessonPullRequest(
@@ -116,7 +116,13 @@ export async function openLessonPullRequest(
     return {
       check,
       ...(started.type === "failed"
-        ? { notReviewed: { pullRequest, reason: started.message } }
+        ? {
+            notReviewed: {
+              message: started.message,
+              pullRequest,
+              status: started.status,
+            },
+          }
         : {}),
       type: "opened",
       url,

@@ -13,7 +13,7 @@ const answerSchema = z.object({
 
 export type CommitOutcome =
   | { commit: string; type: "committed" }
-  | { reason: string; type: "failed" };
+  | { message: string; status: number; type: "failed" };
 
 /**
  * One commit for all files. GitHub refuses it when the branch is no longer at
@@ -53,5 +53,5 @@ export async function commitOnBranch({
         commit: answer.data.createCommitOnBranch.commit.oid,
         type: "committed",
       }
-    : { reason: answer.message, type: "failed" };
+    : answer;
 }

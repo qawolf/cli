@@ -1,9 +1,11 @@
 import type { ReviewApp } from "~/core/review/names.js";
 import { makeFakeGitHub } from "~/shell/github/fakeGitHub.testUtils.js";
+import type { WaitingTime } from "~/shell/github/rateLimit.js";
 
 import { answerCompare, answerStart } from "./fakeCode.testUtils.js";
 import { answerHeldRuns } from "./fakeHeldRuns.testUtils.js";
 import { answerLabelsAndChecks } from "./fakeLabelsAndChecks.testUtils.js";
+import { limitRequests } from "./limitRequests.testUtils.js";
 import { answerReads } from "./fakePullRequestReads.testUtils.js";
 import {
   type Comment,
@@ -32,6 +34,7 @@ const refuse = (message: string, status = 422) => ({
 export function connect(
   pull: FakePullRequest,
   actor: "github-actions" | "merge-robot" | ReviewApp,
+  waitingTime?: WaitingTime,
 ) {
   const login = `${actor}[bot]`;
   let lastId =
@@ -141,5 +144,8 @@ export function connect(
     answerStart(pull, on);
     answerHeldRuns(pull, on);
   }
-  return makeFakeGitHub(handlers);
+  return makeFakeGitHub(limitRequests(pull, handlers), {
+    onWait: () => pull.onWait(),
+    waitingTime,
+  });
 }

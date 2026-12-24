@@ -8,6 +8,10 @@ import {
 
 const withoutPeriod = (reason: string) => reason.replace(/\.$/, "");
 
+type Refusal = { message: string; status: number };
+
+const isRateLimited = ({ status }: Refusal) => status === 429;
+
 /** What `qawolf review post` says in the team's Actions log. */
 export const reviewPostMessages = {
   answerWithoutReply: (id: string) =>
@@ -48,8 +52,8 @@ export const reviewPostMessages = {
   fixPassesUsed: (count: number) =>
     `This review already pushed ${count} fixes to this pull request, so what is still blocking is left for a person.`,
   fixPushed: (commit: string) => `Pushed the fix as ${commit}.`,
-  fixRefused: (reason: string) =>
-    `GitHub did not take the fix: ${withoutPeriod(reason)}. The findings stay open. Check that this job has contents: write.`,
+  fixRefused: (refusal: Refusal) =>
+    `GitHub did not take the fix: ${withoutPeriod(refusal.message)}. The findings stay open. ${isRateLimited(refusal) ? "Run this job again." : "Check that this job has contents: write."}`,
   fromFork:
     "The pull request is from a fork, so this workflow does not review it.",
   incomplete: (problems: readonly string[]) =>
@@ -103,8 +107,8 @@ export const reviewPostMessages = {
       ? "This review has no approval that is out of date."
       : "Took back this review's approval, because it was out of date.",
   replyAnswered: (kind: string) => `Answered the reply (${kind}).`,
-  reviewNotStarted: (pullRequest: number, reason: string) =>
-    `Could not start the review of #${pullRequest}: ${withoutPeriod(reason)}. Check that this job has actions: write. Then push to that branch, or run the review workflow by hand for pull request ${pullRequest}.`,
+  reviewNotStarted: (pullRequest: number, refusal: Refusal) =>
+    `Could not start the review of #${pullRequest}: ${withoutPeriod(refusal.message)}. ${isRateLimited(refusal) ? "Wait a few minutes." : "Check that this job has actions: write."} Then push to that branch, or run the review workflow by hand for pull request ${pullRequest}.`,
   ruleFailed: (check: string, reason: string) =>
     `Could not suggest the rule "${check}": ${withoutPeriod(reason)}. Run this job again.`,
   ruleOpened: (url: string) => `Suggested a new rule: ${url}`,
@@ -123,10 +127,12 @@ export const reviewPostMessages = {
     `GitHub refused to request ${handle}: ${withoutPeriod(reason)}.`,
   runReleased: (id: number) =>
     `Started the CI run ${id}, which GitHub held because this review pushed the commit.`,
-  runsNotReleased: (reason: string) =>
-    `Could not start the CI that GitHub holds on the fix: ${withoutPeriod(reason)}. Check that this job has actions: write, or approve the waiting runs on the pull request.`,
+  runsNotReleased: (refusal: Refusal) =>
+    `Could not start the CI that GitHub holds on the fix: ${withoutPeriod(refusal.message)}. ${isRateLimited(refusal) ? "Run this job again" : "Check that this job has actions: write"}, or approve the waiting runs on the pull request.`,
   slowNotFixed:
     "This pull request is Slow, so nothing is fixed without being asked. Reply to a finding to ask for its fix, or set auto-fix to all in the review skill.",
-  threadNotResolved: (reason: string) =>
-    `A settled thread could not be resolved: ${withoutPeriod(reason)}. The reply is there. Giving the job contents: write lets it resolve threads.`,
+  threadNotResolved: (refusal: Refusal) =>
+    `A settled thread could not be resolved: ${withoutPeriod(refusal.message)}. The reply is there. ${isRateLimited(refusal) ? "Resolve it on the pull request." : "Giving the job contents: write lets it resolve threads."}`,
+  waitingForGitHub: (waitMs: number) =>
+    `GitHub asked this job to slow down. Trying again in ${Math.ceil(waitMs / 1000)} seconds.`,
 };
