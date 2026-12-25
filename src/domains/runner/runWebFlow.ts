@@ -17,7 +17,11 @@ import type { FlowRuntimeDeps } from "./flowRuntimeDeps.js";
 import { FailWithoutRetryError, FlowRunError } from "./errors.js";
 import { initFlowRuntime } from "./initFlowRuntime.js";
 import { createLaunch } from "./createLaunch.js";
-import { notSupported, unsupportedWebDepNames } from "./runWebFlowUtils.js";
+import {
+  initTargetListRuntime,
+  notSupported,
+  unsupportedWebDepNames,
+} from "./runWebFlowUtils.js";
 import {
   buildContextSetup,
   initHar,
@@ -42,16 +46,15 @@ export async function runWebFlow({
   options: RunWebFlowOptions;
   flowPath: string;
 }): Promise<FlowRunResult> {
+  const runtime = { timeout: options.timeout, depsRoot: deps.depsRoot };
   let exported: WebFlowApiReturnValue;
   try {
-    await initFlowRuntime(flowPath, {
-      timeout: options.timeout,
-      depsRoot: deps.depsRoot,
-    });
+    await initFlowRuntime(flowPath, runtime);
     exported = await loadFlowDefault<WebFlowApiReturnValue>({
       flowPath,
       depsRoot: deps.depsRoot,
     });
+    await initTargetListRuntime(flowPath, exported, runtime);
   } catch (err) {
     const flowName = path.basename(flowPath, path.extname(flowPath));
     return {
