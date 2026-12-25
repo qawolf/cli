@@ -54,7 +54,7 @@ export const describeHowToReview = (comments: Comments): readonly string[] => [
   "",
   "First read what the change is for. The author's words tell you the goal. They don't prove that the code reaches it.",
   "",
-  "Put the reads you already know you need in one step. In a file of more than 400 lines, read the parts you need and not the whole file. Don't read the same lines twice.",
+  "Put the reads you already know you need in one step. Don't read the same lines twice.",
   "",
   "Then work in two steps, and don't mix them. While you look for problems, don't decide yet whether they are real. Nobody looks again at a problem that you talked yourself out of while reading.",
   "",
