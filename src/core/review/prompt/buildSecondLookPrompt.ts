@@ -51,7 +51,7 @@ export function buildSecondLookPrompt({
       "",
       `Review only the changes in \`${changesSince}\`, and what they do to the rest of the pull request. You already read the rest, so don't start over. First tell the changes apart:`,
       "",
-      "- **A fix** answers a finding or a comment that is listed here, yours or someone else's. Do two checks. Can what it described still happen? Did the fix break something that worked before? Report only what the fix broke. A rarer version of the same problem, or a place that could have the same care, is not a new finding: leave it out.",
+      "- **A fix** answers a finding or a comment that is listed here, yours or someone else's. Do two checks. Can what it described still happen? Did the fix break something that worked before? Report only what the fix broke. A rarer version of the same problem, or a place that could have the same care, is not a new finding. Leave it out of `findings` and of `considered`, also in the last check.",
       "- **New code** does something that no finding or comment asked for. Review it like a first review, for every real bug.",
       "- **Anything else**, such as a move, a new name or a new test, needs one check. Does everything that relied on the old place, name or behavior still work, also outside this pull request's files? If so, leave it.",
       "",

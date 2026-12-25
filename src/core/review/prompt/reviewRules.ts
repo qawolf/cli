@@ -1,23 +1,13 @@
 import type { Comments } from "~/core/review/comments.js";
 
 import type { RuleFiles } from "./types.js";
+import { whatGoesWrong } from "./whatGoesWrong.js";
 
 export const howToReadLittle =
   "Put the reads you already know you need in one command. Print the lines you need, not whole files, and at most 300 lines from one command. Don't read the same lines twice.";
 
 const howToProve =
-  "Keep a finding when you can go from what triggers it to the bad result, one step at a time, in code you have read. If you would write “might” or “could potentially”, read more until you can say when it happens. Then try to prove the finding wrong: look for the check earlier in the path, the type, the database rule or the framework that already prevents it. Drop it only when you can name what prevents it every time. Never drop it because it is rare, or because you found nobody who runs into it. When it depends on something outside this code, such as another service or how someone set it up, keep it and say so in `why`.";
-
-const whatGoesWrong: readonly string[] = [
-  "   - **Results:** a condition the wrong way round, a missing case, an empty or missing value, the first and last item, time zones, units, rounding.",
-  "   - **Failures:** an error that is swallowed or reported as success, a call nobody waits for, work left half done, a retry that does something twice.",
-  "   - **Two at once:** a double click, a job that runs twice, two people editing the same thing, a check that is out of date by the time it's used.",
-  "   - **Stored data:** old rows the new code can't read, a delete or update that reaches too far, a migration that runs while the old version is still live.",
-  "   - **Access:** a missing permission check, one customer's data shown to another, a secret in a log or a page, input that reaches a query, a command, a path or HTML.",
-  "   - **Contracts:** a field, a name, a default or an error that someone outside this change relies on.",
-  "   - **Removed code:** what it protected against, and what does that now.",
-  "   - **Load:** a query for each row, a list with no limit, a call that never times out.",
-];
+  "Go from what triggers a problem to the bad result, one step at a time, in code you have read. Read more when a step is missing. Then look for what already prevents it: a check earlier in the path, the type, a database rule, the framework. Drop it only when you opened the line that prevents it, and that line runs every time on the path that this problem takes. Never drop it because it is rare, because you found nobody who runs into it, because another place does the same and seems fine, or because you are not sure that it matters. When it depends on something outside this code, such as another service or how someone set it up, keep it and say so in `why`. Put each problem that you drop in `considered`, with that line.";
 
 const styleToLeaveOut: Record<Comments, readonly string[]> = {
   all: [],
@@ -49,8 +39,8 @@ const describeWhatToLeaveOut = (comments: Comments): readonly string[] => [
   "Leave these out:",
   "",
   ...styleToLeaveOut[comments],
-  "- Anything a linter, a type checker or a test run would report.",
-  "- Problems that were there before and that this change doesn't make worse.",
+  "- What a linter or a formatter would report.",
+  "- Problems that were there before, unless this change makes them worse, more likely or easier to run into.",
   requestsToLeaveOut[comments],
   "- A part that isn't built yet, unless the author says this change already does it.",
   "- A harmless difference that lasts only while a deploy replaces the old version, such as an old label. Do report broken requests, wrong results, lost data, and anything that stays wrong after the deploy.",
@@ -62,13 +52,29 @@ const describeWhatToLeaveOut = (comments: Comments): readonly string[] => [
 export const describeHowToReview = (comments: Comments): readonly string[] => [
   "## How to review",
   "",
-  "1. Read what the change is for. The author's words tell you the goal. They don't prove that the code reaches it.",
-  "2. Read each changed file whole, not only the changed lines. Then read what calls it and what it calls. Search the repository for every name, field, route and default that changed. Many real problems are in a caller that nobody touched.",
-  "3. For each change, look for the input, the order of events or the failure that makes it go wrong:",
+  "First read what the change is for. The author's words tell you the goal. They don't prove that the code reaches it.",
+  "",
+  "Put the reads you already know you need in one step. Don't read the same lines twice.",
+  "",
+  "Then work in two steps, and don't mix them. While you look for problems, don't decide yet whether they are real. Nobody looks again at a problem that you talked yourself out of while reading.",
+  "",
+  "### Step 1: list every problem",
+  "",
+  "Go through the whole change three times, and through every changed file each time. After each time, write a message with every problem you came across, one line each: the file, the line, what goes wrong and when. List the ones you doubt too.",
+  "",
+  "1. **What is new.** For each changed block, open the file and read the whole function around it. The diff hides what surrounds a change. For each line, ask which input, state, order of events or failure makes it go wrong. Ask that of the unchanged lines in the function too, because the change can make them wrong.",
+  "2. **What is gone.** For each line that was removed or replaced, say what it did: a check, a default, an order, a lock, a cleanup, an error that was passed on. Find the code that does that now. When there is none, list it.",
+  "3. **What is around it.** Search the repository for every name, field, route and default that changed. Read what calls it and what it calls. Many real problems are in a caller that nobody touched. Then find the other places that do the same job, such as the other platform, the bulk version, or the old way next to the new one. Compare them step by step. When one has a check or a step that the other lacks, list it.",
+  "",
+  "Each time, hold the code against this:",
+  "",
   ...whatGoesWrong,
-  `4. ${howToProve}`,
-  "   New code that nothing calls yet counts as used: judge it as its name and the author say it will be.",
-  "5. Write each problem once, at the line that causes it. If one mistake is in several places, name the others in `why`.",
+  "",
+  "### Step 2: check each one",
+  "",
+  `Take the problems on your list one by one. ${howToProve}`,
+  "",
+  "New code that nothing calls yet counts as used: judge it as its name and the author say it will be. Write each problem once, at the line that causes it. If one mistake is in several places, name the others in `why`.",
   "",
   ...describeWhatToLeaveOut(comments),
 ];

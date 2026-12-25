@@ -127,6 +127,16 @@ describe("parseReviewResult", () => {
     );
   });
 
+  it("keeps the findings when a note about a dropped problem has the wrong shape", () => {
+    const considered = [{ file: "a.ts", problem: "Two runs at once." }];
+    const text = JSON.stringify({ ...review, considered });
+    const parsed = parseReviewResult(text);
+    expect(parsed).toMatchObject({ result: review, type: "valid" });
+    expect(parsed.type === "valid" && parsed.leftOut[0]).toStartWith(
+      "considered.0.preventedBy: ",
+    );
+  });
+
   it("still refuses it all when something it needs is wrong too", () => {
     const broken = { ...finding, fix: { kind: "?" }, title: "" };
     expect(reasonOf({ ...review, findings: [broken] })).toContain("findings.0");

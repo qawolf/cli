@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 import { maxPlacesToLook } from "./names.js";
-import { lineNumber, repositoryPath, sentence } from "./schemaParts.js";
+import {
+  consideredSchema,
+  lineNumber,
+  repositoryPath,
+  sentence,
+} from "./schemaParts.js";
 
 const otherCommentId = z
   .string()
@@ -106,6 +111,7 @@ export const checkResultSchema = z.object({
 
 export const reviewResultSchema = z.object({
   checkedComments: z.array(otherCommentId).max(200).optional(),
+  considered: consideredSchema.optional(),
   evidence: evidenceSchema.optional(),
   findings: z.array(findingSchema).max(50),
   lane: z.enum(["fast", "slow"]),

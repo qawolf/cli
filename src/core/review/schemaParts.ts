@@ -13,3 +13,14 @@ export const repositoryPath = z
   );
 
 export const lineNumber = z.number().int().positive();
+
+export const consideredSchema = z
+  .array(
+    z.object({
+      file: repositoryPath,
+      line: lineNumber.optional(),
+      preventedBy: sentence,
+      problem: sentence,
+    }),
+  )
+  .max(100);

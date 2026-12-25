@@ -40,6 +40,7 @@ export const claudeSteps: AgentSteps = {
           claude -p --model "$MODEL" \${REASONING:+--effort "$REASONING"} \\
             --permission-mode dontAsk --strict-mcp-config --no-session-persistence \\
             --add-dir "$folder" \\
+            --tools "Read,Glob,Grep,Edit,Write,Bash" \\
             --settings '${sandbox}' \\
             --allowedTools "Read,Glob,Grep,Edit(/$folder/**),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*)" \\
             --disallowedTools "Read(//proc/**)" WebFetch WebSearch \\

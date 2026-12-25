@@ -30,7 +30,7 @@ function withoutFence(text: string): string {
 
 /** What a review can do without. Leaving out `settled` only keeps findings open. */
 const optionalPart =
-  /^(?:findings\.\d+\.(?:fix|rule|sameAs|seenHere|startLine|steps)|checkedComments|evidence(?:\.\d+)?|owners|risk|settled|stillOpen|whereToLook)(?=\.|$)/;
+  /^(?:findings\.\d+\.(?:fix|rule|sameAs|seenHere|startLine|steps)|checkedComments|considered(?:\.\d+)?|evidence(?:\.\d+)?|owners|risk|settled|stillOpen|whereToLook)(?=\.|$)/;
 
 const pathOf = ({ path }: z.core.$ZodIssue) => path.join(".");
 const describeIssue = (issue: z.core.$ZodIssue) =>
