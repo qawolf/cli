@@ -8,20 +8,18 @@ import {
   createContextArtifacts,
 } from "./web/artifactPaths.js";
 import { normalizeBrowserName } from "./runWebFlowUtils.js";
+import * as flowOpts from "./web/flowLaunchOptions.js";
 import type {
   BrowserDep,
   BrowserLaunchOptions,
   ContextSetupOptions,
+  FlowLaunchCall,
   MinimalBrowser,
   MinimalBrowserContext,
   MinimalPage,
 } from "./web/types.js";
 
-export type LaunchFn = (launchOpts?: {
-  browser?: "chrome" | "chromium" | "firefox" | "msedge" | "webkit";
-  persistentContext?: boolean;
-  userDataDir?: string;
-}) => Promise<
+export type LaunchFn = (launchOpts?: FlowLaunchCall) => Promise<
   | { browserType: string; context: MinimalBrowserContext; page: MinimalPage }
   | {
       browser: MinimalBrowser;
@@ -117,14 +115,16 @@ export function createLaunch({
   const launch: LaunchFn = async (launchOpts) => {
     const browserName = normalizeBrowserName(launchOpts?.browser);
     const bt = browsers[browserName];
+    const browserOpts = flowOpts.launchOptions(launchBrowserOpts, launchOpts);
+    const flowContext = flowOpts.contextOptions(launchOpts);
 
     if (launchOpts?.persistentContext === true) {
       const userDataDir =
         launchOpts.userDataDir ??
         path.join(os.tmpdir(), `qawolf-${crypto.randomUUID()}`);
-      const { setup, index } = nextSetup();
+      const { setup, index } = nextSetup(flowContext);
       const context = await bt.launchPersistentContext(userDataDir, {
-        ...launchBrowserOpts,
+        ...browserOpts,
         ...setup,
       });
       context.setDefaultTimeout(timeout);
@@ -133,11 +133,11 @@ export function createLaunch({
       return { browserType: browserName, context, page };
     }
 
-    const browser = await bt.launch(launchBrowserOpts);
+    const browser = await bt.launch(browserOpts);
     openBrowsers.push(browser);
     instrumentBrowser(browser);
     // Instrumented above, so this call assigns setup and tracking itself.
-    const context = await browser.newContext({});
+    const context = await browser.newContext(flowContext);
     return { browser, browserType: browserName, context };
   };
 
