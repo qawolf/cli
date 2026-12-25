@@ -20,7 +20,7 @@ The review reads this file from the default branch. Add one plain line under a h
 
 `auto-merge` at the top says which pull requests merge by themselves once every required check and approval is in: `fast` is only the Fast lane, `all` is the Slow lane too, after a person approves, and `off` is none. Whoever opened a pull request can always turn on GitHub's own auto-merge.
 
-`comments` at the top says what is worth a comment: `bugs` is every real bug, big or small, `blocking` is only what has to be fixed before the merge, and `all` adds nitpicks, such as style and very rare cases. A nitpick never blocks a merge.
+`comments` at the top says what is worth a comment: `bugs` is every real bug, big or small, common or rare, `blocking` is only what has to be fixed before the merge, and `all` adds nitpicks, such as style and naming. A nitpick never blocks a merge.
 
 `agent`, `model` and `reasoning` at the top say who reviews. `agent` is `codex`, `claude` or `cursor`, and each reads its own secret: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `CURSOR_API_KEY`. `reasoning` is a level the agent knows, such as `high`. `default` leaves the choice to the agent, and Cursor takes only that.
 
