@@ -46,7 +46,10 @@ const fast: ReviewedView = {
   mergesItself: false,
   approval: "fine",
   blocking: [],
+  bugs: "none-found",
   changedPaths: [],
+  comments: "bugs",
+  evidence: [],
   fixing: 0,
   fixingSuggestions: 0,
   isRestUnseen: false,
@@ -90,13 +93,15 @@ It takes about 5 minutes. Findings go on the lines they’re about.
       fast,
       `### ✅ Passed, no reviewer needed
 
+No bugs found.
+
 **Fast:** it only changes the message on an empty run list.
 
 <sub>Reviewed 4e1c9d2.</sub>`,
     ],
     [
       "Fixing",
-      { ...slow, blocking: [retry, cancelled], fixing: 1 },
+      { ...slow, blocking: [retry, cancelled], bugs: "left", fixing: 1 },
       `### ⏳ Fixing 1 of 2 blocking findings
 
 - [A retried run saves the same result twice](${url}1)
@@ -111,6 +116,7 @@ It takes about 5 minutes. Findings go on the lines they’re about.
       {
         ...slow,
         blocking: [cancelled],
+        bugs: "left",
         lastFix: { commit: "7c1f0aabbb", findings: [retry] },
         suggestions: [finding(3, "a"), finding(4, "b"), finding(5, "c")],
       },
@@ -135,6 +141,8 @@ I fixed [A retried run saves the same result twice](${url}1) in 7c1f0aa.
       },
       `### 👀 Waiting on @runs-owner
 
+No bugs found.
+
 **Slow:** it changes how results are saved. If it’s wrong, a run that passed could show as failed.
 
 They own this code in CODEOWNERS.
@@ -154,6 +162,8 @@ They own this code in CODEOWNERS.
       "Slow, approved",
       { ...slow, reviewer: { handle: "runs-owner", reason: "approved" } },
       `### ✅ Passed, approved by @runs-owner
+
+No bugs found.
 
 **Slow:** it changes how results are saved.
 
@@ -192,7 +202,7 @@ The review left no result. Read [the run’s log](https://github.com/acme/shop/a
       );
     expect(
       countWords(seen({ ...fast, laneReason: long }).replace("### ✅ ", "")),
-    ).toBeLessThanOrEqual(20);
+    ).toBeLessThanOrEqual(25);
     expect(
       countWords(
         seen({ ...slow, laneReason: long, risk: long }).replace("### 👀 ", ""),

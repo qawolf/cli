@@ -54,6 +54,7 @@ const reviewStateSchema = z.object({
   /** What the agent said about `reviewedCommit`. Missing when its last run left no result. */
   verdict: reviewResultSchema
     .pick({
+      evidence: true,
       lane: true,
       laneReason: true,
       owners: true,

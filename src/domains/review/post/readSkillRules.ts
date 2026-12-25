@@ -45,10 +45,11 @@ export async function readSkillRules({
   if (autoMerge === "unknown") log(reviewPostMessages.autoMergeUnknown);
   if (readComments(text) === "unknown") log(reviewPostMessages.commentsUnknown);
   return {
-    alwaysSlow: [...skillPaths, ...readAlwaysSlow(text)],
+    alwaysSlow: readAlwaysSlow(text),
     autoFix: autoFix === "unknown" ? "fast" : autoFix,
     autoMerge: autoMerge === "unknown" ? "off" : autoMerge,
     comments: chooseComments(text),
+    skillFile: path,
     skillPaths,
   };
 }

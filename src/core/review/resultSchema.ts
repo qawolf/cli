@@ -1,18 +1,8 @@
 import { z } from "zod";
 
 import { maxPlacesToLook } from "./names.js";
+import { lineNumber, repositoryPath, sentence } from "./schemaParts.js";
 
-export const sentence = z.string().trim().min(1).max(600);
-const repositoryPath = z
-  .string()
-  .min(1)
-  .max(1024)
-  .refine(
-    (path) =>
-      !/^\/|^[A-Za-z]:|\\/.test(path) && !path.split("/").includes(".."),
-    "must be a path inside the repository",
-  );
-const lineNumber = z.number().int().positive();
 const otherCommentId = z
   .string()
   .regex(/^\d{1,19}(:[0-9a-f]{8})?$/, "must be a comment's id");
@@ -94,6 +84,18 @@ const stillOpenSchema = z
   )
   .max(100);
 
+const evidenceSchema = z
+  .array(
+    z.object({
+      file: repositoryPath.optional(),
+      line: lineNumber.optional(),
+      needsPerson: z.boolean(),
+      rule: sentence,
+      why: sentence,
+    }),
+  )
+  .max(20);
+
 export const checkResultSchema = z.object({
   findings: z.array(z.unknown()).max(0).optional(),
   lane: z.undefined("only a look at the new changes has a lane").optional(),
@@ -104,6 +106,7 @@ export const checkResultSchema = z.object({
 
 export const reviewResultSchema = z.object({
   checkedComments: z.array(otherCommentId).max(200).optional(),
+  evidence: evidenceSchema.optional(),
   findings: z.array(findingSchema).max(50),
   lane: z.enum(["fast", "slow"]),
   laneReason: sentence,

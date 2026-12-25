@@ -67,18 +67,24 @@ export async function runAnswer({
   const { baseRef } = inputs.pullRequest;
   const review = reviewOf(inputs.summary, { baseRef, headSha, mergeBase });
   if (review === undefined) return notReviewedYet.reason;
-  const context = { ...opened.context, mergeBase: review.reviewedMergeBase };
-
-  const { alwaysSlow, autoMerge, skillPaths } = await readSkillRules(context);
+  const { alwaysSlow, autoMerge, comments, skillFile, skillPaths } =
+    await readSkillRules(opened.context);
+  const context = {
+    ...opened.context,
+    links: { ...opened.context.links, skillFile },
+    mergeBase: review.reviewedMergeBase,
+  };
   const request: AnswerRequest = {
     concludeWith: (change) =>
       conclude(context, inputs, {
         ...change,
         alwaysSlow,
         autoMerge,
+        comments,
         lastLook: review.lastLook,
         mayApprove: input.options.approve,
         readMove,
+        skillPaths,
         verdict: review.verdict,
       }),
     context,

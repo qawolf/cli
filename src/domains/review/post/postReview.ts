@@ -53,19 +53,34 @@ function keepWanted(result: ReviewResult, comments: Comments): ReviewResult {
 }
 
 export async function postReview(
-  context: PostContext,
+  opened: PostContext,
   inputs: ReviewInputs,
   { lastLook, mayApprove, readMove, result: written }: Request,
 ): Promise<PostOutcome> {
-  const { summary, threads } = inputs;
-  const { findings: known, fixPasses } = summary?.state ?? emptyReviewState;
+  const { pullRequest, summary, threads } = inputs;
+  const { baseRef } = pullRequest;
+  const {
+    findings: known,
+    fixPasses,
+    reviewedBaseBranch = baseRef,
+    verdict,
+  } = summary?.state ?? emptyReviewState;
   const previous = recoverFindings(known, threads);
-  const leftPullRequest = await readLeft(context, previous);
-  const rules = await readSkillRules(context);
-  const { alwaysSlow, autoMerge, comments } = rules;
-  const result = keepWanted(written, comments);
+  const leftPullRequest = await readLeft(opened, previous);
+  const rules = await readSkillRules(opened);
+  const links = { ...opened.links, skillFile: rules.skillFile };
+  const context = { ...opened, links };
+  const { alwaysSlow, autoMerge, comments, skillPaths } = rules;
+  const wanted = keepWanted(written, comments);
+  const previousEvidence =
+    reviewedBaseBranch === baseRef ? verdict?.evidence : undefined;
+  const result = { ...wanted, evidence: wanted.evidence ?? previousEvidence };
   const plan = planFindings(inputs, { leftPullRequest, previous, result });
-  const { lane } = laneOf(inputs, result, { alwaysSlow, findings: plan.known });
+  const { lane } = laneOf(inputs, result, {
+    alwaysSlow,
+    findings: plan.known,
+    skillPaths,
+  });
   const fix = await chooseBlockingFixes(context, plan, {
     fixPasses,
     lane,
@@ -89,11 +104,13 @@ export async function postReview(
     alwaysSlow,
     autoMerge,
     checkedComments: result.checkedComments,
+    comments,
     findings,
     fix,
     lastLook,
     mayApprove,
     readMove,
+    skillPaths,
     verdict: result,
   });
 }

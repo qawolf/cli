@@ -113,6 +113,20 @@ describe("parseReviewResult", () => {
     expect(parsed.type === "valid" && parsed.leftOut).toHaveLength(2);
   });
 
+  it("leaves out only the evidence with the wrong shape", () => {
+    const row = { needsPerson: true, rule: "Billing", why: "A new price." };
+    const { rule, why } = row;
+    const evidence = [{ rule, why }, row, { ...row, line: 0, why: "" }, row];
+    const parsed = parseReviewResult(JSON.stringify({ ...review, evidence }));
+    expect(parsed).toMatchObject({
+      result: { ...review, evidence: [row, row] },
+      type: "valid",
+    });
+    expect(parsed.type === "valid" && parsed.leftOut[0]).toStartWith(
+      "evidence.0.needsPerson: ",
+    );
+  });
+
   it("still refuses it all when something it needs is wrong too", () => {
     const broken = { ...finding, fix: { kind: "?" }, title: "" };
     expect(reasonOf({ ...review, findings: [broken] })).toContain("findings.0");

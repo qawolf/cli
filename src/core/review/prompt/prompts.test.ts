@@ -39,9 +39,9 @@ const exampleIn = (prompt: string) =>
 
 describe("the review prompt", () => {
   it("shows an example that the CLI itself accepts", () => {
-    expect(parseReviewResult(exampleIn(buildReviewPrompt(input))).type).toBe(
-      "valid",
-    );
+    expect(
+      parseReviewResult(exampleIn(buildReviewPrompt(input))),
+    ).toMatchObject({ leftOut: [], type: "valid" });
   });
 
   it("asks to settle old findings only when there are some", () => {

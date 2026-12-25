@@ -75,7 +75,7 @@ export async function chooseBlockingFixes(
   }
   return chooseFixes(
     context,
-    fixesSlow ? rules.skillPaths : rules.alwaysSlow,
+    fixesSlow ? rules.skillPaths : [...rules.skillPaths, ...rules.alwaysSlow],
     wanted,
   );
 }

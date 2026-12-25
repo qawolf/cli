@@ -49,6 +49,7 @@ export function nextState({
     reviewedCommit,
     reviewedMergeBase,
     verdict: {
+      evidence: verdict.evidence,
       lane: verdict.lane,
       laneReason: verdict.laneReason,
       owners: verdict.owners,

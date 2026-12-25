@@ -58,6 +58,8 @@ describe("a reply that settles a finding", () => {
     expect(pull.reviews.at(-1)?.state).toBe("APPROVED");
     expect(seen(pull.comments[0]?.body)).toBe(`### ✅ Passed, no reviewer needed
 
+No bugs left to fix.
+
 **Fast:** it only changes a message.
 
 <sub>Reviewed 4e1c9d2.</sub>`);
