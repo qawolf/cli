@@ -12,14 +12,20 @@ describe.each([
   const aboutStyle = (comments: Parameters<typeof describeHow>[0]) =>
     describeHow(comments).find((line) => line.startsWith("- Style"));
 
-  it("is never a bug because it is rare", () => {
-    const howToProve = describeHow("bugs").find((line) =>
-      line.startsWith("4. "),
+  it("is never a bug because it is rare, and each drop names what prevents it", () => {
+    const text = describeHow("bugs").join("\n");
+    expect(text).toContain(
+      "Drop it only when you can name the line that prevents it every time.",
     );
-    expect(howToProve).toContain(
-      "Drop it only when you can name what prevents it every time.",
-    );
-    expect(howToProve).toContain("Never drop it because it is rare");
+    expect(text).toContain("Never drop it because it is rare");
+    expect(text).toContain("in `considered`, with that line");
+  });
+
+  it("is what a linter reports, and never a build or a test that the change breaks", () => {
+    const text = describeHow("bugs").join("\n");
+    expect(text).toContain("- What a linter or a formatter would report.");
+    expect(text).not.toContain("a type checker or a test run would report");
+    expect(text).toContain("a type check or a test that this change breaks");
   });
 
   it("is not style when a team asks for all comments", () => {
