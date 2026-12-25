@@ -12,6 +12,16 @@ describe.each([
   const aboutStyle = (comments: Parameters<typeof describeHow>[0]) =>
     describeHow(comments).find((line) => line.startsWith("- Style"));
 
+  it("is never a bug because it is rare", () => {
+    const howToProve = describeHow("bugs").find((line) =>
+      line.startsWith("4. "),
+    );
+    expect(howToProve).toContain(
+      "Drop it only when you can name what prevents it every time.",
+    );
+    expect(howToProve).toContain("Never drop it because it is rare");
+  });
+
   it("is not style when a team asks for all comments", () => {
     expect(aboutStyle("all")).toBeUndefined();
   });

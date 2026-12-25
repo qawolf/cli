@@ -83,7 +83,7 @@ The review reads this file from the default branch. Add one plain line under a h
 
 \`auto-merge\` at the top says which pull requests merge by themselves once every required check and approval is in: \`fast\` is only the Fast lane, \`all\` is the Slow lane too, after a person approves, and \`off\` is none. Whoever opened a pull request can always turn on GitHub's own auto-merge.
 
-\`comments\` at the top says what is worth a comment: \`bugs\` is every real bug, big or small, \`blocking\` is only what has to be fixed before the merge, and \`all\` adds nitpicks, such as style and very rare cases. A nitpick never blocks a merge.
+\`comments\` at the top says what is worth a comment: \`bugs\` is every real bug, big or small, common or rare, \`blocking\` is only what has to be fixed before the merge, and \`all\` adds nitpicks, such as style and naming. A nitpick never blocks a merge.
 
 \`skip\` at the top names the pull requests that get no review, by who opens them: \`renovate[bot]\`, or \`release-bot:release/*\` for only those branches. Name only bots, because nobody reviews what is on this list.
 

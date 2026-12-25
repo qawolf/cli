@@ -93,7 +93,7 @@ export function describeResult(resultFile: string): string[] {
     "- `title`: at most 12 words. What a person using or running the product would notice, not what the code does. “Customers can be charged twice for one invoice”, not “Missing idempotency check in chargeInvoice”.",
     "- `why`: one to three short sentences in plain words. When it happens, and what it breaks. Don't repeat the title or describe the fix.",
     "- `steps`: blocking only. A short numbered list from what someone does to what goes wrong.",
-    "- `seenHere`: who it happens to, and the file and line that show it comes up here. It is not posted.",
+    "- `seenHere`: who it happens to, and the file and line that show it comes up here, or that you didn't see it come up. It is not posted.",
     "- `rule`: only when a rule file above says it. Quote it word for word, with its file and line. Otherwise leave it out.",
     "- `fix`: one of two kinds, or left out.",
     `  - \`edits\`: only when you are sure, and the edits are the whole fix. ${editRules} \`summary\` says what it does in one sentence.`,
@@ -117,6 +117,8 @@ export function describeResult(resultFile: string): string[] {
 export function describeLastCheck(resultFile: string): string[] {
   return [
     "## Before you finish",
+    "",
+    "Go back over every problem you noticed, also the ones you set aside. Add each one that isn't in the result, unless you can name what prevents it or the rules above leave it out.",
     "",
     `Read \`${resultFile}\` back. It is valid JSON, every finding still holds, and every \`file\` and \`line\` is right. A file in another shape is thrown away, and the pull request counts as not reviewed. If you couldn't read the change, write no file and say why.`,
   ];

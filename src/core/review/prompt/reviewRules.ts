@@ -6,7 +6,7 @@ export const howToReadLittle =
   "Put the reads you already know you need in one command. Print the lines you need, not whole files, and at most 300 lines from one command. Don't read the same lines twice.";
 
 const howToProve =
-  "Try to prove each finding wrong before you keep it. Look for the check earlier in the path, the type, the database rule or the framework that already prevents it. Keep it only if you can go from something that really happens to the bad result, one step at a time, in code you have read. If you would write “might” or “could potentially”, read more or drop it.";
+  "Keep a finding when you can go from what triggers it to the bad result, one step at a time, in code you have read. If you would write “might” or “could potentially”, read more until you can say when it happens. Then try to prove the finding wrong: look for the check earlier in the path, the type, the database rule or the framework that already prevents it. Drop it only when you can name what prevents it every time. Never drop it because it is rare, or because you found nobody who runs into it. When it depends on something outside this code, such as another service or how someone set it up, keep it and say so in `why`.";
 
 const whatGoesWrong: readonly string[] = [
   "   - **Results:** a condition the wrong way round, a missing case, an empty or missing value, the first and last item, time zones, units, rounding.",
