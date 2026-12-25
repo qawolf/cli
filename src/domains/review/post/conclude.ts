@@ -56,7 +56,11 @@ export async function conclude(
   const isClean = blocking.length === 0;
   const isDone = isClean && fix === undefined;
   const mayMerge = isDone && toDecide.length === 0;
-  const decision = laneOf(inputs, verdict, { alwaysSlow, findings, skillPaths });
+  const decision = laneOf(inputs, verdict, {
+    alwaysSlow,
+    findings,
+    skillPaths,
+  });
   const { lane } = decision;
   await setLaneLabel(context, lane);
 
