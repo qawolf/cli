@@ -97,6 +97,25 @@ describe.each([...reviewAgents])("the workflow for %s", (agent) => {
 });
 
 describe("renderReviewWorkflow", () => {
+  it("loads every tool that Claude may use, and no way to start more agents", () => {
+    const { steps } = parse(render("claude")).jobs.review;
+    const command = steps.find(({ run }) => run?.includes("claude -p"))?.run;
+    const listAfter = (flag: string) =>
+      new RegExp(`${flag} "([^"]+)"`).exec(command ?? "")?.[1]?.split(",") ??
+      [];
+    const allowed = listAfter("--allowedTools").map((tool) =>
+      tool.replace(/\(.*/, ""),
+    );
+
+    const loaded = listAfter("--tools");
+    const missing = ["Write", ...allowed].filter(
+      (tool) => !loaded.includes(tool),
+    );
+
+    expect(missing).toEqual([]);
+    expect(loaded).not.toContain("Task");
+  });
+
   it("posts only after the job that holds an old result back", () => {
     for (const approve of [true, false])
       expect(parse(render("codex", approve)).jobs.post.needs).toEqual([
