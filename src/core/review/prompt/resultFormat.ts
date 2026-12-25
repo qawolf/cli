@@ -108,7 +108,7 @@ export function describeResult(resultFile: string): string[] {
     `  - \`edits\`: only when you are sure, and the edits are the whole fix. ${editRules} \`summary\` says what it does in one sentence.`,
     "  - `question`: when the right fix depends on what the team wants. Ask one question the author can answer in a sentence.",
     "  - Leave `fix` out when you are not sure of it.",
-    "- `considered`: every problem that you noticed and left out. It is not posted. `preventedBy` names the file and line that prevents it every time, or the rule above that leaves it out. A problem with neither goes in `findings`.",
+    "- `considered`: every problem that you noticed and left out. It is not posted. `preventedBy` names the file and line that you opened and that prevents it every time, or the rule above that leaves it out. A problem with neither goes in `findings`.",
     "- `laneReason`: one short sentence of at most 15 words, such as “Only changes words on the settings page.” Say what the change does. Leave out rule files and line numbers, because `evidence` has them.",
     `- \`evidence\`: the lane rules that you held this change against, at most ${maxRulesInEvidence}. First every rule that makes it slow, then the ones that came closest and don't.`,
     "  - `rule`: what the rule is about, in at most 8 words.",
@@ -128,7 +128,7 @@ export function describeLastCheck(resultFile: string): string[] {
   return [
     "## Before you finish",
     "",
-    "Go back over every problem you noticed. Each one is in `findings` or in `considered`. Read each reason in `considered` again. When it says that the problem is rare, that you saw nobody run into it, or that you aren't sure, move the problem to `findings`.",
+    "Go back over every problem you noticed. Each one is in `findings` or in `considered`. Read each reason in `considered` again. When it says that the problem is rare, that you saw nobody run into it, that another place does the same, or that you aren't sure, move the problem to `findings`. Do the same when the line it names isn't on the path that the problem takes, or when the problem was there before and this change makes it more likely.",
     "",
     `Read \`${resultFile}\` back. It is valid JSON, every finding still holds, and every \`file\` and \`line\` is right. A file in another shape is thrown away, and the pull request counts as not reviewed. If you couldn't read the change, write no file and say why.`,
   ];

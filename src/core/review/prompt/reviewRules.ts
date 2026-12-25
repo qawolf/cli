@@ -7,7 +7,7 @@ export const howToReadLittle =
   "Put the reads you already know you need in one command. Print the lines you need, not whole files, and at most 300 lines from one command. Don't read the same lines twice.";
 
 const howToProve =
-  "Go from what triggers a problem to the bad result, one step at a time, in code you have read. Read more when a step is missing. Then look for what already prevents it: a check earlier in the path, the type, a database rule, the framework. Drop it only when you can name the line that prevents it every time. Never drop it because it is rare, because you found nobody who runs into it, or because you are not sure that it matters. When it depends on something outside this code, such as another service or how someone set it up, keep it and say so in `why`. Put each problem that you drop in `considered`, with that line.";
+  "Go from what triggers a problem to the bad result, one step at a time, in code you have read. Read more when a step is missing. Then look for what already prevents it: a check earlier in the path, the type, a database rule, the framework. Drop it only when you opened the line that prevents it, and that line runs every time on the path that this problem takes. Never drop it because it is rare, because you found nobody who runs into it, because another place does the same and seems fine, or because you are not sure that it matters. When it depends on something outside this code, such as another service or how someone set it up, keep it and say so in `why`. Put each problem that you drop in `considered`, with that line.";
 
 const styleToLeaveOut: Record<Comments, readonly string[]> = {
   all: [],
@@ -40,7 +40,7 @@ const describeWhatToLeaveOut = (comments: Comments): readonly string[] => [
   "",
   ...styleToLeaveOut[comments],
   "- What a linter or a formatter would report.",
-  "- Problems that were there before and that this change doesn't make worse.",
+  "- Problems that were there before, unless this change makes them worse, more likely or easier to run into.",
   requestsToLeaveOut[comments],
   "- A part that isn't built yet, unless the author says this change already does it.",
   "- A harmless difference that lasts only while a deploy replaces the old version, such as an old label. Do report broken requests, wrong results, lost data, and anything that stays wrong after the deploy.",
@@ -53,6 +53,8 @@ export const describeHowToReview = (comments: Comments): readonly string[] => [
   "## How to review",
   "",
   "First read what the change is for. The author's words tell you the goal. They don't prove that the code reaches it.",
+  "",
+  "Put the reads you already know you need in one step. In a file of more than 400 lines, read the parts you need and not the whole file. Don't read the same lines twice.",
   "",
   "Then work in two steps, and don't mix them. While you look for problems, don't decide yet whether they are real. Nobody looks again at a problem that you talked yourself out of while reading.",
   "",

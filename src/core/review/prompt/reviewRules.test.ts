@@ -15,8 +15,9 @@ describe.each([
   it("is never a bug because it is rare, and each drop names what prevents it", () => {
     const text = describeHow("bugs").join("\n");
     expect(text).toContain(
-      "Drop it only when you can name the line that prevents it every time.",
+      "Drop it only when you opened the line that prevents it, and that line runs every time on the path that this problem takes.",
     );
+    expect(text).toContain("because another place does the same");
     expect(text).toContain("Never drop it because it is rare");
     expect(text).toContain("in `considered`, with that line");
   });
@@ -26,6 +27,12 @@ describe.each([
     expect(text).toContain("- What a linter or a formatter would report.");
     expect(text).not.toContain("a type checker or a test run would report");
     expect(text).toContain("a type check or a test that this change breaks");
+  });
+
+  it("is an old problem only when the change doesn't make it more likely", () => {
+    expect(describeHow("bugs")).toContain(
+      "- Problems that were there before, unless this change makes them worse, more likely or easier to run into.",
+    );
   });
 
   it("is not style when a team asks for all comments", () => {
