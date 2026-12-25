@@ -37,6 +37,7 @@ export async function conclude(
     fix,
     mayApprove,
     readMove,
+    skillPaths,
     verdict,
   } = conclusion;
   const before = inputs.summary?.state ?? emptyReviewState;
@@ -55,7 +56,7 @@ export async function conclude(
   const isClean = blocking.length === 0;
   const isDone = isClean && fix === undefined;
   const mayMerge = isDone && toDecide.length === 0;
-  const decision = laneOf(inputs, verdict, { alwaysSlow, findings });
+  const decision = laneOf(inputs, verdict, { alwaysSlow, findings, skillPaths });
   const { lane } = decision;
   await setLaneLabel(context, lane);
 

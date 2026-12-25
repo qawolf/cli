@@ -10,7 +10,12 @@ export function laneOf(
   {
     alwaysSlow,
     findings,
-  }: { alwaysSlow: readonly string[]; findings: readonly FindingState[] },
+    skillPaths,
+  }: {
+    alwaysSlow: readonly string[];
+    findings: readonly FindingState[];
+    skillPaths: readonly string[];
+  },
 ): LaneDecision {
   const isDisputed = findings.some(
     ({ level, status }) => level === "blocking" && status === "disputed",
@@ -42,5 +47,6 @@ export function laneOf(
     changedPaths: changedFiles.flatMap(({ path, previousPath }) =>
       previousPath === undefined ? [path] : [path, previousPath],
     ),
+    skillPaths,
   });
 }

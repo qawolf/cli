@@ -84,6 +84,7 @@ export async function runAnswer({
         lastLook: review.lastLook,
         mayApprove: input.options.approve,
         readMove,
+        skillPaths,
         verdict: review.verdict,
       }),
     context,

@@ -17,5 +17,6 @@ export type Conclusion = {
   mayApprove: boolean;
   /** Why the pull request is no longer the change that was read, if so. */
   readMove: () => Promise<string | undefined>;
+  skillPaths: readonly string[];
   verdict: Verdict;
 };

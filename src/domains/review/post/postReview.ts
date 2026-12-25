@@ -57,10 +57,12 @@ export async function postReview(
   inputs: ReviewInputs,
   { lastLook, mayApprove, readMove, result: written }: Request,
 ): Promise<PostOutcome> {
-  const { summary, threads } = inputs;
+  const { pullRequest, summary, threads } = inputs;
+  const { baseRef } = pullRequest;
   const {
     findings: known,
     fixPasses,
+    reviewedBaseBranch = baseRef,
     verdict,
   } = summary?.state ?? emptyReviewState;
   const previous = recoverFindings(known, threads);
@@ -68,14 +70,17 @@ export async function postReview(
   const rules = await readSkillRules(opened);
   const links = { ...opened.links, skillFile: rules.skillFile };
   const context = { ...opened, links };
-  const { alwaysSlow, autoMerge, comments } = rules;
-  const { evidence = verdict?.evidence, ...wanted } = keepWanted(
-    written,
-    comments,
-  );
-  const result = { ...wanted, evidence };
+  const { alwaysSlow, autoMerge, comments, skillPaths } = rules;
+  const wanted = keepWanted(written, comments);
+  const previousEvidence =
+    reviewedBaseBranch === baseRef ? verdict?.evidence : undefined;
+  const result = { ...wanted, evidence: wanted.evidence ?? previousEvidence };
   const plan = planFindings(inputs, { leftPullRequest, previous, result });
-  const { lane } = laneOf(inputs, result, { alwaysSlow, findings: plan.known });
+  const { lane } = laneOf(inputs, result, {
+    alwaysSlow,
+    findings: plan.known,
+    skillPaths,
+  });
   const fix = await chooseBlockingFixes(context, plan, {
     fixPasses,
     lane,
@@ -105,6 +110,7 @@ export async function postReview(
     lastLook,
     mayApprove,
     readMove,
+    skillPaths,
     verdict: result,
   });
 }

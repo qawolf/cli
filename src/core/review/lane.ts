@@ -55,9 +55,12 @@ export function readAlwaysSlow(skill: string): string[] {
 export function whyAlwaysSlow(
   paths: readonly string[],
   alwaysSlow: readonly string[] = [],
+  skillPaths: readonly string[] = [],
 ): Pick<LaneDecision, "file" | "reason"> | undefined {
   const rule = alwaysSlowRules.find(({ matches }) => paths.some(matches));
   if (rule) return { reason: rule.reason };
+  if (skillPaths.some((pattern) => paths.some(makeMatcher(pattern))))
+    return { reason: "It changes the rules this review follows." };
   const pattern = alwaysSlow.find((one) => paths.some(makeMatcher(one)));
   return pattern === undefined
     ? undefined
@@ -83,15 +86,18 @@ export function decideLane({
   agentReason,
   alwaysSlow = [],
   changedPaths,
+  skillPaths = [],
 }: {
   agentLane: Lane;
   agentReason: string;
   /** From `readAlwaysSlow`. */
   alwaysSlow?: readonly string[];
   changedPaths: readonly string[];
+  /** Paths protected because the review skill is behind a link. */
+  skillPaths?: readonly string[];
 }): LaneDecision {
   if (agentLane === "slow") return { lane: "slow", reason: agentReason };
-  const why = whyAlwaysSlow(changedPaths, alwaysSlow);
+  const why = whyAlwaysSlow(changedPaths, alwaysSlow, skillPaths);
   return why === undefined
     ? { lane: "fast", reason: agentReason }
     : { lane: "slow", ...why };

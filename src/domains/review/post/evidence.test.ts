@@ -45,6 +45,15 @@ describe("the evidence for the lane", () => {
     expect(summaryOf(pull)).not.toContain("It writes a result in a new way.");
   });
 
+  it("uses the new verdict when a retargeted review omits evidence", async () => {
+    const pull = makePullRequest();
+    await runPost(pull, { ...slowResult, evidence: [stored] });
+    pull.base = "next";
+    await runPost(pull, makeResult());
+    expect(pull.labels).toEqual(["fast lane"]);
+    expect(summaryOf(pull)).not.toContain(stored.why);
+  });
+
   it("asks for a person when a rule does, even if the agent wrote Fast", async () => {
     const pull = makePullRequest();
     await runPost(pull, makeResult({ evidence: [stored] }));
@@ -74,6 +83,21 @@ metadata:
     await runPost(pull, makeResult({ evidence: [billing] }));
     expect(summaryOf(pull)).toContain(
       "- 👀 **Always Slow** ([your review skill](https://github.com/acme/shop/blob/HEAD/.agents/ours/code-review/SKILL.md)): Your review skill always puts `/src/results.ts` here.",
+    );
+  });
+
+  it("cites the built-in rule for a change to the linked skill", async () => {
+    const pull = makePullRequest();
+    const path = ".agents/ours/code-review/SKILL.md";
+    pull.tree = {
+      [path]: "# Review rules",
+      ".agents/skills/code-review": { link: "../ours/code-review/" },
+    };
+    pull.files = [{ filename: path, status: "modified" }];
+    await runPost(pull, makeResult());
+    expect(pull.labels).toEqual(["slow lane"]);
+    expect(summaryOf(pull)).toContain(
+      "- 👀 **Built into this review:** It changes the rules this review follows.",
     );
   });
 
