@@ -52,11 +52,11 @@ export function registerAttemptCommand(
     )
     .option(
       "--start-time-ms <number>",
-      "Earliest trace timestamp in milliseconds (epoch milliseconds for an iOS network log)",
+      "Earliest trace timestamp in milliseconds (epoch milliseconds for an iOS or Android network log)",
     )
     .option(
       "--end-time-ms <number>",
-      "Latest trace timestamp in milliseconds (epoch milliseconds for an iOS network log)",
+      "Latest trace timestamp in milliseconds (epoch milliseconds for an iOS or Android network log)",
     )
     .option("--start-timestamp <iso>", "Earliest execution log timestamp")
     .option("--end-timestamp <iso>", "Latest execution log timestamp")
@@ -71,7 +71,7 @@ export function registerAttemptCommand(
     .option("--url-contains <text>", "Network URL substring")
     .option(
       "--failed",
-      "Only failed network requests. In a trace: no response, HTTP status 400 or more, or an error. In an iOS network log: requests with a failureReason",
+      "Only failed network requests. In a trace: no response, HTTP status 400 or more, or an error. In an iOS or Android network log: requests with a failureReason",
     )
     .option(
       "--format <format>",
