@@ -217,9 +217,9 @@ Options:
                             100: the most recent for --timeline, --network and
                             --log, the earliest for --console
   --start-time-ms <number>  Earliest trace timestamp in milliseconds (epoch
-                            milliseconds for an iOS network log)
+                            milliseconds for an iOS or Android network log)
   --end-time-ms <number>    Latest trace timestamp in milliseconds (epoch
-                            milliseconds for an iOS network log)
+                            milliseconds for an iOS or Android network log)
   --start-timestamp <iso>   Earliest execution log timestamp
   --end-timestamp <iso>     Latest execution log timestamp
   --source <source>         Execution log source (choices:
@@ -229,7 +229,8 @@ Options:
   --url-contains <text>     Network URL substring
   --failed                  Only failed network requests. In a trace: no
                             response, HTTP status 400 or more, or an error. In
-                            an iOS network log: requests with a failureReason
+                            an iOS or Android network log: requests with a
+                            failureReason
   --format <format>         Snapshot format (text or html) (default: "text")
   --output-file <path>      Write HTML or screenshot bytes without overwriting
   -h, --help                display help for command
