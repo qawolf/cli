@@ -1,4 +1,5 @@
 import type { Comments } from "~/core/review/comments.js";
+import type { Notice } from "~/core/review/notify.js";
 import type { Lane, ReviewResult } from "~/core/review/result.js";
 
 import type { ReviewAbilities } from "./finding.js";
@@ -45,6 +46,7 @@ export type ReviewedView = {
   laneReason: string;
   lastFix?: { commit: string; findings: SummaryFinding[] } | undefined;
   mergesItself: boolean;
+  notices?: readonly Notice[] | undefined;
   reviewer?: SummaryReviewer | undefined;
   /** GitHub took none of the requests, so a person has to ask. */
   reviewerRefused: boolean;
@@ -58,6 +60,6 @@ export type ReviewedView = {
 export type SummaryView =
   | ReviewedView
   | { problem: string; runUrl: string; type: "not-reviewed" }
-  | { type: "reviewing" };
+  | { notices?: readonly Notice[] | undefined; type: "reviewing" };
 
 export type SummaryLinks = LinkBase;

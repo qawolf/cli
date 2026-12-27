@@ -1,6 +1,6 @@
 import type { SummaryReviewer } from "~/core/review/render/summaryView.js";
+import { isSameHandle } from "~/core/review/sameHandle.js";
 
-import { isSameHandle } from "./findOwners.js";
 import type { RequestedReviewer } from "./readRequested.js";
 
 export type OwnerChoice = {

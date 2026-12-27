@@ -1,9 +1,10 @@
-import type { Comments } from "~/core/review/comments.js";
 import type { LaneDecision } from "~/core/review/lane.js";
+import { findNotices, type Notice } from "~/core/review/notify.js";
 import { isGeneratedFile } from "~/core/review/prompt/generatedFile.js";
 import type { ReviewedView } from "~/core/review/render/summaryView.js";
 import type { FindingState, Verdict } from "~/core/review/state.js";
 
+import type { Conclusion } from "./conclusion.js";
 import type { ReviewInputs } from "./types.js";
 
 function bugsIn(findings: readonly FindingState[]): ReviewedView["bugs"] {
@@ -31,18 +32,29 @@ function evidenceFor(
   ];
 }
 
+export function noticesFor(
+  { changedFiles, pullRequest }: ReviewInputs,
+  rules: Conclusion["notify"],
+): Notice[] {
+  return findNotices({
+    author: pullRequest.authorLogin,
+    paths: changedFiles.flatMap(({ path, previousPath }) =>
+      previousPath === undefined ? [path] : [path, previousPath],
+    ),
+    rules,
+  });
+}
+
 export function describeReview(
-  { changedFiles, isListCut }: ReviewInputs,
+  inputs: ReviewInputs,
   {
     comments,
     decision,
     findings,
+    notify,
     verdict,
-  }: {
-    comments: Comments;
+  }: Pick<Conclusion, "comments" | "findings" | "notify" | "verdict"> & {
     decision: LaneDecision;
-    findings: readonly FindingState[];
-    verdict: Verdict;
   },
 ): Pick<
   ReviewedView,
@@ -53,9 +65,11 @@ export function describeReview(
   | "filesToReview"
   | "lane"
   | "laneReason"
+  | "notices"
   | "risk"
   | "whereToLook"
 > {
+  const { changedFiles, isListCut } = inputs;
   const changedPaths = changedFiles.map(({ path }) => path);
   return {
     bugs: bugsIn(findings),
@@ -67,6 +81,7 @@ export function describeReview(
       : changedPaths.filter((path) => !isGeneratedFile(path)).length,
     lane: decision.lane,
     laneReason: decision.reason,
+    notices: noticesFor(inputs, notify),
     risk: verdict.risk,
     whereToLook: verdict.whereToLook ?? [],
   };

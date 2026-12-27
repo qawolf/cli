@@ -4,6 +4,7 @@ import { startReview } from "~/domains/review/fix/startReview.js";
 
 import type { Conclusion } from "./conclusion.js";
 import { finish, type PostOutcome } from "./finish.js";
+import { noticesFor } from "./reviewedView.js";
 import { setAutoMerge } from "./setAutoMerge.js";
 import { takeBackApprovals } from "./takeBack.js";
 import type { PostContext, ReviewInputs } from "./types.js";
@@ -11,7 +12,7 @@ import type { PostContext, ReviewInputs } from "./types.js";
 export async function lookAtTheRest(
   context: PostContext,
   inputs: ReviewInputs,
-  { findings, lastLook, readMove }: Conclusion,
+  { findings, lastLook, notify, readMove }: Conclusion,
 ): Promise<PostOutcome> {
   const { clients, links, mergeBase, reportProblem, runUrl } = context;
   await takeBackApprovals(
@@ -37,7 +38,7 @@ export async function lookAtTheRest(
   };
   const posted = await finish(context, inputs, {
     state,
-    view: { type: "reviewing" },
+    view: { notices: noticesFor(inputs, notify), type: "reviewing" },
   });
   const { pullRequest, repository } = links;
   const started = await startReview({

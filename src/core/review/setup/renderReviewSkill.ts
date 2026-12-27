@@ -49,6 +49,7 @@ export function renderReviewSkill({
     section("Don't flag", dontFlag),
     section("Always Slow", alwaysSlow),
     section("Always Fast", []),
+    section("Notify", []),
   ]
     .join("\n\n")
     // A list reads as one block, with no blank lines between its lines.
@@ -84,6 +85,8 @@ The review reads this file from the default branch. Add one plain line under a h
 \`auto-merge\` at the top says which pull requests merge by themselves once every required check and approval is in: \`fast\` is only the Fast lane, \`all\` is the Slow lane too, after a person approves, and \`off\` is none. Whoever opened a pull request can always turn on GitHub's own auto-merge.
 
 \`comments\` at the top says what is worth a comment: \`bugs\` is every real bug, big or small, common or rare, \`blocking\` is only what has to be fixed before the merge, and \`all\` adds nitpicks, such as style and naming. A nitpick never blocks a merge.
+
+**Notify** names who wants to hear about a change without having to approve it. Write the path in backticks, then the names, such as \`/db/\`: @acme/data. The review mentions them in its summary.
 
 \`skip\` at the top names the pull requests that get no review, by who opens them: \`renovate[bot]\`, or \`release-bot:release/*\` for only those branches. Name only bots, because nobody reviews what is on this list.
 

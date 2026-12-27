@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { parseCodeowners, rankOwners } from "~/core/review/codeowners.js";
 import type { SummaryReviewer } from "~/core/review/render/summaryView.js";
+import { isSameHandle } from "~/core/review/sameHandle.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 
 import { required } from "./required.js";
@@ -22,9 +23,6 @@ const codeownersPaths = [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"];
 const maxPathsRead = 5;
 
 type Where = { client: GitHubClient; repositoryPath: string };
-
-export const isSameHandle = (a: string, b: string): boolean =>
-  a.toLowerCase() === b.toLowerCase();
 
 async function readCodeowners(
   { client, repositoryPath }: Where,

@@ -15,7 +15,7 @@ export function describeRuleFiles({ nearby, skill }: RuleFiles): string[] {
     ...(skill === undefined
       ? []
       : [
-          `- \`${skill}\`: the team's review rules. **Check** and **Don't flag** win over the checks below. **Always Slow** and **Always Fast** win over the lane rules below.`,
+          `- \`${skill}\`: the team's review rules. **Check** and **Don't flag** win over the checks below. **Always Slow** and **Always Fast** win over the lane rules below. **Notify** lists people to tell, not owners, and the summary tells them.`,
         ]),
     ...nearby.map(
       (path) =>
