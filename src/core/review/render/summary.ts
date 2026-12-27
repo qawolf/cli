@@ -5,6 +5,7 @@ import { shortCommit } from "./links.js";
 import { summaryMarker } from "./markers.js";
 import { renderBugs, renderEvidence } from "./summaryEvidence.js";
 import { renderLane, renderReviewer } from "./summaryLane.js";
+import { renderNotices } from "./summaryNotices.js";
 import {
   renderDecisions,
   renderFindings,
@@ -39,6 +40,7 @@ function partsOfReviewed(
     ...(isReviewersTurn
       ? [renderReviewer(view), renderWhereToLook(view, links)]
       : []),
+    renderNotices(view.notices, reviewer?.handle),
     isRestUnseen ? undefined : renderEvidence(view, links),
     `<sub>${whatWasRead} ${shortCommit(links.headSha)}.${howToAnswer}${whenTheRest}</sub>`,
   ];
@@ -52,12 +54,14 @@ function partsOf(
     case "reviewing":
       return [
         "It takes about 5 minutes. Findings go on the lines they’re about.",
+        renderNotices(view.notices),
         `<sub>Reviewing ${shortCommit(links.headSha)}.</sub>`,
       ];
     case "not-reviewed":
       return [
         `${view.problem} Read [the run’s log](${view.runUrl}), then run it again from there.`,
         "**Slow:** a person has to approve it until the review runs.",
+        renderNotices(view.notices),
       ];
     case "reviewed":
       return partsOfReviewed(view, links);

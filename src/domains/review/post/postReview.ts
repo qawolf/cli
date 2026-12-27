@@ -109,6 +109,7 @@ export async function postReview(
     fix,
     lastLook,
     mayApprove,
+    notify: rules.notify,
     readMove,
     skillPaths,
     verdict: result,

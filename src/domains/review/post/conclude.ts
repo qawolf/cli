@@ -32,7 +32,6 @@ export async function conclude(
   const {
     alwaysSlow,
     autoMerge,
-    comments,
     findings,
     fix,
     mayApprove,
@@ -108,7 +107,7 @@ export async function conclude(
     verdict,
   });
   const view: ReviewedView = {
-    ...describeReview(inputs, { comments, decision, findings, verdict }),
+    ...describeReview(inputs, { ...conclusion, decision }),
     abilities: context.abilities,
     approval,
     blocking,
