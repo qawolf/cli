@@ -59,7 +59,12 @@ export type ReviewedView = {
 
 export type SummaryView =
   | ReviewedView
-  | { problem: string; runUrl: string; type: "not-reviewed" }
+  | {
+      notices?: readonly Notice[] | undefined;
+      problem: string;
+      runUrl: string;
+      type: "not-reviewed";
+    }
   | { notices?: readonly Notice[] | undefined; type: "reviewing" };
 
 export type SummaryLinks = LinkBase;

@@ -38,7 +38,8 @@ export function readNotify(skill: string): Notify {
   const [, section = ""] = sectionPattern.exec(skill) ?? [];
   const lines = section
     .split(/\r?\n/)
-    .flatMap((line) => /^\s*[-*]\s+(.*\S)/.exec(line)?.[1] ?? []);
+    .filter((line) => /^\s*[-*]\s|[`@]/.test(line))
+    .map((line) => line.replace(/^\s*(?:[-*]\s+)?/, "").trimEnd());
   return {
     rules: lines.flatMap(readLine),
     unreadLines: lines.filter((line) => readLine(line).length === 0),

@@ -61,6 +61,7 @@ function partsOf(
       return [
         `${view.problem} Read [the run’s log](${view.runUrl}), then run it again from there.`,
         "**Slow:** a person has to approve it until the review runs.",
+        renderNotices(view.notices),
       ];
     case "reviewed":
       return partsOfReviewed(view, links);

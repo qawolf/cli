@@ -30,7 +30,7 @@ No bugs found in 1 changed file.
 
 **Fast:** it only changes a message.
 
-**For your information:** @acme/runs (\`/src/\`: Look at the retry). You don’t have to approve this.
+**For your information:** @acme/runs (\`/src/\`: Look at the retry).
 
 <sub>Reviewed 4e1c9d2.</sub>`);
     expect(bodyOf(pull)).toContain("@acme/runs (");
@@ -63,12 +63,15 @@ No bugs found in 1 changed file.
       "### ⏳ Reviewing",
       "### ✅ Passed, no reviewer needed",
     ]);
+    await runPost(pull, undefined, { reviewed: pull.head });
+    bodies.push(bodyOf(pull));
+    expect(seen(bodyOf(pull))).toStartWith("### ⚠️ Not reviewed");
     expect(
       bodies.filter((body) => body.includes("@riley (`/src/`)")),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
   });
 
-  it("doesn't say that the reviewer doesn't have to approve", async () => {
+  it("leaves out the reviewer, whom the summary names already", async () => {
     const pull = makeNotified("- `/src/`: @Runs-Owner, @riley");
     pull.codeowners = "* @runs-owner";
     await runPost(pull, slow);

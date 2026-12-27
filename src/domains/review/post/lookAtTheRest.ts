@@ -36,9 +36,10 @@ export async function lookAtTheRest(
     reviewedCommit: links.headSha,
     reviewedMergeBase: mergeBase,
   };
+  const notices = noticesFor(inputs, notify);
   const posted = await finish(context, inputs, {
     state,
-    view: { notices: noticesFor(inputs, notify), type: "reviewing" },
+    view: { notices, type: "reviewing" },
   });
   const { pullRequest, repository } = links;
   const started = await startReview({
@@ -54,6 +55,7 @@ export async function lookAtTheRest(
     {
       state: { ...state, findings: before.findings },
       view: {
+        notices,
         problem: "The review of the newest changes did not start.",
         runUrl,
         type: "not-reviewed",

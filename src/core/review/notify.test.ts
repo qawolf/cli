@@ -48,9 +48,16 @@ describe("the review skill's Notify list", () => {
     ]);
   });
 
+  it("reads a line without a bullet, as the generated skill shows it", () => {
+    const skill = "## Notify\n\n`/db/`: @riley\n";
+    expect(noticesFor(skill, ["db/a.sql"])).toEqual([
+      { about: ["`/db/`"], handle: "riley" },
+    ]);
+  });
+
   it("reports the lines that it can't use", () => {
     const skill =
-      "## Notify\n\nWho hears about what:\n\n- /db/: @riley\n- `/db/`: the data team\n- `/api/`: @riley\r\n";
+      "## Notify\n\nWho hears about what:\n\n- /db/: @riley\n`/db/`: the data team\n- `/api/`: @riley\r\n";
     const { rules, unreadLines } = readNotify(skill);
     expect(rules).toHaveLength(1);
     expect(unreadLines).toEqual(["/db/: @riley", "`/db/`: the data team"]);

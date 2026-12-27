@@ -15,5 +15,5 @@ export function renderNotices(
     ({ about, handle }) =>
       `@${handle} (${about.map((one) => neutraliseLine(one)).join("; ")})`,
   );
-  return `**For your information:** ${people.join(", ")}. You don’t have to approve this.`;
+  return `**For your information:** ${people.join(", ")}.`;
 }
