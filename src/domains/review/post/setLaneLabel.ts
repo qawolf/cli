@@ -26,7 +26,7 @@ async function changeLabels(context: PostContext, lane: Lane): Promise<void> {
         label: { name: laneLabels[one], ...looks[one] },
         repositoryPath,
       }),
-      "create the lane labels",
+      "show or create the lane labels",
     );
   const path = `${repositoryPath}/issues/${links.pullRequest}/labels`;
   const labels = required(
