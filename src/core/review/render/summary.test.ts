@@ -178,7 +178,7 @@ No bugs found.
       },
       `### ⚠️ Not reviewed
 
-The review left no result. Read [the run’s log](https://github.com/acme/shop/actions/runs/1), then run it again from there.
+The review left no result. Read [the run’s log](https://github.com/acme/shop/actions/runs/1), then run it again from there, or comment \`@qawolf review again\`.
 
 **Slow:** a person has to approve it until the review runs.`,
     ],

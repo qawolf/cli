@@ -7,7 +7,7 @@ export const triggers = `on:
   pull_request_target:
     types: [opened, edited, synchronize, reopened, ready_for_review, closed]
   issue_comment:
-    types: [edited]
+    types: [created, edited]
   pull_request_review_comment:
     types: [created]
   merge_group:

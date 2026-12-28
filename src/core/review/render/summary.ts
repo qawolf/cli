@@ -1,3 +1,4 @@
+import { reviewAgainCommand } from "~/core/review/reviewRequest.js";
 import { type ReviewState, renderStateBlock } from "~/core/review/state.js";
 
 import { headingOf } from "./heading.js";
@@ -59,7 +60,7 @@ function partsOf(
       ];
     case "not-reviewed":
       return [
-        `${view.problem} Read [the run’s log](${view.runUrl}), then run it again from there.`,
+        `${view.problem} Read [the run’s log](${view.runUrl}), then run it again from there, or comment \`${reviewAgainCommand}\`.`,
         "**Slow:** a person has to approve it until the review runs.",
         renderNotices(view.notices),
       ];

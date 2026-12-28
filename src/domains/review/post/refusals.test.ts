@@ -24,7 +24,7 @@ describe("a result that can't be used", () => {
     expect(answer).toBeUndefined();
     expect(seen(pull.comments[0]?.body)).toBe(`### ⚠️ Not reviewed
 
-${problem} Read [the run’s log](https://github.com/acme/shop/actions/runs/77), then run it again from there.
+${problem} Read [the run’s log](https://github.com/acme/shop/actions/runs/77), then run it again from there, or comment \`@qawolf review again\`.
 
 **Slow:** a person has to approve it until the review runs.`);
     expect(checksOf(pull)).toEqual([
