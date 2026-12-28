@@ -41,6 +41,28 @@ ${problem} Read [the run’s log](https://github.com/acme/shop/actions/runs/77),
   });
 });
 
+describe("an agent whose key doesn't work", () => {
+  it.each([
+    [
+      "missing:OPENAI_API_KEY",
+      "The agent has no key. Add it as the secret `OPENAI_API_KEY`.",
+    ],
+    [
+      "refused:ANTHROPIC_API_KEY",
+      "The agent’s key was refused. Put a new one in the secret `ANTHROPIC_API_KEY`.",
+    ],
+    ["", "The review left no result."],
+    ["refused:PWNED", "The review left no result."],
+    ["PWNED:OPENAI_API_KEY", "The review left no result."],
+  ])("says so in the summary: %s", async (keyProblem, problem) => {
+    const pull = makePullRequest();
+    await runPost(pull, undefined, { keyProblem });
+    expect(seen(pull.comments[0]?.body)).toStartWith(
+      `### ⚠️ Not reviewed\n\n${problem} Read [the run’s log]`,
+    );
+  });
+});
+
 describe("a pull request that moved", () => {
   it("posts nothing for the old commit", async () => {
     const pull = makePullRequest();

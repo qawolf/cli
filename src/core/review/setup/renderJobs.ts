@@ -23,6 +23,7 @@ export function renderReviewJob({
   /** The job's `if`. */
   filter: string;
 }): string {
+  const keyProblems = agents.flatMap(({ keyProblem }) => keyProblem ?? []);
   return `  # Has the agent's key and can't write to GitHub.
   review:
     if: >-
@@ -44,7 +45,7 @@ ${environment === undefined ? "" : `    environment:\n      name: ${environment}
       pull-requests: read
     outputs:
       head-sha: \${{ steps.prepare.outputs.head-sha }}
-      merge-base: \${{ steps.prepare.outputs.merge-base }}
+${keyProblems.length === 0 ? "" : `      key-problem: \${{ ${keyProblems.join(" || ")} }}\n`}      merge-base: \${{ steps.prepare.outputs.merge-base }}
       run: \${{ steps.prepare.outputs.run }}
     steps:
       # The default branch, so the agent's instructions are ones that were reviewed.
@@ -114,6 +115,7 @@ ${nodeAndCli(cliVersion)}
           GH_TOKEN: \${{ github.token }}
           ${mergeTokenName}: \${{ secrets.${mergeTokenName} }}
           HEAD_SHA: \${{ needs.review.outputs.head-sha || github.event.pull_request.head.sha }}
+          KEY_PROBLEM: \${{ needs.review.outputs.key-problem }}
           MERGE_BASE: \${{ needs.review.outputs.merge-base }}
-        run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA" --merge-base "$MERGE_BASE"${noApprove}`;
+        run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA" --merge-base "$MERGE_BASE" --key-problem "$KEY_PROBLEM"${noApprove}`;
 }

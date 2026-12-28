@@ -1,3 +1,4 @@
+import { keyProblemOf, renderKeyCheck } from "./keyCheck.js";
 import {
   type AgentSteps,
   chosenModel,
@@ -27,7 +28,9 @@ export const claudeSteps: AgentSteps = {
           sudo apt-get update -qq
           sudo apt-get install -qq --yes bubblewrap socat
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true`,
+  keyProblem: keyProblemOf("claude"),
   run: `      - name: Review with Claude Code
+        id: claude
         if: ${whenAgentIs("claude")}
         env:
           ANTHROPIC_API_KEY: \${{ secrets.ANTHROPIC_API_KEY }}
@@ -35,7 +38,7 @@ export const claudeSteps: AgentSteps = {
           MODEL: ${chosenModel}
           REASONING: ${chosenReasoning}
         run: |
-          : "\${ANTHROPIC_API_KEY:?Add the ANTHROPIC_API_KEY secret to this repository.}"
+${renderKeyCheck({ agent: "claude", variable: "ANTHROPIC_API_KEY" })}
           folder="$RUNNER_TEMP/qawolf-code-review"
           claude -p --model "$MODEL" \${REASONING:+--effort "$REASONING"} \\
             --permission-mode dontAsk --strict-mcp-config --no-session-persistence \\

@@ -16,6 +16,7 @@ export type ReviewPostOptions = {
   fix: boolean;
   /** The commit the review job read, or empty when it never got that far. */
   headSha: string;
+  keyProblem?: string;
   mergeBase?: string;
   resultFile: string;
 };

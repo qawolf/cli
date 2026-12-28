@@ -6,6 +6,7 @@ export type AgentSteps = {
   install: string;
   /** The only step that gets the agent's key. */
   run: string;
+  keyProblem?: string;
 };
 
 export const chosenModel = "${{ steps.prepare.outputs.model }}";
