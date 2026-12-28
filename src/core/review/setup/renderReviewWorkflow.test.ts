@@ -155,6 +155,19 @@ describe("renderReviewWorkflow", () => {
     expect(step?.run).toContain(`--${name} "$${variable}"`);
   });
 
+  it("hands the problem with the key from any agent's step to the job that posts", () => {
+    const { post, review } = parse(render("codex")).jobs;
+    const step = post.steps.find(({ run }) => run?.includes("review post"));
+    const keyed = review.steps.filter((one) => secretsIn(one).length > 0);
+    expect(review.outputs["key-problem"]).toBe(
+      `\${{ ${keyed.map(({ id }) => `steps.${id}.outputs.key-problem`).join(" || ")} }}`,
+    );
+    expect(step?.env?.["KEY_PROBLEM"]).toContain(
+      "needs.review.outputs.key-problem ",
+    );
+    expect(step?.run).toContain('--key-problem "$KEY_PROBLEM"');
+  });
+
   it("refuses a model name that could add lines to the file", () => {
     expect(() =>
       renderReviewWorkflow({

@@ -1,4 +1,5 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { explainKeyProblem } from "~/core/review/keyProblem.js";
 import { skippedResult } from "~/core/review/skipRules.js";
 
 import type { PostOutcome } from "./finish.js";
@@ -20,7 +21,11 @@ export async function runReview({
     options.headSha !== "" && (await fs.pathExists(options.resultFile));
   if (!hasResult) {
     log(reviewPostMessages.noResult);
-    return postNotReviewed(context, inputs, "The review left no result.");
+    return postNotReviewed(
+      context,
+      inputs,
+      explainKeyProblem(options.keyProblem) ?? "The review left no result.",
+    );
   }
   const text = await fs.readFile(options.resultFile);
   const skipped =

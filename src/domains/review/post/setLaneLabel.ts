@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { laneLabels } from "~/core/review/names.js";
 import type { Lane } from "~/core/review/result.js";
+import { ensureLabel } from "~/domains/review/pullRequest/ensureLabel.js";
 import type { GitHubAnswer } from "~/shell/github/types.js";
 
 import { PostingError, required } from "./required.js";
@@ -16,31 +17,17 @@ const labelSchema = z.object({ name: z.string() });
 const isStatus = (answer: GitHubAnswer<unknown>, status: number) =>
   answer.type === "failed" && answer.status === status;
 
-async function ensureLabel(
-  { clients, repositoryPath }: PostContext,
-  lane: Lane,
-): Promise<void> {
-  const name = laneLabels[lane];
-  const found = await clients.posting.request(labelSchema, {
-    path: `${repositoryPath}/labels/${encodeURIComponent(name)}`,
-  });
-  if (!isStatus(found, 404)) {
-    required(found, "show the lane labels");
-    return;
-  }
-  const made = await clients.posting.request(labelSchema, {
-    body: { name, ...looks[lane] },
-    method: "POST",
-    path: `${repositoryPath}/labels`,
-  });
-  // Another pull request's run can make it first, which answers 422.
-  if (!isStatus(made, 422)) required(made, "create the lane labels");
-}
-
 async function changeLabels(context: PostContext, lane: Lane): Promise<void> {
   const { clients, links, repositoryPath } = context;
-  await ensureLabel(context, "fast");
-  await ensureLabel(context, "slow");
+  for (const one of ["fast", "slow"] as const)
+    required(
+      await ensureLabel({
+        github: clients.posting,
+        label: { name: laneLabels[one], ...looks[one] },
+        repositoryPath,
+      }),
+      "show or create the lane labels",
+    );
   const path = `${repositoryPath}/issues/${links.pullRequest}/labels`;
   const labels = required(
     await clients.posting.list(labelSchema, { path }),

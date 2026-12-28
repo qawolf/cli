@@ -5,6 +5,33 @@ import type { GitHubAnswer } from "./types.js";
 export type RawAnswer = GitHubAnswer<unknown>;
 
 const errorBodySchema = z.object({ message: z.string() });
+const refusalSchema = errorBodySchema.extend({
+  errors: z.array(z.unknown()).catch([]),
+});
+const reasonSchema = z.union([
+  z.string(),
+  errorBodySchema.transform(({ message }) => message),
+  z
+    .object({
+      code: z.string(),
+      field: z.string().optional(),
+      resource: z.string().optional(),
+    })
+    .transform(({ code, field, resource }) =>
+      [field ?? resource, code].filter(Boolean).join(" is "),
+    ),
+]);
+
+function describeRefusal({
+  errors,
+  message,
+}: z.infer<typeof refusalSchema>): string {
+  const reasons = errors.flatMap((error) => {
+    const reason = reasonSchema.safeParse(error);
+    return reason.success ? [reason.data] : [];
+  });
+  return reasons.length === 0 ? message : `${message}: ${reasons.join("; ")}`;
+}
 
 export async function readAnswer(response: Response): Promise<RawAnswer> {
   const text = await response.text();
@@ -15,9 +42,11 @@ export async function readAnswer(response: Response): Promise<RawAnswer> {
     body = undefined;
   }
   if (response.ok) return { data: body, type: "ok" };
-  const parsed = errorBodySchema.safeParse(body);
+  const parsed = refusalSchema.safeParse(body);
   return {
-    message: parsed.success ? parsed.data.message : response.statusText,
+    message: parsed.success
+      ? describeRefusal(parsed.data)
+      : response.statusText,
     status: response.status,
     type: "failed",
   };

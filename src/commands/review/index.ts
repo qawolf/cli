@@ -32,6 +32,7 @@ type PostFlags = {
   approve: boolean;
   fix: boolean;
   headSha: string;
+  keyProblem?: string;
   mergeBase?: string;
   result: string;
 };
@@ -115,6 +116,7 @@ Examples:
     .requiredOption("--result <file>", "The file the agent wrote")
     .requiredOption("--head-sha <sha>", "The commit that was reviewed")
     .option("--merge-base <sha>", "Where the reviewed change starts")
+    .option("--key-problem <problem>", "Why the agent's key didn't work")
     .option("--no-approve", "Never approve the pull request")
     .option("--no-fix", "Never push a fix to the pull request")
     .action(({ result, ...flags }: PostFlags, command: Command) =>

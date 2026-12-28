@@ -176,4 +176,15 @@ describe("a reply that doesn't count", () => {
       expect(writes).toEqual([]);
     }
   });
+
+  it("says in the run's log when the agent's key was refused", async () => {
+    const { pull } = await reviewed();
+    const { answer } = await runPost(pull, undefined, {
+      ...replyTo(pull, "We want both."),
+      keyProblem: "refused:OPENAI_API_KEY",
+    });
+    expect(answer?.error).toContain(
+      "Put a new one in the secret `OPENAI_API_KEY`.",
+    );
+  });
 });

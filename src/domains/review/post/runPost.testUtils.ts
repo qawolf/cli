@@ -50,6 +50,7 @@ export async function runPost(
     approve?: boolean;
     event?: string;
     fix?: boolean;
+    keyProblem?: string;
     mergeBase?: string;
     payload?: unknown;
     reviewed?: string;
@@ -62,6 +63,7 @@ export async function runPost(
     approve = true,
     event = "workflow_dispatch",
     fix = true,
+    keyProblem = "",
     mergeBase = defaultMergeBase,
     reviewed = headSha,
     withApp = true,
@@ -96,6 +98,7 @@ export async function runPost(
       approve,
       fix,
       headSha: reviewed,
+      keyProblem,
       mergeBase,
       resultFile: "/result.json",
     },

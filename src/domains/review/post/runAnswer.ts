@@ -1,4 +1,5 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { explainKeyProblem } from "~/core/review/keyProblem.js";
 import { type AnswerResult, parseAnswerResult } from "~/core/review/result.js";
 import type { ReviewTask } from "~/core/review/task.js";
 import {
@@ -36,7 +37,9 @@ export type AnswerRequest = {
 async function readAnswers({ fs, options }: RunInput): Promise<Answer[]> {
   if (!(await fs.pathExists(options.resultFile)))
     throw new PostingError(
-      reviewPostMessages.noAnswer(reviewPostMessages.noResult),
+      reviewPostMessages.noAnswer(
+        explainKeyProblem(options.keyProblem) ?? reviewPostMessages.noResult,
+      ),
     );
   const parsed = parseAnswerResult(await fs.readFile(options.resultFile));
   if (parsed.type === "invalid")

@@ -1,3 +1,4 @@
+import { keyProblemOf, renderKeyCheck } from "./keyCheck.js";
 import { type AgentSteps, chosenModel, whenAgentIs } from "./types.js";
 
 /**
@@ -18,12 +19,14 @@ export const cursorSteps: AgentSteps = {
           mkdir -p "$RUNNER_TEMP/cursor"
           tar -xzf "$archive" -C "$RUNNER_TEMP/cursor" --strip-components=1
           echo "$RUNNER_TEMP/cursor" >> "$GITHUB_PATH"`,
+  keyProblem: keyProblemOf("cursor"),
   run: `      - name: Review with Cursor
+        id: cursor
         if: ${whenAgentIs("cursor")}
         env:
           CURSOR_API_KEY: \${{ secrets.CURSOR_API_KEY }}
           MODEL: ${chosenModel}
         run: |
-          : "\${CURSOR_API_KEY:?Add the CURSOR_API_KEY secret to this repository.}"
+${renderKeyCheck({ agent: "cursor", variable: "CURSOR_API_KEY" })}
           cursor-agent -p --force --trust --model "$MODEL" "Follow the instructions in $QAWOLF_PROMPT_FILE"`,
 };
