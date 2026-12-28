@@ -7,6 +7,7 @@ import { customSteps } from "./agentSteps/custom.js";
 import type { AgentSteps } from "./agentSteps/types.js";
 import { isEnvironmentName, isModelName, type ReviewAgent } from "./agents.js";
 import { renderPostJob, renderReviewJob } from "./renderJobs.js";
+import { renderReviewAgainJob } from "./renderReviewAgainJob.js";
 import { renderTakeBackJob } from "./renderTakeBackJob.js";
 import { markWorkflow } from "./workflowMarker.js";
 import { renderStartJob, reviewFilter, triggers } from "./workflowParts.js";
@@ -61,6 +62,8 @@ ${review}
 ${renderPostJob({ approve, cliVersion })}
 
 ${renderStartJob(defaultBranch)}
+
+${renderReviewAgainJob(cliVersion)}
 `;
   return markWorkflow(body, { agent, approve, cliVersion, environment, model });
 }

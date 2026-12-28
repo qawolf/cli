@@ -23,6 +23,7 @@ type Workflow = {
   on: Record<string, unknown>;
   jobs: {
     review: Job;
+    "review-again": Job;
     post: Job;
     start: Job;
     "take-back-approval": Job;
@@ -45,7 +46,13 @@ const secretsIn = (step: Step) =>
 
 describe.each([...reviewAgents])("the workflow for %s", (agent) => {
   const workflow = parse(render(agent));
-  const { post, review, start, "take-back-approval": takeBack } = workflow.jobs;
+  const {
+    post,
+    review,
+    "review-again": again,
+    start,
+    "take-back-approval": takeBack,
+  } = workflow.jobs;
 
   it("starts with no permissions and gives the agent's job no way to write", () => {
     expect(workflow.permissions).toEqual({});
@@ -54,6 +61,11 @@ describe.each([...reviewAgents])("the workflow for %s", (agent) => {
       "pull-requests": "read",
     });
     expect(start.permissions).toEqual({ actions: "write" });
+    expect(again.permissions).toEqual({
+      actions: "write",
+      "id-token": "write",
+      "pull-requests": "write",
+    });
     expect(takeBack.permissions).toEqual({
       checks: "write",
       "id-token": "write",
@@ -72,12 +84,14 @@ describe.each([...reviewAgents])("the workflow for %s", (agent) => {
       expected.map((one) => `steps.prepare.outputs.agent == '${one}'`),
     );
     expect(
-      [...post.steps, ...start.steps, ...takeBack.steps].flatMap(secretsIn),
+      [again, post, start, takeBack].flatMap(({ steps }) =>
+        steps.flatMap(secretsIn),
+      ),
     ).toEqual(["${{ secrets.QAWOLF_MERGE_TOKEN }}"]);
   });
 
   it("puts no expression inside a script", () => {
-    const scripts = [review, post, start, takeBack].flatMap((job) =>
+    const scripts = [again, review, post, start, takeBack].flatMap((job) =>
       job.steps.flatMap((step) => step.run ?? []),
     );
     expect(scripts.filter((script) => script.includes("${{"))).toEqual([]);
@@ -91,8 +105,9 @@ describe.each([...reviewAgents])("the workflow for %s", (agent) => {
       .slice(keyedAt)
       .filter((step) => step.run?.includes("npm install"));
     expect(installsAfter).toEqual([]);
-    for (const step of [...review.steps, ...post.steps, ...takeBack.steps])
-      if (step.uses) expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
+    for (const { steps } of [again, review, post, takeBack])
+      for (const { uses } of steps)
+        if (uses) expect(uses).toMatch(/@[0-9a-f]{40}$/);
   });
 });
 

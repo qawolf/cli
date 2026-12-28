@@ -106,6 +106,7 @@ export function answerReads(
       additions: 2,
       base: { ref: pull.base, sha: "base" },
       deletions: 0,
+      draft: pull.isDraft,
       head: {
         ref: "fix",
         repo: { full_name: pull.headRepository },
@@ -120,7 +121,7 @@ export function answerReads(
       requested_teams: pull.requested
         .filter((one) => one.includes("/"))
         .map((one) => ({ slug: one.split("/")[1] })),
-      state: "open",
+      state: pull.state,
       title: "Save results once",
       user: userOf(pull.author),
     },

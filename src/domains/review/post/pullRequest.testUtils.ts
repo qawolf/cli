@@ -61,6 +61,7 @@ export function makePullRequest() {
     /** Who changed any file on the base branch, the newest first. */
     history: [] as string[],
     labels: [] as string[],
+    isDraft: false,
     isLimited: (_call: FakeCall): boolean => false,
     losesApprovalAnswer: false,
     mergeBase,
@@ -94,6 +95,7 @@ export function makePullRequest() {
     skill: "",
     /** The inputs of every run of the workflow that this one started. */
     started: [] as Record<string, string>[],
+    state: "open" as "closed" | "open",
     threads: [] as Thread[],
     /** More files on the default branch, and symbolic links. */
     tree: {} as FakeTree,

@@ -1,5 +1,7 @@
 /** Hidden text at the start of what this review posts, so a later run finds its own words. */
 export const summaryMarker = "<!-- qawolf-code-review -->";
+export const answersReviewRequestsMarker =
+  "<!-- qawolf-code-review-answers-requests -->";
 export const settledMarker = "<!-- qawolf-code-review-settled -->";
 export const approvalMarker = "<!-- qawolf-code-review-approval -->";
 

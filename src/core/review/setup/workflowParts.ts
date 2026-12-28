@@ -1,5 +1,5 @@
 import { reviewWorkflowFileName } from "~/core/review/names.js";
-import { fixAllMarker } from "~/core/review/task.js";
+import { fixAllMarker, wholeReviewInput } from "~/core/review/task.js";
 
 import { setupNode } from "./actionPins.js";
 
@@ -7,7 +7,7 @@ export const triggers = `on:
   pull_request_target:
     types: [opened, edited, synchronize, reopened, ready_for_review, closed]
   issue_comment:
-    types: [edited]
+    types: [created, edited]
   pull_request_review_comment:
     types: [created]
   merge_group:
@@ -27,7 +27,12 @@ export const triggers = `on:
         description: A commit in the merge queue
         required: false
         default: ""
-        type: string`;
+        type: string
+      ${wholeReviewInput}:
+        description: Review the whole pull request, not only what changed since the last review
+        required: false
+        default: false
+        type: boolean`;
 
 export const isNotOnlyText =
   "(github.event.action != 'edited' || github.event.changes.base)";

@@ -7,6 +7,7 @@ import {
   handleReviewInit,
   makeDefaultReviewInitDeps,
 } from "~/domains/review/init/index.js";
+import { handleReviewAgain } from "~/domains/review/post/handleReviewAgain.js";
 import { handleTakeBack } from "~/domains/review/post/handleTakeBack.js";
 import {
   handleReviewPost,
@@ -98,6 +99,14 @@ Examples:
     .action((flags: { pullRequest: string }, command: Command) =>
       withContext(signals, (ctx) =>
         handleTakeBack(ctx, flags, makeDefaultPostDeps()),
+      )({}, command),
+    );
+
+  declareCommandKind(review.command("again", { hidden: true }), "write")
+    .description("Start the review that a comment asks for, in the workflow")
+    .action((_flags: object, command: Command) =>
+      withContext(signals, (ctx) =>
+        handleReviewAgain(ctx, makeDefaultPostDeps()),
       )({}, command),
     );
 

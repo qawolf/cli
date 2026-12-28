@@ -6,7 +6,7 @@ import { evaluateIf } from "./evaluateIf.testUtils.js";
 import { renderReviewWorkflow } from "./renderReviewWorkflow.js";
 
 type Context = Record<string, unknown>;
-type Job = "post" | "review" | "start" | "take-back-approval";
+type Job = "post" | "review" | "review-again" | "start" | "take-back-approval";
 
 const render = (approve: boolean) =>
   Bun.YAML.parse(
@@ -80,6 +80,15 @@ const edited = (mark: string, sender = person) =>
     issue: { pull_request: {} },
     sender,
   });
+const commented = (body: string, change: Context = {}) =>
+  github("issue_comment", {
+    action: "created",
+    comment: { body, user: person },
+    issue: { pull_request: {} },
+    sender: person,
+    ...change,
+  });
+const askedAgain = commented("@qawolf review again");
 const queued = {
   ...github("workflow_dispatch"),
   inputs: { "queue-commit": "abc" },
@@ -97,6 +106,7 @@ describe("which jobs run", () => {
     ["a ticked box", edited("x"), true],
     ["a box that isn't ticked", edited(" "), false],
     ["our own edit", edited("x", { type: "Bot" }), false],
+    ["a comment that asks for a review", askedAgain, false],
     ["a run by hand", github("workflow_dispatch"), true],
     ["a commit in the merge queue", queued, false],
     ["a reply", reply(), false],
@@ -158,7 +168,35 @@ describe("which jobs run", () => {
     ],
     ["the merge queue", github("merge_group"), true],
     ["a new pull request", opened(), false],
+    ["a comment that asks for a review", askedAgain, false],
   ])("the default branch's copy, on %s: %#", (_, context, isExpected) => {
     expect(isStarted("start", context)).toBe(isExpected);
+  });
+
+  it.each([
+    ["a comment that asks for a review", askedAgain, true],
+    ["another way to ask", commented("@qawolf re-review please"), true],
+    ["a question for Tester", commented("@qawolf add a flow"), false],
+    [
+      "a bot's comment",
+      commented("@qawolf review again", {
+        comment: { body: "@qawolf review again", user: { type: "Bot" } },
+      }),
+      false,
+    ],
+    [
+      "a comment on an issue",
+      commented("@qawolf review again", { issue: {} }),
+      false,
+    ],
+    [
+      "an edit of an old comment",
+      commented("@qawolf review again", { action: "edited" }),
+      false,
+    ],
+    ["a ticked box", edited("x"), false],
+    ["a push", pushed(), false],
+  ])("a review again, on %s: %#", (_, context, isExpected) => {
+    expect(isStarted("review-again", context)).toBe(isExpected);
   });
 });

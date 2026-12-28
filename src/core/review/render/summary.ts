@@ -1,8 +1,9 @@
+import { reviewAgainCommand } from "~/core/review/reviewRequest.js";
 import { type ReviewState, renderStateBlock } from "~/core/review/state.js";
 
 import { headingOf } from "./heading.js";
 import { shortCommit } from "./links.js";
-import { summaryMarker } from "./markers.js";
+import { answersReviewRequestsMarker, summaryMarker } from "./markers.js";
 import { renderBugs, renderEvidence } from "./summaryEvidence.js";
 import { renderLane, renderReviewer } from "./summaryLane.js";
 import { renderNotices } from "./summaryNotices.js";
@@ -59,7 +60,7 @@ function partsOf(
       ];
     case "not-reviewed":
       return [
-        `${view.problem} Read [the run’s log](${view.runUrl}), then run it again from there.`,
+        `${view.problem} Read [the run’s log](${view.runUrl}), then run it again from there, or comment \`${reviewAgainCommand}\`.`,
         "**Slow:** a person has to approve it until the review runs.",
         renderNotices(view.notices),
       ];
@@ -82,6 +83,7 @@ export function renderSummary({
   return [
     `${summaryMarker}\n### ${icon} ${text}`,
     ...partsOf(view, links),
+    answersReviewRequestsMarker,
     renderStateBlock(state),
   ]
     .filter((part) => part !== undefined)

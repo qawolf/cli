@@ -42,7 +42,25 @@ async function pushTwice() {
   return { ...made, state };
 }
 
+const askedFor = (inputs: object) => ({
+  eventName: "workflow_dispatch",
+  payload: { inputs: { "pull-request": "12", ...inputs } },
+});
+
 describe("a push while a blocking finding is open", () => {
+  it("gets the whole review only when that is asked for", async () => {
+    const made = await makeReviewedPullRequest(await tmp.makeTmpDir());
+    await made.repository.commit({ "src/a.ts": "one\n2\n3\n" });
+    const push = { compared, state: blocked };
+    const plain = await made.reviewPush({ ...push, ...askedFor({}) });
+    expect(plain.prompt).toContain(check);
+    const whole = await made.reviewPush({
+      ...push,
+      ...askedFor({ "whole-pull-request": "true" }),
+    });
+    expect(whole.prompt).toContain("# Review pull request");
+  });
+
   it("is a check of the findings, with the look at the rest ready behind it", async () => {
     const made = await makeReviewedPullRequest(await tmp.makeTmpDir());
     await made.repository.commit({ "src/a.ts": "one\n2\n3\n" });
