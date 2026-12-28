@@ -1,4 +1,5 @@
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
+import { explainKeyProblem } from "~/core/review/keyProblem.js";
 import { type LearnResult, parseLearnResult } from "~/core/review/result.js";
 import type { LessonOutcome } from "~/domains/review/learn/openLessonPullRequest.js";
 import { recordLessons } from "~/domains/review/learn/recordLessons.js";
@@ -46,13 +47,15 @@ function describe(rule: LessonOutcome): { isProblem: boolean; text: string } {
 export async function postLessons({
   clients,
   fs,
+  keyProblem,
   pullRequest,
   reportProblem,
   repository,
   resultFile,
 }: {
-  clients: Clients;
+  clients: Pick<Clients, "posting" | "workflow">;
   fs: Pick<Fs, "pathExists" | "readFile">;
+  keyProblem?: string;
   pullRequest: number;
   reportProblem: (problem: string) => void;
   repository: string;
@@ -64,6 +67,9 @@ export async function postLessons({
     if (parsed.type === "invalid")
       throw new PostingError(reviewPostMessages.badResult(parsed.reason));
     ({ result } = parsed);
+  } else {
+    const problem = explainKeyProblem(keyProblem);
+    if (problem !== undefined) reportProblem(problem);
   }
   const outcome = await recordLessons({
     pullRequest,

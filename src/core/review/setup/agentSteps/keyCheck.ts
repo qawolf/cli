@@ -3,16 +3,21 @@ import { type ReviewAgent, agentFacts } from "~/core/review/setup/agents.js";
 type KeyedAgent = Exclude<ReviewAgent, "custom">;
 
 const probes: Partial<
-  Record<KeyedAgent, { header: string; options: string; url: string }>
+  Record<
+    KeyedAgent,
+    { header: string; options: string; refusal: string; url: string }
+  >
 > = {
   claude: {
     header: "x-api-key: ",
     options: ' -H "anthropic-version: 2023-06-01"',
+    refusal: "authentication_error",
     url: "https://api.anthropic.com/v1/models",
   },
   codex: {
     header: "Authorization: Bearer ",
     options: "",
+    refusal: "invalid_api_key",
     url: "https://api.openai.com/v1/models",
   },
 };
@@ -36,8 +41,8 @@ export function renderKeyCheck({
     ...(probe === undefined
       ? []
       : [
-          `status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10${probe.options} -H @- ${probe.url} <<< "${probe.header}$${variable}") || true`,
-          `[ "$status" != 401 ] || stop refused "The key in the ${secret} secret was refused. Set a new one."`,
+          `answer=$(curl -s --max-time 10${probe.options} -H @- ${probe.url} <<< "${probe.header}$${variable}") || true`,
+          `[[ "$answer" != *${probe.refusal}* ]] || stop refused "The key in the ${secret} secret was refused. Set a new one."`,
         ]),
   ];
   return lines.map((line) => `          ${line}`).join("\n");
