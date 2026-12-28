@@ -20,12 +20,13 @@ import { readOpenPullRequest, writeCode } from "./writeCode.js";
 
 type ReviewOptions = {
   isBaseChanged: boolean;
+  isWholeReviewAskedFor: boolean;
   skill: string;
 };
 
 export async function prepareReview(
   input: PrepareInput,
-  { isBaseChanged, skill }: ReviewOptions,
+  { isBaseChanged, isWholeReviewAskedFor, skill }: ReviewOptions,
 ): Promise<Prepared> {
   const { folder, ref, runner } = input;
   const read = await readOpenPullRequest(ref);
@@ -72,6 +73,7 @@ export async function prepareReview(
   const shared = { headSha, mergeBase, resultFile: written.files.result };
   const ready = { ...shared, type: "ready" } as const;
   const needsFullReview =
+    isWholeReviewAskedFor ||
     written.isListCut ||
     compared.type === "failed" ||
     (state?.reviewedBaseBranch ?? baseRef) !== baseRef;

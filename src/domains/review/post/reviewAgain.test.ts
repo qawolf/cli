@@ -45,11 +45,13 @@ describe("a comment that asks for a new review", () => {
     await runPost(pull, makeResult());
     const [summary] = pull.comments;
     expect(await comment(pull)).toBeUndefined();
-    expect(pull.started).toEqual([{ "pull-request": "12" }]);
+    expect(pull.started).toEqual([
+      { "pull-request": "12", "whole-pull-request": "true" },
+    ]);
     expect(pull.comments).toHaveLength(2);
     expect(saidIn(pull)[1]).toEqual([
       "qa-wolf[bot]",
-      `Reviewing this again. In about 5 minutes [my summary](https://github.com/${repository}/pull/12#issuecomment-${String(summary?.id)}) has the new result.`,
+      `Reviewing the whole pull request again. In about 5 minutes [my summary](https://github.com/${repository}/pull/12#issuecomment-${String(summary?.id)}) has the new result.`,
     ]);
   });
 

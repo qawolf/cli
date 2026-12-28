@@ -2,7 +2,12 @@ import { z } from "zod";
 
 /** What one run of the workflow has to do. `prepare` and `post` both pick it from the event, so neither trusts the other. */
 export type ReviewTask =
-  | { isBaseChanged: boolean; pullRequest: number; type: "review" }
+  | {
+      isBaseChanged: boolean;
+      isWholeReviewAskedFor: boolean;
+      pullRequest: number;
+      type: "review";
+    }
   | { commentId: number; pullRequest: number; type: "reply" }
   | {
       /** The summary, and who ticked its box. */
@@ -37,6 +42,7 @@ const issueCommentEventSchema = z.object({
   issue: z.object({ number: z.number(), pull_request: z.unknown() }),
   sender: userSchema,
 });
+export const wholeReviewInput = "whole-pull-request";
 const numberInput = z.string().regex(/^\d+$/);
 const dispatchEventSchema = z.object({
   inputs: z.object({
@@ -45,6 +51,7 @@ const dispatchEventSchema = z.object({
     "queue-commit": z
       .union([z.string().regex(/^[0-9a-f]{40}$/), z.literal("")])
       .optional(),
+    [wholeReviewInput]: z.enum(["false", "true"]).optional(),
   }),
 });
 
@@ -70,7 +77,12 @@ function taskOfPullRequest(payload: unknown, repository: string): ReviewTask {
   if (action === "edited" && !isBaseChanged)
     return skip("Only the pull request's title or text changed.");
   if (pullRequest.draft) return skip("The pull request is a draft.");
-  return { isBaseChanged, pullRequest: pullRequest.number, type: "review" };
+  return {
+    isBaseChanged,
+    isWholeReviewAskedFor: false,
+    pullRequest: pullRequest.number,
+    type: "review",
+  };
 }
 
 function taskOfIssueComment(payload: unknown): ReviewTask {
@@ -105,7 +117,12 @@ function taskOfDispatch(payload: unknown): ReviewTask {
   if (queueCommit) return { pullRequest, queueCommit, type: "merge-queue" };
   return commentId > 0
     ? { commentId, pullRequest, type: "reply" }
-    : { isBaseChanged: false, pullRequest, type: "review" };
+    : {
+        isBaseChanged: false,
+        isWholeReviewAskedFor: inputs[wholeReviewInput] === "true",
+        pullRequest,
+        type: "review",
+      };
 }
 
 /** Throws when GitHub's payload has another shape, so a change on their side is loud. */

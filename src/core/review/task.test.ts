@@ -29,7 +29,12 @@ describe("pickTask", () => {
   it("reviews a pull request, and learns from it when it closes", () => {
     expect(
       pick("pull_request_target", pullRequestEvent({ action: "opened" })),
-    ).toEqual({ isBaseChanged: false, pullRequest: 12, type: "review" });
+    ).toEqual({
+      isBaseChanged: false,
+      isWholeReviewAskedFor: false,
+      pullRequest: 12,
+      type: "review",
+    });
     expect(
       pick("pull_request_target", pullRequestEvent({ action: "closed" })),
     ).toEqual({ pullRequest: 12, type: "learn" });
@@ -69,12 +74,26 @@ describe("pickTask", () => {
       pick("workflow_dispatch", {
         inputs: { "comment-id": "", "pull-request": "12" },
       }),
-    ).toEqual({ isBaseChanged: false, pullRequest: 12, type: "review" });
+    ).toEqual({
+      isBaseChanged: false,
+      isWholeReviewAskedFor: false,
+      pullRequest: 12,
+      type: "review",
+    });
     expect(
       pick("workflow_dispatch", {
         inputs: { "comment-id": "99", "pull-request": "12" },
       }),
     ).toEqual({ commentId: 99, pullRequest: 12, type: "reply" });
+  });
+
+  it("reviews the whole pull request only when that is asked for", () => {
+    const ask = (whole: string) =>
+      pick("workflow_dispatch", {
+        inputs: { "pull-request": "12", "whole-pull-request": whole },
+      });
+    expect(ask("true")).toMatchObject({ isWholeReviewAskedFor: true });
+    expect(ask("false")).toMatchObject({ isWholeReviewAskedFor: false });
   });
 
   it("never acts on an event that runs the pull request's own workflow", () => {

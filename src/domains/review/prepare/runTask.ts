@@ -37,6 +37,7 @@ function prepareTask({
     case "review":
       return prepareReview(input, {
         isBaseChanged: task.isBaseChanged,
+        isWholeReviewAskedFor: task.isWholeReviewAskedFor,
         skill,
       });
     case "fix-all":

@@ -58,6 +58,7 @@ export async function reviewAgain({
   if (workflow === undefined)
     throw new PostingError(reviewPostMessages.noToken);
   const started = await startReview({
+    isWholeReview: true,
     github: workflow,
     pullRequest,
     repository,
