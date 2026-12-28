@@ -6,7 +6,6 @@ import { connectDeps } from "./connectDeps.testUtils.js";
 import { handleReviewAgain } from "./handleReviewAgain.js";
 import {
   type FakePullRequest,
-  headSha,
   makePullRequest,
   repository,
 } from "./pullRequest.testUtils.js";
@@ -50,7 +49,7 @@ describe("a comment that asks for a new review", () => {
     expect(pull.comments).toHaveLength(2);
     expect(saidIn(pull)[1]).toEqual([
       "qa-wolf[bot]",
-      `Reviewing all of ${headSha.slice(0, 7)} again. In about 5 minutes [my summary](https://github.com/${repository}/pull/12#issuecomment-${String(summary?.id)}) has the new result.`,
+      `Reviewing this again. In about 5 minutes [my summary](https://github.com/${repository}/pull/12#issuecomment-${String(summary?.id)}) has the new result.`,
     ]);
   });
 

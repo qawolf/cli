@@ -3,7 +3,7 @@ import { type ReviewState, renderStateBlock } from "~/core/review/state.js";
 
 import { headingOf } from "./heading.js";
 import { shortCommit } from "./links.js";
-import { summaryMarker } from "./markers.js";
+import { answersReviewRequestsMarker, summaryMarker } from "./markers.js";
 import { renderBugs, renderEvidence } from "./summaryEvidence.js";
 import { renderLane, renderReviewer } from "./summaryLane.js";
 import { renderNotices } from "./summaryNotices.js";
@@ -83,6 +83,7 @@ export function renderSummary({
   return [
     `${summaryMarker}\n### ${icon} ${text}`,
     ...partsOf(view, links),
+    answersReviewRequestsMarker,
     renderStateBlock(state),
   ]
     .filter((part) => part !== undefined)

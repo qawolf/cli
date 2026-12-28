@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import { reviewAgainMessages } from "~/core/messages/reviewAgain.js";
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
-import { shortCommit } from "~/core/review/render/links.js";
 import { asksForReview } from "~/core/review/reviewRequest.js";
 import { startReview } from "~/domains/review/fix/startReview.js";
 import { readWhoCanPush } from "~/domains/review/pullRequest/readPeople.js";
@@ -74,11 +73,9 @@ export async function reviewAgain({
     "list the pull request's comments",
   );
   return answer(
-    reviewAgainMessages.started({
-      commit: shortCommit(found.headSha),
-      summaryUrl:
-        summary &&
+    reviewAgainMessages.started(
+      summary &&
         `${serverUrl}/${repository}/pull/${pullRequest}#issuecomment-${summary.commentId}`,
-    }),
+    ),
   );
 }
