@@ -52,6 +52,29 @@ describe("createGitHubClient", () => {
     });
   });
 
+  it.each([
+    [
+      [{ message: "No commits between main and rule" }],
+      "Validation Failed: No commits between main and rule",
+    ],
+    [
+      [{ code: "invalid", field: "head", resource: "PullRequest" }],
+      "Validation Failed: head is invalid",
+    ],
+    [["Too long", "Too old"], "Validation Failed: Too long; Too old"],
+    [[{ resource: "PullRequest" }], "Validation Failed"],
+    ["Too long", "Validation Failed"],
+  ])("adds the reasons that GitHub lists: %j", async (errors, message) => {
+    const { client } = makeClient([
+      Response.json({ errors, message: "Validation Failed" }, { status: 422 }),
+    ]);
+    expect(await client.request(itemSchema, { path: "/x" })).toEqual({
+      message,
+      status: 422,
+      type: "failed",
+    });
+  });
+
   it("sends a read again after a server error or a lost connection", async () => {
     const { client, fetch } = makeClient([
       new Response("", { status: 502 }),
