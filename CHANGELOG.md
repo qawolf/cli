@@ -1,5 +1,19 @@
 # @qawolf/cli
 
+## 2.34.0
+
+### Minor Changes
+
+- dcdf1da: Comment `@qawolf review again` on a pull request to start a new QA Wolf Code Review of all its changes. The bot answers right away and says where the result goes, or why there is no new review, such as on a closed pull request. Only people who can push to the repository can ask. Run `qawolf review init` again to add it to a workflow that you already have. `init` leaves a workflow that you edited as it is, so delete that file first, run `init` with the options you used before, such as `--environment <name>`, and put your edits back after.
+- e50b725: The summary of QA Wolf Code Review now says when it found no bugs, and in how many changed files. It also lists the approval rules it checked, with a link to each rule and what in the change does or doesn't match it. When one of those rules asks for a person, the pull request is always in the Slow lane.
+- 51f95bb: QA Wolf Code Review finds more bugs. It now lists every problem that it sees in a change first, and only then checks each one, so it no longer drops a real bug halfway through reading. It leaves a problem out only when it read the line that prevents it. A review with Claude also starts smaller, because it loads only the tools it uses. It also compares places that do the same job, and it reports a build or a test that the change breaks.
+- cc9d7e7: QA Wolf Code Review can tell people about a change without asking them to approve it. Add a **Notify** list to the review skill, with a path and the people or teams who want to hear about it, such as `/db/`: `@acme/data`. When a pull request changes a file there, the summary mentions them.
+- 8908b3c: QA Wolf Code Review reports rare bugs too. A bug that needs something unusual to happen first is no longer left out as a nitpick: the comment says what it needs and that the chance is low. A bug with a catastrophic result, such as lost data, is a blocking finding even when it is rare. Nitpicks are only about how the code reads, such as style and naming.
+
+### Patch Changes
+
+- df545b8: The help of `qawolf attempt inspect` and the README now say that `--network`, `--request`, `--failed` and the time filters read the network log of an Android attempt too, as they do for iOS.
+
 ## 2.33.0
 
 ### Minor Changes
