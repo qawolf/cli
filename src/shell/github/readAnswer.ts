@@ -12,8 +12,14 @@ const reasonSchema = z.union([
   z.string(),
   errorBodySchema.transform(({ message }) => message),
   z
-    .object({ code: z.string(), field: z.string() })
-    .transform(({ code, field }) => `${field} is ${code}`),
+    .object({
+      code: z.string(),
+      field: z.string().optional(),
+      resource: z.string().optional(),
+    })
+    .transform(({ code, field, resource }) =>
+      [field ?? resource, code].filter(Boolean).join(" is "),
+    ),
 ]);
 
 function describeRefusal({

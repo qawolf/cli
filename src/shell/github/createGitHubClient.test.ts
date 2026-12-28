@@ -61,6 +61,10 @@ describe("createGitHubClient", () => {
       [{ code: "invalid", field: "head", resource: "PullRequest" }],
       "Validation Failed: head is invalid",
     ],
+    [
+      [{ code: "missing", resource: "Label" }],
+      "Validation Failed: Label is missing",
+    ],
     [["Too long", "Too old"], "Validation Failed: Too long; Too old"],
     [[{ resource: "PullRequest" }], "Validation Failed"],
     ["Too long", "Validation Failed"],
