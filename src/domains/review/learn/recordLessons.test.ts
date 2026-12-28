@@ -58,6 +58,19 @@ describe("recordLessons", () => {
     expect(github.repository.labels).toEqual(["review lesson"]);
   });
 
+  it("says what its label means when it makes the label", async () => {
+    const github = makeLearnRepository({ taught: [[rule]] });
+    await record(github);
+    const made = github
+      .writes()
+      .find(({ path }) => path === "/repos/acme/shop/labels");
+    expect(made?.body).toEqual({
+      color: "8250df",
+      description: "The code review learned from the answers on it",
+      name: "review lesson",
+    });
+  });
+
   it("opens one pull request at the third vote, and a second run changes nothing", async () => {
     const github = makeLearnRepository({ taught: [[rule], [rule]] });
     expect(await record(github)).toMatchObject({

@@ -4,6 +4,7 @@ import { addLessons, tallyLessons } from "~/core/review/learn/lessons.js";
 import { lessonLabel } from "~/core/review/names.js";
 import type { LearnResult } from "~/core/review/result.js";
 import { type ReviewState, replaceStateBlock } from "~/core/review/state.js";
+import { ensureLabel } from "~/domains/review/pullRequest/ensureLabel.js";
 import {
   readSummary,
   type Summary,
@@ -47,6 +48,15 @@ async function saveLessons(
   const labels = await github.list(z.object({ name: z.string() }), { path });
   if (labels.type === "failed") return labels;
   if (labels.data.some(({ name }) => name === lessonLabel)) return labels;
+  await ensureLabel({
+    github,
+    label: {
+      color: "8250df",
+      description: "The code review learned from the answers on it",
+      name: lessonLabel,
+    },
+    repositoryPath: `/repos/${repository}`,
+  });
   return github.request(z.unknown(), {
     body: { labels: [lessonLabel] },
     method: "POST",
