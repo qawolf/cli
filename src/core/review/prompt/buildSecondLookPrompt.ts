@@ -43,7 +43,9 @@ export function buildSecondLookPrompt({
       ...(lastEvidence === undefined ? [] : [lastEvidence]),
       changesSince,
     ]),
-    isSmallPush ? describeRulesForSmallPush(rules) : describeRuleFiles(rules),
+    isSmallPush
+      ? describeRulesForSmallPush(rules)
+      : describeRuleFiles({ ...rules, comments }),
     ...describeEarlierFindings(earlier),
     ...(otherComments === undefined
       ? []

@@ -12,14 +12,28 @@ describe.each([
   const aboutStyle = (comments: Parameters<typeof describeHow>[0]) =>
     describeHow(comments).find((line) => line.startsWith("- Style"));
 
-  it("is never a bug because it is rare, and each drop names what prevents it", () => {
+  it("keeps real bugs on valid external inputs and gates rare triggers by serious harm", () => {
     const text = describeHow("bugs").join("\n");
     expect(text).toContain(
-      "Drop it only when you opened the line that prevents it, and that line runs every time on the path that this problem takes.",
+      "don't drop a real bug only because no test here passes that input",
     );
-    expect(text).toContain("because another place does the same");
-    expect(text).toContain("Never drop it because it is rare");
-    expect(text).toContain("in `considered`, with that line");
+    expect(text).toContain(
+      "For internal code, judge it by its real callers in this repository",
+    );
+    expect(text).toContain(
+      "When a problem needs an unusual or unlikely trigger",
+    );
+    expect(text).toContain("keep it only when the harm is serious");
+    expect(text).toContain("Put each problem that you drop in `considered`");
+    expect(text).toContain(
+      "- An implausible setup that violates the type, schema or documented contract, unless the result is catastrophic.",
+    );
+  });
+
+  it("leaves out intentional behavior changes while keeping unintended regressions", () => {
+    expect(describeHow("bugs")).toContain(
+      "- Behavior the pull request intentionally changes, unless it unintentionally breaks a user workflow, a documented public contract, or an unrelated caller, or loses data the author did not mean to affect.",
+    );
   });
 
   it("is what a linter reports, and never a build or a test that the change breaks", () => {

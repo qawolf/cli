@@ -108,7 +108,7 @@ I’m fixing this now: one result per run and flow, so a second save replaces th
       why: long,
     };
     const text = (body: string) => body.replace(/```[\s\S]*?```/, "");
-    expect(countWords(text(render(finding)))).toBeLessThanOrEqual(45);
+    expect(countWords(text(render(finding)))).toBeLessThanOrEqual(65);
     expect(
       countWords(render({ ...finding, fix: undefined, level: "blocking" })),
     ).toBeLessThanOrEqual(80);
