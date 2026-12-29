@@ -6,8 +6,10 @@ import { whatGoesWrong } from "./whatGoesWrong.js";
 export const howToReadLittle =
   "Put the reads you already know you need in one command. Print the lines you need, not whole files, and at most 300 lines from one command. Don't read the same lines twice.";
 
-const howToProve =
-  "Go from what triggers a problem to the bad result, one step at a time, in code you have read. Read more when a step is missing. Then look for what already prevents it: a check earlier in the path, the type, a database rule, the framework. Drop it only when you opened the line that prevents it, and that line runs every time on the path that this problem takes. Never drop it because it is rare, because you found nobody who runs into it, because another place does the same and seems fine, or because you are not sure that it matters. When it depends on something outside this code, such as another service or how someone set it up, keep it and say so in `why`. Put each problem that you drop in `considered`, with that line.";
+const seriousHarm =
+  "an action people rely on fails, the software crashes or hangs, data is lost or wrong, a failure looks like success, something private leaks, or someone gets access they shouldn't have";
+
+const howToProve = `Go from what triggers a problem to the bad result, one step at a time, in code you have read. Read more when a step is missing. Then look for what already prevents it: a check earlier in the path, the type, a database rule, the framework, or how sibling code here uses the same API. Drop it when you opened a line that prevents it on this path, or when it belongs under Leave these out or Nitpick below. Realistic valid user inputs, user configs, concurrent requests, halfway failures and documented external callers are real triggers: don't drop a real bug only because no test here passes that input, or because you couldn't open code from outside (go by what you know it does after checking sibling uses here, and say so in \`why\`). For internal code, judge it by its real callers in this repository rather than inventing hypothetical external callers. When a problem needs an unusual or unlikely trigger, keep it only when the harm is serious (${seriousHarm}) or when that case is what this change is for. Put each problem that you drop in \`considered\`, with the line that prevents it or the rule that leaves it out.`;
 
 const styleToLeaveOut: Record<Comments, readonly string[]> = {
   all: [],
@@ -41,6 +43,8 @@ const describeWhatToLeaveOut = (comments: Comments): readonly string[] => [
   ...styleToLeaveOut[comments],
   "- What a linter or a formatter would report.",
   "- Problems that were there before, unless this change makes them worse, more likely or easier to run into.",
+  "- Behavior the pull request intentionally changes, unless it unintentionally breaks a user workflow, a documented public contract, or an unrelated caller, or loses data the author did not mean to affect.",
+  "- An implausible setup that violates the type, schema or documented contract, unless the result is catastrophic.",
   requestsToLeaveOut[comments],
   "- A part that isn't built yet, unless the author says this change already does it.",
   "- A harmless difference that lasts only while a deploy replaces the old version, such as an old label. Do report broken requests, wrong results, lost data, and anything that stays wrong after the deploy.",
@@ -74,7 +78,7 @@ export const describeHowToReview = (comments: Comments): readonly string[] => [
   "",
   `Take the problems on your list one by one. ${howToProve}`,
   "",
-  "New code that nothing calls yet counts as used: judge it as its name and the author say it will be. Write each problem once, at the line that causes it. If one mistake is in several places, name the others in `why`.",
+  "New code that nothing calls yet counts as used: judge it as its name and the author say it will be. Write each problem once, at the line that causes it. Merge any two findings that share the same root cause or the same fix into one, and name the other affected places in `why`.",
   "",
   ...describeWhatToLeaveOut(comments),
 ];

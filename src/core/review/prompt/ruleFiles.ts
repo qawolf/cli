@@ -22,7 +22,7 @@ export function describeRuleFiles({ nearby, skill }: RuleFiles): string[] {
         `- \`${path}\`: applies to its own folder and everything in it.`,
     ),
     "",
-    "When one of them points to a skill or a document about the code that changed, read that too, from the current folder. A finding that breaks one of these rules quotes it in `rule`.",
+    "When one of them points to a skill or a document about the code that changed, read that too, from the current folder. Don't invent findings just because a rule file exists: flag a rule from `AGENTS.md`, `CLAUDE.md` or a linked document only when breaking it causes a real bug, or when the team wrote it itself under **Check** in its review skill. A finding that breaks one of these rules quotes it in `rule`.",
   ];
 }
 
