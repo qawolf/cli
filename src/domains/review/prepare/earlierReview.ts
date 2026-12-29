@@ -2,7 +2,7 @@ import { join } from "node:path";
 
 import type { EarlierFindings } from "~/core/review/prompt/types.js";
 import { holdsTheMerge, isUnsettled } from "~/core/review/secondLook.js";
-import type { FindingState } from "~/core/review/state.js";
+import type { FindingState, Verdict } from "~/core/review/state.js";
 
 import {
   hasReplyToAnswer,
@@ -22,11 +22,13 @@ export async function writeEarlierFindings(
   {
     checked,
     conversation: { canPush, comments, threads },
+    evidence,
     known,
     settledSince,
   }: {
     checked: readonly string[];
     conversation: Conversation;
+    evidence: NonNullable<Verdict["evidence"]>;
     known: readonly FindingState[];
     settledSince: readonly string[];
   },
@@ -50,6 +52,7 @@ export async function writeEarlierFindings(
   return {
     hasOpenBlocker: open.some(holdsTheMerge),
     hasReplyToAnswer: hasReplyToAnswer({ canPush, findings: open, threads }),
+    lastEvidence: await write("last-evidence.json", evidence),
     mayBeBack: settled.some(mayBeBack),
     otherComments: await write(
       "other-comments.json",

@@ -17,7 +17,7 @@ const exampleResult: ReviewResult = {
       line: 24,
       needsPerson: true,
       rule: "Charging customers",
-      why: "`src/billing/charge.ts` now charges the card again after a timeout.",
+      why: "`src/billing/charge.ts` adds a retry to the job that charges the card.",
     },
     {
       needsPerson: false,
