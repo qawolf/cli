@@ -1,5 +1,12 @@
 # @qawolf/cli
 
+## 2.35.1
+
+### Patch Changes
+
+- 9e4b3ed: QA Wolf Code Review picks the lane from what a pull request changes. A bug it finds, or one that is fixed since, no longer keeps a pull request in the Slow lane. When your review skill says that everything else is Fast, only your own rules make a pull request Slow, next to the files that always do.
+- 413435d: QA Wolf Code Review reduces noisy suggestions without dropping real bugs. It keeps valid external inputs, concurrent requests, and halfway failures, gates rare edge cases by serious harm, checks sibling repo uses before flagging external APIs, avoids inventing findings from rule files alone, and merges findings that share the same root cause.
+
 ## 2.35.0
 
 ### Minor Changes
