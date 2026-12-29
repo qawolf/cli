@@ -1,4 +1,4 @@
-# qawolf-review-init agent=codex model=gpt-6.2-sol cli=2.34.0 approve=true environment=code-review sha256=e532dfb0459e6e4d
+# qawolf-review-init agent=codex model=gpt-6.2-sol cli=2.35.1 approve=true environment=code-review sha256=836998285da64695
 # `qawolf review init` updates this file only while you haven't edited it.
 # Reviews each pull request with your own agent. https://github.com/qawolf/cli
 # The agent, its model and its reasoning are set at the top of .agents/skills/code-review/SKILL.md.
@@ -60,7 +60,7 @@ jobs:
           package-manager-cache: false
       # Installed, not run with npx: npx fails in a repository whose own package has this name.
       - name: Install the QA Wolf CLI
-        run: npm install --global @qawolf/cli@2.34.0
+        run: npm install --global @qawolf/cli@2.35.1
       - name: Take back a result that is out of date
         env:
           GH_TOKEN: ${{ github.token }}
@@ -98,6 +98,7 @@ jobs:
       pull-requests: read
     outputs:
       head-sha: ${{ steps.prepare.outputs.head-sha }}
+      key-problem: ${{ steps.codex.outputs.key-problem || steps.claude.outputs.key-problem || steps.cursor.outputs.key-problem }}
       merge-base: ${{ steps.prepare.outputs.merge-base }}
       run: ${{ steps.prepare.outputs.run }}
     steps:
@@ -112,7 +113,7 @@ jobs:
           package-manager-cache: false
       # Installed, not run with npx: npx fails in a repository whose own package has this name.
       - name: Install the QA Wolf CLI
-        run: npm install --global @qawolf/cli@2.34.0
+        run: npm install --global @qawolf/cli@2.35.1
       - name: Collect the pull request
         id: prepare
         env:
@@ -142,13 +143,21 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP/cursor" --strip-components=1
           echo "$RUNNER_TEMP/cursor" >> "$GITHUB_PATH"
       - name: Review with Codex
+        id: codex
         if: steps.prepare.outputs.agent == 'codex'
         env:
           CODEX_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           MODEL: ${{ steps.prepare.outputs.model }}
           REASONING: ${{ steps.prepare.outputs.reasoning }}
         run: |
-          : "${CODEX_API_KEY:?Add the OPENAI_API_KEY secret to this repository.}"
+          stop() {
+            echo "key-problem=$1:OPENAI_API_KEY" >> "$GITHUB_OUTPUT"
+            echo "::error::$2"
+            exit 1
+          }
+          [ -n "$CODEX_API_KEY" ] || stop missing "Add the OPENAI_API_KEY secret to this repository."
+          answer=$(curl -s --max-time 10 -H @- https://api.openai.com/v1/models <<< "Authorization: Bearer $CODEX_API_KEY") || true
+          [[ "$answer" != *invalid_api_key* ]] || stop refused "The key in the OPENAI_API_KEY secret was refused. Set a new one."
           folder="$RUNNER_TEMP/qawolf-code-review"
           export CODEX_HOME="$RUNNER_TEMP/codex-home"
           mkdir -p "$CODEX_HOME" "$folder/tmp"
@@ -169,6 +178,7 @@ jobs:
           TOML
           codex exec --ephemeral --model "$MODEL" ${REASONING:+-c "model_reasoning_effort=$REASONING"} - < "$QAWOLF_PROMPT_FILE"
       - name: Review with Claude Code
+        id: claude
         if: steps.prepare.outputs.agent == 'claude'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -176,7 +186,14 @@ jobs:
           MODEL: ${{ steps.prepare.outputs.model }}
           REASONING: ${{ steps.prepare.outputs.reasoning }}
         run: |
-          : "${ANTHROPIC_API_KEY:?Add the ANTHROPIC_API_KEY secret to this repository.}"
+          stop() {
+            echo "key-problem=$1:ANTHROPIC_API_KEY" >> "$GITHUB_OUTPUT"
+            echo "::error::$2"
+            exit 1
+          }
+          [ -n "$ANTHROPIC_API_KEY" ] || stop missing "Add the ANTHROPIC_API_KEY secret to this repository."
+          answer=$(curl -s --max-time 10 -H "anthropic-version: 2023-06-01" -H @- https://api.anthropic.com/v1/models <<< "x-api-key: $ANTHROPIC_API_KEY") || true
+          [[ "$answer" != *authentication_error* ]] || stop refused "The key in the ANTHROPIC_API_KEY secret was refused. Set a new one."
           folder="$RUNNER_TEMP/qawolf-code-review"
           claude -p --model "$MODEL" ${REASONING:+--effort "$REASONING"} \
             --permission-mode dontAsk --strict-mcp-config --no-session-persistence \
@@ -187,12 +204,18 @@ jobs:
             --disallowedTools "Read(//proc/**)" WebFetch WebSearch \
             < "$QAWOLF_PROMPT_FILE"
       - name: Review with Cursor
+        id: cursor
         if: steps.prepare.outputs.agent == 'cursor'
         env:
           CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
           MODEL: ${{ steps.prepare.outputs.model }}
         run: |
-          : "${CURSOR_API_KEY:?Add the CURSOR_API_KEY secret to this repository.}"
+          stop() {
+            echo "key-problem=$1:CURSOR_API_KEY" >> "$GITHUB_OUTPUT"
+            echo "::error::$2"
+            exit 1
+          }
+          [ -n "$CURSOR_API_KEY" ] || stop missing "Add the CURSOR_API_KEY secret to this repository."
           cursor-agent -p --force --trust --model "$MODEL" "Follow the instructions in $QAWOLF_PROMPT_FILE"
       - name: Keep the result
         if: steps.prepare.outputs.run == 'true'
@@ -233,7 +256,7 @@ jobs:
           package-manager-cache: false
       # Installed, not run with npx: npx fails in a repository whose own package has this name.
       - name: Install the QA Wolf CLI
-        run: npm install --global @qawolf/cli@2.34.0
+        run: npm install --global @qawolf/cli@2.35.1
       - name: Fetch the result
         if: needs.review.result == 'success' && needs.review.outputs.run == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -245,8 +268,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           QAWOLF_MERGE_TOKEN: ${{ secrets.QAWOLF_MERGE_TOKEN }}
           HEAD_SHA: ${{ needs.review.outputs.head-sha || github.event.pull_request.head.sha }}
+          KEY_PROBLEM: ${{ needs.review.outputs.key-problem }}
           MERGE_BASE: ${{ needs.review.outputs.merge-base }}
-        run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA" --merge-base "$MERGE_BASE"
+        run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA" --merge-base "$MERGE_BASE" --key-problem "$KEY_PROBLEM"
 
   # For a reply and for the merge queue, GitHub runs a copy of this file that the pull request
   # can change. So this job holds one right: to start the default branch's copy.
@@ -299,7 +323,7 @@ jobs:
           package-manager-cache: false
       # Installed, not run with npx: npx fails in a repository whose own package has this name.
       - name: Install the QA Wolf CLI
-        run: npm install --global @qawolf/cli@2.34.0
+        run: npm install --global @qawolf/cli@2.35.1
       - name: Start the review that the comment asks for
         env:
           GH_TOKEN: ${{ github.token }}
