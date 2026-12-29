@@ -27,6 +27,11 @@ function headingOfReviewed(view: ReviewedView): Heading {
   if (lane === "fast") return { icon: "✅", text: passed[view.approval] };
   if (reviewer?.reason === "approved")
     return { icon: "✅", text: `Passed, approved by @${reviewer.handle}` };
+  if (view.suggestionsBeforeReviewer > 0)
+    return {
+      icon: "👀",
+      text: `Waiting on ${pluralize(view.suggestionsBeforeReviewer, "suggestion")}`,
+    };
   return {
     icon: "👀",
     text: `Waiting on ${reviewer ? `@${reviewer.handle}` : "a reviewer"}`,

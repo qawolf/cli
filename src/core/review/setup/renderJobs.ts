@@ -3,7 +3,12 @@ import { lessonBranchPrefix, mergeTokenName } from "~/core/review/names.js";
 import type { ReviewAgent } from "./agents.js";
 import type { AgentSteps } from "./agentSteps/types.js";
 import { checkout, downloadArtifact, uploadArtifact } from "./actionPins.js";
-import { isNotOnlyText, nodeAndCli, postQueue } from "./workflowParts.js";
+import {
+  isNotOnlyText,
+  isThreadResolved,
+  nodeAndCli,
+  postQueue,
+} from "./workflowParts.js";
 
 const resultPath = "${{ runner.temp }}/qawolf-code-review";
 
@@ -83,9 +88,11 @@ export function renderPostJob({
   post:
     needs: [review, take-back-approval]
     # A failed review is posted as "Not reviewed". The merge queue has nothing to review, and
-    # a rule the team decided on makes room for the next one.
+    # a rule the team decided on makes room for the next one. A resolved thread can be the
+    # last thing that a reviewer waits for.
     if: >-
-      !cancelled() && (inputs.queue-commit || needs.review.result == 'failure' ||
+      !cancelled() && (inputs.queue-commit ||
+      ${isThreadResolved} || needs.review.result == 'failure' ||
       (needs.review.result == 'success' && (needs.review.outputs.run == 'true' ||
       (github.event.action == 'closed' &&
       startsWith(github.event.pull_request.head.ref, '${lessonBranchPrefix}')))))
@@ -117,5 +124,5 @@ ${nodeAndCli(cliVersion)}
           HEAD_SHA: \${{ needs.review.outputs.head-sha || github.event.pull_request.head.sha }}
           KEY_PROBLEM: \${{ needs.review.outputs.key-problem }}
           MERGE_BASE: \${{ needs.review.outputs.merge-base }}
-        run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA" --merge-base "$MERGE_BASE" --key-problem "$KEY_PROBLEM"${noApprove}`;
+        run: qawolf review post --result "$RUNNER_TEMP/qawolf-code-review/result.json" --head-sha "$HEAD_SHA" --merge-base "$MERGE_BASE" --key-problem "$KEY_PROBLEM" --wakes-on-resolved-threads${noApprove}`;
 }

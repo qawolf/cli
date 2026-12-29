@@ -144,6 +144,12 @@ describe("renderReviewWorkflow", () => {
     expect(render("codex")).not.toContain("--no-approve");
   });
 
+  it("tells the job that posts that a resolved thread starts it again", () => {
+    const { post } = parse(render("codex")).jobs;
+    const step = post.steps.find(({ run }) => run?.includes("review post"));
+    expect(step?.run).toContain("--wakes-on-resolved-threads");
+  });
+
   it.each([
     ["head-sha", "HEAD_SHA"],
     ["merge-base", "MERGE_BASE"],

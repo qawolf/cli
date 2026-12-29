@@ -57,6 +57,7 @@ export async function getClients({
       posting: makeClient(answer.token),
       postsAs: answer.app,
       stopWaiting,
+      wakesOnResolvedThreads: answer.wakesOnResolvedThreads,
       workflow,
     };
   }

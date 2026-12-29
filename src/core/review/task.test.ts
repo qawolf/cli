@@ -124,6 +124,24 @@ describe("pickTask", () => {
     ).toBe("skip");
   });
 
+  it("concludes again when the app marks a resolved thread in our summary", () => {
+    const marked = "<!-- qawolf-code-review-waits-for-threads resolved:41 -->";
+    const event = (sender: unknown, user: unknown, body: string) => ({
+      action: "edited",
+      comment: { body, id: 5, user },
+      issue: { number: 12, pull_request: {} },
+      sender,
+    });
+    expect(pick("issue_comment", event(bot, bot, marked))).toEqual({
+      pullRequest: 12,
+      type: "thread-resolved",
+    });
+    const unmarked = "<!-- qawolf-code-review-waits-for-threads -->";
+    expect(pick("issue_comment", event(bot, bot, unmarked)).type).toBe("skip");
+    expect(pick("issue_comment", event(person, bot, marked)).type).toBe("skip");
+    expect(pick("issue_comment", event(bot, person, marked)).type).toBe("skip");
+  });
+
   it("takes the merge queue's commit from the workflow that started it", () => {
     const inputs = { "comment-id": "", "pull-request": "12" };
     const queueCommit = "a1".repeat(20);

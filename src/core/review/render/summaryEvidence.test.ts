@@ -29,6 +29,7 @@ const view: ReviewedView = {
   mergesItself: false,
   reviewerRefused: false,
   suggestions: [],
+  suggestionsBeforeReviewer: 0,
   toDecide: [],
   type: "reviewed",
   whereToLook: [],

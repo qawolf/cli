@@ -49,7 +49,12 @@ export async function finish(
   });
   return {
     heading: text,
-    summary: { body, commentId, state },
+    summary: {
+      authorLogin: inputs.summary?.authorLogin ?? `${clients.postsAs}[bot]`,
+      body,
+      commentId,
+      state,
+    },
     type: "posted",
     url,
   };

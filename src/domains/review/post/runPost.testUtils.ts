@@ -40,6 +40,29 @@ export function tickFixAll(pull: FakePullRequest, login = "casey") {
   };
 }
 
+export function resolveThread(pull: FakePullRequest, index = 0) {
+  const [summary] = pull.comments;
+  const thread = pull.threads[index];
+  if (summary === undefined || thread === undefined)
+    throw new Error("There is no summary, or no such thread.");
+  thread.isResolved = true;
+  summary.body = summary.body.replace(
+    "<!-- qawolf-code-review-waits-for-threads -->",
+    `<!-- qawolf-code-review-waits-for-threads resolved:${thread.id} -->`,
+  );
+  const app = { login: summary.login, type: "Bot" };
+  return {
+    event: "issue_comment",
+    payload: {
+      action: "edited",
+      comment: { body: summary.body, id: summary.id, user: app },
+      issue: { number: 12, pull_request: {} },
+      sender: app,
+    },
+    reviewed: "",
+  };
+}
+
 /** Runs job 2 as GitHub would, and answers what it printed and what it wrote. */
 export async function runPost(
   pull: FakePullRequest,
@@ -50,6 +73,8 @@ export async function runPost(
     approve?: boolean;
     event?: string;
     fix?: boolean;
+    isAppWokenByThreads?: boolean;
+    isWorkflowWokenByThreads?: boolean;
     keyProblem?: string;
     mergeBase?: string;
     payload?: unknown;
@@ -63,6 +88,7 @@ export async function runPost(
     approve = true,
     event = "workflow_dispatch",
     fix = true,
+    isWorkflowWokenByThreads = false,
     keyProblem = "",
     mergeBase = defaultMergeBase,
     reviewed = headSha,
@@ -88,6 +114,7 @@ export async function runPost(
     approver: options.approver,
     appSlug: options.appSlug,
     event,
+    isAppWokenByThreads: options.isAppWokenByThreads,
     withApp,
     withMergeToken,
     withWorkflowToken,
@@ -101,6 +128,7 @@ export async function runPost(
       keyProblem,
       mergeBase,
       resultFile: "/result.json",
+      wakesOnResolvedThreads: isWorkflowWokenByThreads,
     },
     deps,
   );

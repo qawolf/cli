@@ -52,6 +52,7 @@ export type ReviewedView = {
   reviewerRefused: boolean;
   risk?: string | undefined;
   suggestions: SummaryFinding[];
+  suggestionsBeforeReviewer: number;
   toDecide: SummaryDecision[];
   type: "reviewed";
   whereToLook: NonNullable<ReviewResult["whereToLook"]>;
