@@ -19,6 +19,7 @@ describe("the lane rules", () => {
   it("give way to a team that says everything else is fast", () => {
     const words = "When Always Fast says that everything else is fast";
     expect(lanes("skill.md")).toContain(words);
+    expect(lanes("skill.md")).toContain("any change to a workflow file");
     expect(lanes()).not.toContain(words);
   });
 });

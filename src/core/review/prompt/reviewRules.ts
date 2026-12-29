@@ -91,7 +91,7 @@ export const describeHowToCheckSmallPush = (
   `4. ${howToProve}`,
   "5. Stop when you held all new code in the patch against that list, checked every fix, and every open finding has its answer.",
   "",
-  `${howToReadLittle} Open the full diff only when an open finding needs it.`,
+  `${howToReadLittle} Open the full diff only when an open finding needs it, or the lane.`,
   "",
   ...describeWhatToLeaveOut(comments),
 ];
@@ -119,7 +119,7 @@ export function describeLanes({
     "- CI and deploys.",
     "- The rules this review follows: any change at all to the review skill, `AGENTS.md`, `CLAUDE.md` or `CODEOWNERS`.",
     "",
-    `Everything else is fast. So is a change to only the words, looks or tests of something in the first five.${rules.skill === undefined ? "" : " The team's Always Slow and Always Fast come before this list. When Always Fast says that everything else is fast, only the last line of this list still counts."}`,
+    `Everything else is fast. So is a change to only the words, looks or tests of something in the first five.${rules.skill === undefined ? "" : " The team's Always Slow and Always Fast come before this list. When Always Fast says that everything else is fast, only the last line of this list still counts, and any change to a workflow file."}`,
     ...(isListCut
       ? ["", "GitHub didn't list every file of this change, so it is `slow`."]
       : []),

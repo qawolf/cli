@@ -40,7 +40,7 @@ describe("the evidence of the last review, after a push", () => {
   it("is written again without a rule that only a finding matched", async () => {
     const { prompt } = await pushAfter({ evidence: [contract] });
     expect(prompt).toContain(
-      "Leave out a rule that matched only because of a finding, open or settled.",
+      "Leave out a rule that is gone, and one that matched only because of a finding, open or settled.",
     );
     expect(prompt).toContain("Write `evidence` in full");
   });

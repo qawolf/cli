@@ -69,12 +69,12 @@ export function buildSecondLookPrompt({
     describeLevels(comments),
     describeLanes({ isListCut, rules }),
     [
-      `Pick the lane for the whole pull request, not only for the new commits.${previousLane === undefined ? "" : ` Last time it was \`${previousLane}\`.`} Change it only when the new commits do, or when it was slow because of a finding.`,
+      `Pick the lane for the whole pull request, not only for the new commits.${previousLane === undefined ? "" : ` Last time it was \`${previousLane}\`.`} Change it only when the rules give another answer now: the new commits changed that, the team changed its rules, or it was slow because of a finding.`,
       "",
       ...(lastEvidence === undefined
         ? []
         : [
-            `\`${lastEvidence}\` is the \`evidence\` from last time. Hold each rule in it against the code as it is now. Leave out a rule that matched only because of a finding, open or settled.`,
+            `\`${lastEvidence}\` is the \`evidence\` from last time. Hold each rule in it against the code and the lane rules as they are now. Leave out a rule that is gone, and one that matched only because of a finding, open or settled.`,
             "",
           ]),
       "Write `evidence` in full, also when nothing in it changed. Without it, the list from last time stays, and a rule in it that needs a person keeps the pull request slow.",
