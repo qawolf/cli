@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { AnswerResult, Finding } from "~/core/review/result.js";
+import type { AnswerResult } from "~/core/review/result.js";
 import { readStateBlock } from "~/core/review/state.js";
 
 import { makePullRequest } from "./pullRequest.testUtils.js";
@@ -12,43 +12,19 @@ import {
   runPost,
   seen,
 } from "./runPost.testUtils.js";
-
-type RunOptions = Parameters<typeof runPost>[2];
-
-const woken: RunOptions = {
-  isAppWokenByThreads: true,
-  isWorkflowWokenByThreads: true,
-};
-const unclearName: Finding = {
-  ...weakTest,
-  line: 39,
-  title: "The name hides that it saves",
-  why: "A reader expects it to only read.",
-};
-
-function ownedPullRequest() {
-  const pull = makePullRequest();
-  pull.codeowners = "* @runs-owner";
-  return pull;
-}
-
-async function reviewedWith(
-  findings: Finding[],
-  options: RunOptions = woken,
-  pull = ownedPullRequest(),
-) {
-  await runPost(pull, { ...slowResult, findings }, options);
-  return pull;
-}
+import {
+  headingOf,
+  ownedPullRequest,
+  reviewedWith,
+  unclearName,
+  woken,
+} from "./waitingReview.testUtils.js";
 
 function settleFirst(pull: ReturnType<typeof makePullRequest>): AnswerResult {
   const id = readStateBlock(pull.comments[0]?.body ?? "")?.findings[0]?.id;
   if (id === undefined) throw new Error("The review found nothing.");
   return { answers: [{ action: "settle", id, note: "OK." }], version: 1 };
 }
-
-const headingOf = (pull: ReturnType<typeof makePullRequest>) =>
-  seen(pull.comments[0]?.body).split("\n")[0];
 
 describe("a Slow review with open suggestions, where a resolved thread wakes it", () => {
   it("asks nobody yet, and says what it waits for", async () => {
@@ -93,6 +69,15 @@ describe("a Slow review with open suggestions, where a resolved thread wakes it"
     expect(writes).toEqual([]);
   });
 
+  it("starts a new review when the base moved under the same commit", async () => {
+    const pull = await reviewedWith([weakTest]);
+    const run = resolveThread(pull);
+    pull.mergeBase = "b05e".padEnd(40, "0");
+    await runPost(pull, undefined, { ...woken, ...run });
+    expect(pull.started).toEqual([{ "pull-request": "12" }]);
+    expect(pull.requested).toEqual([]);
+  });
+
   it("asks the owner once a reply settles the last one", async () => {
     const pull = await reviewedWith([weakTest]);
     const run = replyTo(pull, "The next test counts them.");
@@ -123,6 +108,39 @@ describe("a Slow review with open suggestions, where a resolved thread wakes it"
     expect(pull.requested).toEqual(["runs-owner"]);
   });
 
+  it("asks the owner when the threads were resolved before the app could see the wait", async () => {
+    const pull = ownedPullRequest();
+    pull.onSummary = () =>
+      pull.threads.forEach((thread) => {
+        thread.isResolved = true;
+      });
+    await reviewedWith([weakTest, unclearName], woken, pull);
+    expect(pull.requested).toEqual(["runs-owner"]);
+    expect(headingOf(pull)).toBe("### 👀 Waiting on @runs-owner");
+    expect(pull.comments).toHaveLength(1);
+  });
+
+  it("still asks the owner at once when someone else approved already", async () => {
+    const pull = ownedPullRequest();
+    pull.reviews.push({
+      body: "",
+      commit: pull.head,
+      id: 9,
+      login: "riley",
+      state: "APPROVED",
+    });
+    await reviewedWith([weakTest], woken, pull);
+    expect(pull.requested).toEqual(["runs-owner"]);
+    expect(headingOf(pull)).toBe("### ✅ Passed, approved by @riley");
+  });
+
+  it("says at once that a person has to pick a reviewer when it finds nobody", async () => {
+    const pull = await reviewedWith([weakTest], woken, makePullRequest());
+    expect(pull.requested).toEqual([]);
+    expect(headingOf(pull)).toBe("### 👀 Waiting on a reviewer");
+    expect(pull.comments[0]?.body).not.toContain("waits-for-threads");
+  });
+
   it("keeps naming a reviewer who was asked before the suggestions came", async () => {
     const pull = await reviewedWith([]);
     await reviewedWith([weakTest], woken, pull);
@@ -134,29 +152,5 @@ describe("a Slow review with open suggestions, where a resolved thread wakes it"
     const pull = await reviewedWith([twiceSaved, weakTest]);
     expect(pull.requested).toEqual([]);
     expect(headingOf(pull)).toBe("### ❌ 1 blocking finding");
-  });
-});
-
-describe("a Slow review with open suggestions, where nothing would wake it", () => {
-  it.each<[string, RunOptions]>([
-    ["the app gets no event for threads", { isWorkflowWokenByThreads: true }],
-    ["the workflow is an older one", { isAppWokenByThreads: true }],
-    ["no app is installed", { ...woken, withApp: false }],
-  ])("asks the owner at once when %s", async (_, options) => {
-    const pull = await reviewedWith([weakTest, unclearName], options);
-    expect(pull.requested).toEqual(["runs-owner"]);
-    expect(headingOf(pull)).toBe("### 👀 Waiting on @runs-owner");
-    expect(pull.comments[0]?.body).not.toContain("waits-for-threads");
-  });
-
-  it("asks at once when github-actions wrote the summary, which the app can't mark", async () => {
-    const pull = ownedPullRequest();
-    pull.refusesReviewers = ["runs-owner"];
-    await reviewedWith([], { withApp: false }, pull);
-    expect(pull.comments[0]?.login).toBe("github-actions[bot]");
-    expect(pull.requested).toEqual([]);
-    pull.refusesReviewers = [];
-    await reviewedWith([weakTest], woken, pull);
-    expect(pull.requested).toEqual(["runs-owner"]);
   });
 });

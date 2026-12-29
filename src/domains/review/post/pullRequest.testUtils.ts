@@ -70,6 +70,7 @@ export function makePullRequest() {
     /** Runs right before GitHub takes a commit, such as a push by the author. */
     onCommit: () => {},
     reactions: [] as { by: string; comment: number; content: string }[],
+    onSummary: () => {},
     onWait: () => {},
     /** Lines GitHub refuses although they look fine. */
     refusedLines: [] as number[],

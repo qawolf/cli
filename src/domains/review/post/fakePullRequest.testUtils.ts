@@ -132,6 +132,7 @@ export function connect(
     const comment = { body, id: nextId(), login };
     pull.comments.push(comment);
     allowEdits(comment);
+    pull.onSummary();
     return {
       body: { html_url: urlOf(comment.id), id: comment.id },
       status: 201,

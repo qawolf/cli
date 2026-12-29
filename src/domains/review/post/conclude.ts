@@ -19,7 +19,8 @@ import { describeReview } from "./reviewedView.js";
 import { setAutoMerge } from "./setAutoMerge.js";
 import { setLaneLabel } from "./setLaneLabel.js";
 import { settleApprovals } from "./settleApprovals.js";
-import { settleReviewer } from "./settleReviewer.js";
+import { readIfSettledMeanwhile, settleReviewer } from "./settleReviewer.js";
+import { refOf } from "./refOf.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 import { lastFixOf, openFindings, ownSuggestions } from "./updateFindings.js";
 
@@ -122,7 +123,15 @@ export async function conclude(
     toDecide,
     type: "reviewed",
   };
-  if (fix === undefined) return finish(context, inputs, { state, view });
+  if (fix === undefined) {
+    const posted = await finish(context, inputs, { state, view });
+    if (asked.suggestionsBefore === 0) return posted;
+    const settled = await readIfSettledMeanwhile(context, inputs, {
+      findings,
+      posted,
+    });
+    return settled ? conclude(context, settled, conclusion) : posted;
+  }
 
   const pushed = await pushFix(context, inputs, {
     fix,
@@ -132,15 +141,7 @@ export async function conclude(
   });
   if (pushed.type !== "refused") return pushed.outcome;
   // Without the fix the approval may be due again, so nothing read before counts.
-  const { clients, links } = context;
-  const now = required(
-    await readReviews({
-      github: clients.posting,
-      number: links.pullRequest,
-      repository: links.repository,
-    }),
-    "list the reviews",
-  );
+  const now = required(await readReviews(refOf(context)), "list the reviews");
   return conclude(
     context,
     { ...inputs, reviews: now, summary: pushed.summary },

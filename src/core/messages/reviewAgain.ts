@@ -1,4 +1,5 @@
 export const reviewAgainMessages = {
+  baseMoved: "The base changed since the review, so a new one starts.",
   cantPush:
     "The person who asked for a review can't push to this repository, so none started.",
   notAsked: "The comment doesn't ask for a review.",

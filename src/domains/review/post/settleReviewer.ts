@@ -1,5 +1,7 @@
 import type { FindingState } from "~/core/review/state.js";
+import { readReviewThreads } from "~/domains/review/pullRequest/readReviewThreads.js";
 
+import type { PostOutcome } from "./finish.js";
 import {
   askReviewer,
   type Asked,
@@ -7,13 +9,12 @@ import {
   type ReviewerPick,
 } from "./pickReviewer.js";
 import { threadOf } from "./planFindings.js";
+import { refOf } from "./refOf.js";
+import { required } from "./required.js";
 import type { PostContext, ReviewInputs } from "./types.js";
 
-const isSomeoneLeftToAsk = ({ settledOn, toAsk }: ReviewerPick) =>
-  toAsk.length > 0 || settledOn === undefined;
-
 function countOpenSuggestions(
-  { summary, threads }: ReviewInputs,
+  { summary, threads }: Pick<ReviewInputs, "summary" | "threads">,
   findings: readonly FindingState[],
 ): number {
   const postedEarlier = new Set(
@@ -44,7 +45,10 @@ export async function settleReviewer(
   },
 ): Promise<Asked & { suggestionsBefore: number }> {
   const isWaiting =
-    context.waitsForThreads && pick !== undefined && isSomeoneLeftToAsk(pick);
+    context.waitsForThreads &&
+    pick !== undefined &&
+    pick.approver === undefined &&
+    pick.toAsk.length > 0;
   const suggestionsBefore = isWaiting
     ? countOpenSuggestions(inputs, findings)
     : 0;
@@ -55,4 +59,23 @@ export async function settleReviewer(
     reviewer: firstTrusted(pick?.toAsk ?? []) ?? pick?.settledOn,
     suggestionsBefore,
   };
+}
+
+export async function readIfSettledMeanwhile(
+  context: PostContext,
+  inputs: ReviewInputs,
+  {
+    findings,
+    posted,
+  }: {
+    findings: readonly FindingState[];
+    posted: Extract<PostOutcome, { type: "posted" }>;
+  },
+): Promise<ReviewInputs | undefined> {
+  const threads = required(
+    await readReviewThreads(refOf(context)),
+    "list the review threads",
+  );
+  const now = { ...inputs, summary: posted.summary, threads };
+  return countOpenSuggestions(now, findings) === 0 ? now : undefined;
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { reviewBotLogins } from "./names.js";
 import { threadResolvedMarkerStart } from "./render/markers.js";
 import { skip } from "./skipTask.js";
 import { taskOfPullRequest } from "./taskOfPullRequest.js";
@@ -59,6 +60,7 @@ function taskOfIssueComment(payload: unknown): ReviewTask {
   if (
     sender.type === "Bot" &&
     isOurSummaryEdited &&
+    reviewBotLogins.includes(comment.user.login) &&
     comment.body.includes(threadResolvedMarkerStart)
   )
     return { pullRequest: issue.number, type: "thread-resolved" };

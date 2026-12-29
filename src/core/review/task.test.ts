@@ -140,6 +140,10 @@ describe("pickTask", () => {
     expect(pick("issue_comment", event(bot, bot, unmarked)).type).toBe("skip");
     expect(pick("issue_comment", event(person, bot, marked)).type).toBe("skip");
     expect(pick("issue_comment", event(bot, person, marked)).type).toBe("skip");
+    const otherBot = { login: "other[bot]", type: "Bot" };
+    expect(pick("issue_comment", event(otherBot, otherBot, marked)).type).toBe(
+      "skip",
+    );
   });
 
   it("takes the merge queue's commit from the workflow that started it", () => {
