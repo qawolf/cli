@@ -61,6 +61,7 @@ export async function prepareReview(
     await writeEarlierFindings(input, {
       checked: state?.checkedComments ?? [],
       conversation,
+      evidence: state?.verdict?.evidence ?? [],
       known: findings.filter((finding) => !left.includes(finding)),
       settledSince: state?.lastLook?.settledSince ?? [],
     });
