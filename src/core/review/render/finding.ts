@@ -19,7 +19,7 @@ export type ReviewAbilities = {
   suggestsEdits?: boolean;
 };
 
-const wordLimits = { blocking: 80, suggestion: 45 } as const;
+const wordLimits = { blocking: 80, suggestion: 65 } as const;
 const partLimits = { fix: 20, rule: 20, title: 12 } as const;
 const fewestWhyWords = 12;
 

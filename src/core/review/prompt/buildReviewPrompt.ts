@@ -36,7 +36,7 @@ export function buildReviewPrompt({
       ...earlierFiles(earlier),
       ...(otherComments === undefined ? [] : [otherComments]),
     ]),
-    describeRuleFiles(rules),
+    describeRuleFiles({ ...rules, comments }),
     describeHowToReview(comments),
     describeLevels(comments),
     describeLanes({ isListCut, rules }),
