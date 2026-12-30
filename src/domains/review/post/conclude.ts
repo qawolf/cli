@@ -125,7 +125,7 @@ export async function conclude(
   };
   if (fix === undefined) {
     const posted = await finish(context, inputs, { state, view });
-    if (asked.suggestionsBefore === 0) return posted;
+    if (!isDone || asked.suggestionsBefore === 0) return posted;
     const settled = await readIfSettledMeanwhile(context, inputs, {
       findings,
       posted,

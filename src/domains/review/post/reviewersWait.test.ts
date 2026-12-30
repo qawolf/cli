@@ -153,4 +153,15 @@ describe("a Slow review with open suggestions, where a resolved thread wakes it"
     expect(pull.requested).toEqual([]);
     expect(headingOf(pull)).toBe("### ❌ 1 blocking finding");
   });
+
+  it("needs no second look at the threads while a finding blocks", async () => {
+    const pull = ownedPullRequest();
+    pull.onSummary = () => {
+      pull.refusesThreadReads = true;
+    };
+    const result = { ...slowResult, findings: [twiceSaved, weakTest] };
+    const { answer } = await runPost(pull, result, woken);
+    expect(answer?.error).toBeUndefined();
+    expect(headingOf(pull)).toBe("### ❌ 1 blocking finding");
+  });
 });
