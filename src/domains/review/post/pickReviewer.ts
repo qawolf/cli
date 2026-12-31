@@ -90,6 +90,34 @@ export type Asked = {
   reviewer: SummaryReviewer | undefined;
 };
 
+async function requestOneReviewer({
+  clients,
+  handle,
+  pullRequest,
+  repositoryPath,
+  team,
+}: {
+  clients: PostContext["clients"];
+  handle: string;
+  pullRequest: number;
+  repositoryPath: string;
+  team: string | undefined;
+}) {
+  if (team !== undefined && clients.requestTeamReviewer !== undefined) {
+    const proxied = await clients.requestTeamReviewer({
+      pullNumber: pullRequest,
+      team,
+    });
+    if (proxied.type !== "unsupported") return proxied;
+  }
+  return clients.posting.request(z.unknown(), {
+    body:
+      team === undefined ? { reviewers: [handle] } : { team_reviewers: [team] },
+    method: "POST",
+    path: `${repositoryPath}/pulls/${pullRequest}/requested_reviewers`,
+  });
+}
+
 /** Requests the first one GitHub accepts, and answers who the summary should name. */
 export async function askReviewer(
   { clients, links, log, repositoryPath }: PostContext,
@@ -97,13 +125,12 @@ export async function askReviewer(
 ): Promise<Asked> {
   for (const candidate of toAsk) {
     const [, team] = candidate.handle.split("/");
-    const answer = await clients.posting.request(z.unknown(), {
-      body:
-        team === undefined
-          ? { reviewers: [candidate.handle] }
-          : { team_reviewers: [team] },
-      method: "POST",
-      path: `${repositoryPath}/pulls/${links.pullRequest}/requested_reviewers`,
+    const answer = await requestOneReviewer({
+      clients,
+      handle: candidate.handle,
+      pullRequest: links.pullRequest,
+      repositoryPath,
+      team,
     });
     if (answer.type === "ok") return { refused: false, reviewer: candidate };
     log(reviewPostMessages.reviewerRefused(candidate.handle, answer.message));

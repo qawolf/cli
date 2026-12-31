@@ -44,23 +44,58 @@ export function connectDeps(
       GITHUB_RUN_ID: "77",
       QAWOLF_MERGE_TOKEN: withMergeToken ? "merge-token" : "",
     },
-    fetch: mock((url: string) =>
-      Promise.resolve(
-        url.startsWith("https://actions.example")
-          ? Response.json({ value: "identity-token" })
-          : withApp
-            ? Response.json({
-                app: appSlug,
-                ...(approver && {
-                  approver: { app: approver, token: "approver-token" },
-                }),
-                expiresAt: "soon",
-                token: "app-token",
-                ...(isAppWokenByThreads && { wakesOnResolvedThreads: true }),
-              })
-            : Response.json({ error: "not_installed" }, { status: 404 }),
-      ),
-    ),
+    fetch: mock((url: string, init?: RequestInit) => {
+      if (url.startsWith("https://actions.example")) {
+        return Promise.resolve(Response.json({ value: "identity-token" }));
+      }
+      if (url.includes("/api/v1/code-review/team-reviewer")) {
+        if (!withApp) {
+          return Promise.resolve(
+            Response.json({ error: "not_installed" }, { status: 404 }),
+          );
+        }
+        const parsed: unknown = JSON.parse(
+          typeof init?.body === "string" ? init.body : "{}",
+        );
+        const team =
+          typeof parsed === "object" &&
+          parsed !== null &&
+          "team" in parsed &&
+          typeof parsed.team === "string"
+            ? parsed.team
+            : "";
+        const handle = `acme/${team}`;
+        if (pull.refusesReviewers.includes(handle)) {
+          return Promise.resolve(
+            Response.json(
+              {
+                error: "github_refused",
+                message: "Reviews may only be requested from collaborators.",
+              },
+              { status: 422 },
+            ),
+          );
+        }
+        pull.requested.push(handle);
+        pull.requestEvents.push({ by: `${appSlug}[bot]`, handle });
+        return Promise.resolve(
+          Response.json({ app: appSlug, requested: true }),
+        );
+      }
+      return Promise.resolve(
+        withApp
+          ? Response.json({
+              app: appSlug,
+              ...(approver && {
+                approver: { app: approver, token: "approver-token" },
+              }),
+              expiresAt: "soon",
+              token: "app-token",
+              ...(isAppWokenByThreads && { wakesOnResolvedThreads: true }),
+            })
+          : Response.json({ error: "not_installed" }, { status: 404 }),
+      );
+    }),
     makeClient: (token) =>
       ({
         "app-token": app,

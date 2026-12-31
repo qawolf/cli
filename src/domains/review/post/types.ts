@@ -7,6 +7,7 @@ import type {
   PullRequest,
   ReviewThread,
 } from "~/domains/review/pullRequest/types.js";
+import type { TeamReviewerAnswer } from "~/shell/github/requestTeamReviewer.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 
 import type { Review } from "./readReviews.js";
@@ -36,6 +37,12 @@ export type Clients = {
   posting: GitHubClient;
   /** The login's name in a check: an app's or `github-actions`. */
   postsAs: "github-actions" | ReviewApp;
+  requestTeamReviewer?:
+    | ((input: {
+        pullNumber: number;
+        team: string;
+      }) => Promise<TeamReviewerAnswer>)
+    | undefined;
   stopWaiting: () => void;
   wakesOnResolvedThreads?: boolean;
   /** The workflow's own token. The app can't read or write code, so this one does. */
