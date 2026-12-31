@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { ContextSetupOptions } from "./types.js";
+import type { ContextSetupOptions, FlowContextOptions } from "./types.js";
 
 /** Returns `basePath` for index 0; inserts `-<n>` before the extension after. */
 function indexedArtifactPath(basePath: string, index: number): string {
@@ -20,8 +20,8 @@ export function createContextArtifacts(
   contextSetup: ContextSetupOptions,
   tracePath: string | undefined,
 ): {
-  nextSetup: (overrides?: ContextSetupOptions) => {
-    setup: ContextSetupOptions;
+  nextSetup: (overrides?: ContextSetupOptions & FlowContextOptions) => {
+    setup: ContextSetupOptions & FlowContextOptions;
     index: number;
   };
   nextTracePath: (index: number) => string | undefined;
@@ -31,7 +31,9 @@ export function createContextArtifacts(
   const harPaths: string[] = [];
   const tracePaths: string[] = [];
 
-  const nextSetup = (overrides: ContextSetupOptions = {}) => {
+  const nextSetup = (
+    overrides: ContextSetupOptions & FlowContextOptions = {},
+  ) => {
     const index = contextIndex;
     contextIndex += 1;
     const setup = { ...contextSetup, ...overrides };
