@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import { reviewBotLogins } from "./names.js";
+import { threadResolvedMarkerStart } from "./render/markers.js";
+import { skip } from "./skipTask.js";
+import { taskOfPullRequest } from "./taskOfPullRequest.js";
+
 /** What one run of the workflow has to do. `prepare` and `post` both pick it from the event, so neither trusts the other. */
 export type ReviewTask =
   | {
@@ -17,6 +22,7 @@ export type ReviewTask =
       type: "fix-all";
     }
   | { pullRequest: number; type: "learn" }
+  | { pullRequest: number; type: "thread-resolved" }
   | { pullRequest: number; queueCommit: string; type: "merge-queue" }
   | { reason: string; type: "skip" };
 
@@ -26,16 +32,6 @@ export const isFixAllTicked = (summary: string) =>
   summary.includes(`- [x] ${fixAllMarker}`);
 
 const userSchema = z.object({ login: z.string(), type: z.string() });
-const pullRequestEventSchema = z.object({
-  action: z.string(),
-  pull_request: z.object({
-    draft: z.boolean(),
-    head: z.object({
-      repo: z.object({ full_name: z.string() }).nullable(),
-    }),
-    number: z.number(),
-  }),
-});
 const issueCommentEventSchema = z.object({
   action: z.string(),
   comment: z.object({ body: z.string(), id: z.number(), user: userSchema }),
@@ -55,46 +51,22 @@ const dispatchEventSchema = z.object({
   }),
 });
 
-const skip = (reason: string): ReviewTask => ({ reason, type: "skip" });
-
-const baseChangeSchema = z.object({
-  action: z.literal("edited"),
-  changes: z.object({ base: z.object({}) }),
-});
-
-export const isBaseChange = (payload: unknown) =>
-  baseChangeSchema.safeParse(payload).success;
-
-function taskOfPullRequest(payload: unknown, repository: string): ReviewTask {
-  const { action, pull_request: pullRequest } =
-    pullRequestEventSchema.parse(payload);
-  const from = pullRequest.head.repo?.full_name.toLowerCase();
-  if (from !== repository.toLowerCase())
-    return skip("The pull request is from a fork.");
-  if (action === "closed")
-    return { pullRequest: pullRequest.number, type: "learn" };
-  const isBaseChanged = isBaseChange(payload);
-  if (action === "edited" && !isBaseChanged)
-    return skip("Only the pull request's title or text changed.");
-  if (pullRequest.draft) return skip("The pull request is a draft.");
-  return {
-    isBaseChanged,
-    isWholeReviewAskedFor: false,
-    pullRequest: pullRequest.number,
-    type: "review",
-  };
-}
-
 function taskOfIssueComment(payload: unknown): ReviewTask {
   const { action, comment, issue, sender } =
     issueCommentEventSchema.parse(payload);
   if (issue.pull_request === undefined)
     return skip("The comment is on an issue, not a pull request.");
+  const isOurSummaryEdited = action === "edited" && comment.user.type === "Bot";
+  if (
+    sender.type === "Bot" &&
+    isOurSummaryEdited &&
+    reviewBotLogins.includes(comment.user.login) &&
+    comment.body.includes(threadResolvedMarkerStart)
+  )
+    return { pullRequest: issue.number, type: "thread-resolved" };
   // Our own edits of the summary would start the workflow again and again.
   if (sender.type === "Bot") return skip("A bot wrote the comment.");
-  return action === "edited" &&
-    comment.user.type === "Bot" &&
-    isFixAllTicked(comment.body)
+  return isOurSummaryEdited && isFixAllTicked(comment.body)
     ? {
         commentId: comment.id,
         pullRequest: issue.number,

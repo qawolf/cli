@@ -10,6 +10,7 @@ export type AppTokenAnswer =
       expiresAt: string;
       token: string;
       type: "app";
+      wakesOnResolvedThreads: boolean;
     }
   /** `reason` is one plain sentence for the log. It never holds a token. */
   | { reason: string; type: "unavailable" };
@@ -22,6 +23,7 @@ const tokenSchema = z.object({
   approver: z.object({ app: z.enum(reviewApps), token: secret }).optional(),
   expiresAt: z.string(),
   token: secret,
+  wakesOnResolvedThreads: z.boolean().default(false),
 });
 
 function reasonOf(status: number): string {
@@ -86,13 +88,19 @@ export async function requestAppToken({
       },
     );
     if (answer.status !== 200) return unavailable(reasonOf(answer.status));
-    const { app, approver, expiresAt, token } = tokenSchema.parse(
-      await answer.json(),
-    );
+    const { app, approver, expiresAt, token, wakesOnResolvedThreads } =
+      tokenSchema.parse(await answer.json());
     mask(token);
     if (approver !== undefined && approver.token !== token)
       mask(approver.token);
-    return { app, approver, expiresAt, token, type: "app" };
+    return {
+      app,
+      approver,
+      expiresAt,
+      token,
+      type: "app",
+      wakesOnResolvedThreads,
+    };
   } catch (error) {
     // The error's own text stays out: it could quote what was sent or answered.
     if (isTimeoutError(error))

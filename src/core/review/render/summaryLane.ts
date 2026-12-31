@@ -13,6 +13,23 @@ const whoApproves: Record<ReviewedView["approval"], string> = {
   refused: " GitHub didn’t let this review approve it, so a person has to.",
 };
 
+export const isWaitingOnSuggestions = ({
+  blocking,
+  lane,
+  reviewer,
+  suggestionsBeforeReviewer,
+}: ReviewedView): boolean =>
+  lane === "slow" &&
+  blocking.length === 0 &&
+  reviewer?.reason !== "approved" &&
+  suggestionsBeforeReviewer > 0;
+
+export function renderHowToSettle({ abilities }: ReviewedView): string {
+  return abilities.answersReplies
+    ? "Push a fix, reply to a suggestion, or resolve its thread."
+    : "Push a fix, or resolve the suggestion’s thread.";
+}
+
 export function renderLane(view: ReviewedView): string {
   const { blocking, lane, reviewer } = view;
   const reason = neutraliseLine(
@@ -29,9 +46,12 @@ export function renderLane(view: ReviewedView): string {
         : `**Fast:** no reviewer needed ${once}`;
     return `**Fast:** ${endSentence(reason)}${whoApproves[view.approval]}${merges}`;
   }
-  if (blocking.length > 0) {
-    const who = reviewer ? quietMention(reviewer.handle) : "a person";
+  const who = reviewer ? quietMention(reviewer.handle) : "a person";
+  if (blocking.length > 0)
     return `**Slow:** ${reason}, so ${who} reviews it ${once}`;
+  if (isWaitingOnSuggestions(view)) {
+    const isOne = view.suggestionsBeforeReviewer === 1;
+    return `**Slow:** ${reason}, so ${who} reviews it once ${isOne ? "this suggestion is" : "these suggestions are"} settled.${merges}`;
   }
   const risk =
     view.risk === undefined || reviewer?.reason === "approved"

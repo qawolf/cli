@@ -35,6 +35,7 @@ type PostFlags = {
   keyProblem?: string;
   mergeBase?: string;
   result: string;
+  wakesOnResolvedThreads?: boolean;
 };
 
 export function registerReviewCommand(
@@ -119,6 +120,10 @@ Examples:
     .option("--key-problem <problem>", "Why the agent's key didn't work")
     .option("--no-approve", "Never approve the pull request")
     .option("--no-fix", "Never push a fix to the pull request")
+    .option(
+      "--wakes-on-resolved-threads",
+      "This workflow runs again when a thread is resolved",
+    )
     .action(({ result, ...flags }: PostFlags, command: Command) =>
       withContext(signals, (ctx) =>
         handleReviewPost(

@@ -62,6 +62,8 @@ function answerGraphql(pull: FakePullRequest, body: unknown, actor: string) {
       body: { data: { repository: { pullRequest: { mergeQueueEntry } } } },
     };
   }
+  if (pull.refusesThreadReads)
+    return { body: { message: "Not Found" }, status: 404 };
   const nodes = pull.threads.map((thread) => ({
     comments: {
       nodes: [thread, ...thread.replies].map(({ body: text, id, login }) => ({

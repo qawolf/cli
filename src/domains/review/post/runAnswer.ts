@@ -54,7 +54,7 @@ export async function runAnswer({
   task,
   ...input
 }: RunInput & {
-  task: Extract<ReviewTask, { type: "fix-all" | "reply" }>;
+  task: Extract<ReviewTask, { type: "fix-all" | "reply" | "thread-resolved" }>;
 }): Promise<string> {
   const opened = await openRun(
     input,
@@ -92,7 +92,16 @@ export async function runAnswer({
     readAnswers: () => readAnswers(input),
     review,
   };
-  return task.type === "reply"
-    ? postReply(request, task.commentId)
-    : postFixAll(request, task);
+  switch (task.type) {
+    case "reply":
+      return postReply(request, task.commentId);
+    case "fix-all":
+      return postFixAll(request, task);
+    case "thread-resolved": {
+      const outcome = await request.concludeWith({ findings: review.findings });
+      return outcome.type === "moved"
+        ? outcome.reason
+        : reviewPostMessages.posted(outcome.heading, outcome.url);
+    }
+  }
 }

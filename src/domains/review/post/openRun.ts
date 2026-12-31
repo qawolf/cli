@@ -19,6 +19,7 @@ export type ReviewPostOptions = {
   keyProblem?: string;
   mergeBase?: string;
   resultFile: string;
+  wakesOnResolvedThreads?: boolean;
 };
 
 export type RunInput = Pick<PostContext, "log" | "reportProblem"> & {
@@ -38,12 +39,26 @@ type OpenRun =
       type: "open";
     };
 
+function isWokenByThreads(
+  { postsAs, wakesOnResolvedThreads = false }: Clients,
+  summary: ReviewInputs["summary"],
+): boolean {
+  const canAppEditSummary =
+    summary === undefined || summary.authorLogin === `${postsAs}[bot]`;
+  return wakesOnResolvedThreads && canAppEditSummary;
+}
+
 /** Reads the pull request, as long as it is still the change the agent read. */
 export async function openRun(
   {
     clients,
     log,
-    options: { fix, headSha: reviewed, mergeBase: reviewedBase },
+    options: {
+      fix,
+      headSha: reviewed,
+      mergeBase: reviewedBase,
+      wakesOnResolvedThreads = false,
+    },
     reportProblem,
     run: { repository, runUrl, serverUrl },
   }: RunInput,
@@ -64,6 +79,7 @@ export async function openRun(
     whyMoved({ clients, headSha, mergeBase, pullRequest, repository });
   const reason = await moveOf(found);
   if (reason !== undefined) return { reason, type: "moved" };
+  const inputs = await readInputs(ref, found, others);
   const fixer = fix ? clients.workflow : undefined;
   return {
     context: {
@@ -83,8 +99,10 @@ export async function openRun(
       reportProblem,
       repositoryPath: `/repos/${repository}`,
       runUrl,
+      waitsForThreads:
+        wakesOnResolvedThreads && isWokenByThreads(clients, inputs.summary),
     },
-    inputs: await readInputs(ref, found, others),
+    inputs,
     readMove: async () => moveOf(await read()),
     type: "open",
   };

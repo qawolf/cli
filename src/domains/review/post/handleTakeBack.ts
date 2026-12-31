@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { errorMessage } from "~/core/errors.js";
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
-import { isBaseChange } from "~/core/review/task.js";
+import { isBaseChange } from "~/core/review/taskOfPullRequest.js";
 import type { CommandContext, CommandResult } from "~/shell/commandContext.js";
 import { exitCodes } from "~/shell/exit.js";
 

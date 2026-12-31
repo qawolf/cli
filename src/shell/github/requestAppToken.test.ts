@@ -38,6 +38,7 @@ describe("requestAppToken", () => {
       expiresAt: "2026-12-22T04:10:00Z",
       token: "ghs_1",
       type: "app",
+      wakesOnResolvedThreads: false,
     });
     expect(masked).toEqual(["identity-secret", "ghs_1"]);
     expect(fetch.mock.calls[0]?.[0]).toBe(
@@ -62,6 +63,19 @@ describe("requestAppToken", () => {
         }),
     ]);
     expect(answer).toMatchObject({ app: "qa-wolf-code", token: "ghs_1" });
+  });
+
+  it("says when a resolved thread wakes the review", async () => {
+    const { answer } = await request([
+      identity,
+      () =>
+        Response.json({
+          expiresAt: "2026-12-22T04:10:00Z",
+          token: "ghs_1",
+          wakesOnResolvedThreads: true,
+        }),
+    ]);
+    expect(answer).toMatchObject({ wakesOnResolvedThreads: true });
   });
 
   it("hides the token of the app that approves too", async () => {

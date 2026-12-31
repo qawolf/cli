@@ -15,6 +15,7 @@ const commentSchema = z.object({
 
 /** The one comment the review keeps up to date on a pull request. */
 export type Summary = {
+  authorLogin: string | undefined;
   body: string;
   commentId: number;
   /** Undefined when the hidden block is missing or broken. */
@@ -56,6 +57,7 @@ export async function readSummary({
   if (!ours?.body) return { data: undefined, type: "ok" };
   return {
     data: {
+      authorLogin: ours.user?.login,
       body: ours.body,
       commentId: ours.id,
       state: readStateBlock(ours.body),

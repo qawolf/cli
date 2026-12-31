@@ -13,6 +13,7 @@ export function connectDeps(
     approver,
     appSlug = "qa-wolf",
     event,
+    isAppWokenByThreads = false,
     withApp,
     withMergeToken = false,
     withWorkflowToken = true,
@@ -20,6 +21,7 @@ export function connectDeps(
     approver?: ReviewApp | undefined;
     appSlug?: ReviewApp | undefined;
     event: string;
+    isAppWokenByThreads?: boolean | undefined;
     withApp: boolean;
     withMergeToken?: boolean;
     withWorkflowToken?: boolean;
@@ -54,6 +56,7 @@ export function connectDeps(
                 }),
                 expiresAt: "soon",
                 token: "app-token",
+                ...(isAppWokenByThreads && { wakesOnResolvedThreads: true }),
               })
             : Response.json({ error: "not_installed" }, { status: 404 }),
       ),

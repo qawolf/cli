@@ -22,6 +22,11 @@ export function agentTaskOf(
       return task;
     case "skip":
       return { reason: task.reason, type: "nothing" };
+    case "thread-resolved":
+      return {
+        reason: "A resolved thread changes nothing in the code.",
+        type: "nothing",
+      };
     case "merge-queue":
       return {
         reason: "The merge queue reuses the pull request's own result.",

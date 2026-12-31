@@ -3,9 +3,18 @@ import { type ReviewState, renderStateBlock } from "~/core/review/state.js";
 
 import { headingOf } from "./heading.js";
 import { shortCommit } from "./links.js";
-import { answersReviewRequestsMarker, summaryMarker } from "./markers.js";
+import {
+  answersReviewRequestsMarker,
+  summaryMarker,
+  waitsForThreadsMarker,
+} from "./markers.js";
 import { renderBugs, renderEvidence } from "./summaryEvidence.js";
-import { renderLane, renderReviewer } from "./summaryLane.js";
+import {
+  isWaitingOnSuggestions,
+  renderHowToSettle,
+  renderLane,
+  renderReviewer,
+} from "./summaryLane.js";
 import { renderNotices } from "./summaryNotices.js";
 import {
   renderDecisions,
@@ -21,8 +30,12 @@ function partsOfReviewed(
   links: SummaryLinks,
 ): (string | undefined)[] {
   const { abilities, blocking, isRestUnseen, lane, reviewer } = view;
+  const isSuggestionsTurn = isWaitingOnSuggestions(view);
   const isReviewersTurn =
-    lane === "slow" && blocking.length === 0 && reviewer?.reason !== "approved";
+    lane === "slow" &&
+    blocking.length === 0 &&
+    reviewer?.reason !== "approved" &&
+    !isSuggestionsTurn;
   const howToAnswer =
     abilities.answersReplies && blocking.length > 0
       ? " Reply to a finding to answer or disagree."
@@ -37,6 +50,7 @@ function partsOfReviewed(
     renderBugs(view),
     renderFixAll(view),
     isRestUnseen ? undefined : renderLane(view),
+    isSuggestionsTurn ? renderHowToSettle(view) : undefined,
     renderDecisions(view, links),
     ...(isReviewersTurn
       ? [renderReviewer(view), renderWhereToLook(view, links)]
@@ -84,6 +98,9 @@ export function renderSummary({
     `${summaryMarker}\n### ${icon} ${text}`,
     ...partsOf(view, links),
     answersReviewRequestsMarker,
+    view.type === "reviewed" && isWaitingOnSuggestions(view)
+      ? waitsForThreadsMarker
+      : undefined,
     renderStateBlock(state),
   ]
     .filter((part) => part !== undefined)

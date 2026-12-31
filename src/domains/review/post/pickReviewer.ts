@@ -85,7 +85,7 @@ export const firstTrusted = (
 ): SummaryReviewer | undefined =>
   owners.find(({ reason }) => reason !== "named");
 
-type Asked = {
+export type Asked = {
   refused: boolean;
   reviewer: SummaryReviewer | undefined;
 };

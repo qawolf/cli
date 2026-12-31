@@ -37,6 +37,7 @@ export type Clients = {
   /** The login's name in a check: an app's or `github-actions`. */
   postsAs: "github-actions" | ReviewApp;
   stopWaiting: () => void;
+  wakesOnResolvedThreads?: boolean;
   /** The workflow's own token. The app can't read or write code, so this one does. */
   workflow: GitHubClient | undefined;
 };
@@ -55,4 +56,5 @@ export type PostContext = {
   /** `/repos/owner/name` */
   repositoryPath: string;
   runUrl: string;
+  waitsForThreads: boolean;
 };

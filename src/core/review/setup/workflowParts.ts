@@ -1,4 +1,5 @@
 import { reviewWorkflowFileName } from "~/core/review/names.js";
+import { threadResolvedMarkerStart } from "~/core/review/render/markers.js";
 import { fixAllMarker, wholeReviewInput } from "~/core/review/task.js";
 
 import { setupNode } from "./actionPins.js";
@@ -46,6 +47,10 @@ export const reviewFilter = `      (github.event_name == 'pull_request_target' &
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
       github.event.sender.type != 'Bot' && github.event.comment.user.type == 'Bot' &&
       contains(github.event.comment.body, '- [x] ${fixAllMarker}'))`;
+
+export const isThreadResolved = `(github.event_name == 'issue_comment' && github.event.action == 'edited' &&
+      github.event.sender.type == 'Bot' && github.event.comment.user.type == 'Bot' &&
+      contains(github.event.comment.body, '${threadResolvedMarkerStart}'))`;
 
 export const renderStartJob = (
   defaultBranch: string,

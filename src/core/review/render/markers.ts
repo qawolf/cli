@@ -3,6 +3,10 @@ export const summaryMarker = "<!-- qawolf-code-review -->";
 export const answersReviewRequestsMarker =
   "<!-- qawolf-code-review-answers-requests -->";
 export const settledMarker = "<!-- qawolf-code-review-settled -->";
+export const waitsForThreadsMarker =
+  "<!-- qawolf-code-review-waits-for-threads -->";
+export const threadResolvedMarkerStart =
+  "<!-- qawolf-code-review-waits-for-threads resolved:";
 export const approvalMarker = "<!-- qawolf-code-review-approval -->";
 
 export function findingMarkerOf(id: string): string {

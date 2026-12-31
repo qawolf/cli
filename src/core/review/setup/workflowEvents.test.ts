@@ -88,6 +88,17 @@ const commented = (body: string, change: Context = {}) =>
     sender: person,
     ...change,
   });
+const summaryMarked = (mark: string, sender = { type: "Bot" }) =>
+  github("issue_comment", {
+    action: "edited",
+    comment: {
+      body: `<!-- qawolf-code-review-waits-for-threads${mark} -->`,
+      user: { type: "Bot" },
+    },
+    issue: { pull_request: {} },
+    sender,
+  });
+const threadResolved = summaryMarked(" resolved:41");
 const askedAgain = commented("@qawolf review again");
 const queued = {
   ...github("workflow_dispatch"),
@@ -106,6 +117,7 @@ describe("which jobs run", () => {
     ["a ticked box", edited("x"), true],
     ["a box that isn't ticked", edited(" "), false],
     ["our own edit", edited("x", { type: "Bot" }), false],
+    ["a resolved thread", threadResolved, false],
     ["a comment that asks for a review", askedAgain, false],
     ["a run by hand", github("workflow_dispatch"), true],
     ["a commit in the merge queue", queued, false],
@@ -143,6 +155,13 @@ describe("which jobs run", () => {
     ["nothing to do", { ...opened(), ...reviewed("false") }, false],
     ["a review that failed", { ...opened(), ...reviewed("", "failure") }, true],
     ["a commit in the merge queue", { ...queued, ...skipped }, true],
+    ["a resolved thread", { ...threadResolved, ...skipped }, true],
+    ["our own edit", { ...summaryMarked(""), ...skipped }, false],
+    [
+      "a person's edit of a marked summary",
+      { ...summaryMarked(" resolved:41", person), ...skipped },
+      false,
+    ],
     [
       "a rule the team decided on",
       {

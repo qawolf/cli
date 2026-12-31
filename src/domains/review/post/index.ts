@@ -10,6 +10,7 @@ import { writeWorkflowLine } from "~/shell/github/writeWorkflowLine.js";
 import { getClients } from "./getClients.js";
 import { postLessons } from "./postLessons.js";
 import { postMergeQueue } from "./postMergeQueue.js";
+import { postThreadResolved } from "./postThreadResolved.js";
 import { readRun } from "./readRun.js";
 import { PostingError } from "./required.js";
 import type { ReviewPostOptions } from "./openRun.js";
@@ -70,7 +71,9 @@ async function postTask(
 
   // Empty when the review job failed before it knew which commit to read.
   const isKnown = isCommit(options.headSha);
-  const mayBeEmpty = task.type === "review" && options.headSha === "";
+  const mayBeEmpty =
+    task.type === "thread-resolved" ||
+    (task.type === "review" && options.headSha === "");
   const isAboutCommit = task.type !== "learn" && task.type !== "merge-queue";
   if (isAboutCommit && !isKnown && !mayBeEmpty)
     throw new PostingError(reviewPostMessages.badHeadSha);
@@ -90,6 +93,10 @@ async function postTask(
     return answer(await postMergeQueue({ ...shared, ...task }));
   if (task.type === "learn")
     return answer(await postLessons({ ...shared, ...options, ...task }));
+  if (task.type === "thread-resolved") {
+    const input = { ...shared, options, run };
+    return answer(await postThreadResolved(input, task.pullRequest));
+  }
   if (task.type !== "review")
     return answer(await runAnswer({ ...shared, options, run, task }));
   const outcome = await runReview({ ...shared, ...task, options, run });
