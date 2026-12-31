@@ -121,4 +121,24 @@ describe("who a Slow review asks", () => {
       "### 👀 Waiting on @riley",
     );
   });
+
+  it("requests a team owner through the QA Wolf app proxy", async () => {
+    const pull = makePullRequest();
+    pull.codeowners = "* @acme/wizards";
+    await runPost(pull, slow, { appSlug: "qa-wolf-code" });
+    expect(pull.requested).toEqual(["acme/wizards"]);
+    expect(pull.requestEvents).toEqual([
+      { by: "qa-wolf-code[bot]", handle: "acme/wizards" },
+    ]);
+  });
+
+  it("falls back to direct team reviewer requests when no QA Wolf app token is used", async () => {
+    const pull = makePullRequest();
+    pull.codeowners = "* @acme/wizards";
+    await runPost(pull, slow, { withApp: false });
+    expect(pull.requested).toEqual(["acme/wizards"]);
+    expect(pull.requestEvents).toEqual([
+      { by: "github-actions[bot]", handle: "acme/wizards" },
+    ]);
+  });
 });

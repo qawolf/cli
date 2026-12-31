@@ -2,6 +2,7 @@ import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import { mergeTokenName } from "~/core/review/names.js";
 import type { WaitingTime } from "~/shell/github/rateLimit.js";
 import { requestAppToken } from "~/shell/github/requestAppToken.js";
+import { requestTeamReviewer } from "~/shell/github/requestTeamReviewer.js";
 import type { GitHubClient } from "~/shell/github/types.js";
 
 import { PostingError } from "./required.js";
@@ -56,6 +57,16 @@ export async function getClients({
       merge,
       posting: makeClient(answer.token),
       postsAs: answer.app,
+      requestTeamReviewer: ({ pullNumber, team }) =>
+        requestTeamReviewer({
+          apexUrl,
+          env,
+          fetch,
+          mask,
+          pullNumber,
+          team,
+          waitingTime,
+        }),
       stopWaiting,
       wakesOnResolvedThreads: answer.wakesOnResolvedThreads,
       workflow,

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { isTimeoutError } from "~/core/errors.js";
 import { type ReviewApp, reviewApps } from "~/core/review/names.js";
 
+import { requestActionsIdentity } from "./requestActionsIdentity.js";
+
 export type AppTokenAnswer =
   | {
       app: ReviewApp;
@@ -15,9 +17,7 @@ export type AppTokenAnswer =
   /** `reason` is one plain sentence for the log. It never holds a token. */
   | { reason: string; type: "unavailable" };
 
-const audience = "https://app.qawolf.com";
 const secret = z.string().regex(/^\S+$/);
-const identitySchema = z.object({ value: secret });
 const tokenSchema = z.object({
   app: z.enum(reviewApps).default("qa-wolf"),
   approver: z.object({ app: z.enum(reviewApps), token: secret }).optional(),
@@ -55,34 +55,20 @@ export async function requestAppToken({
     reason,
     type: "unavailable",
   });
-  const requestUrl = env["ACTIONS_ID_TOKEN_REQUEST_URL"];
-  const requestToken = env["ACTIONS_ID_TOKEN_REQUEST_TOKEN"];
-  if (!requestUrl || !requestToken)
-    return unavailable(
-      "This job can't prove to QA Wolf who it is. Give it the permission id-token: write.",
-    );
+  const signal = AbortSignal.timeout(timeoutMs);
+  const identityAnswer = await requestActionsIdentity({
+    env,
+    fetch,
+    mask,
+    signal,
+  });
+  if (identityAnswer.type === "unavailable") return identityAnswer;
 
-  let asking = "GitHub";
   try {
-    const signal = AbortSignal.timeout(timeoutMs);
-    const url = new URL(requestUrl);
-    url.searchParams.set("audience", audience);
-    const proof = await fetch(url.href, {
-      headers: { Authorization: `Bearer ${requestToken}` },
-      signal,
-    });
-    if (!proof.ok)
-      return unavailable(
-        `GitHub gave this run no identity token (HTTP ${proof.status}).`,
-      );
-    const identity = identitySchema.parse(await proof.json()).value;
-    mask(identity);
-
-    asking = "QA Wolf";
     const answer = await fetch(
       `${apexUrl}/api/v1/code-review/token?accepts=qa-wolf-code`,
       {
-        headers: { Authorization: `Bearer ${identity}` },
+        headers: { Authorization: `Bearer ${identityAnswer.identity}` },
         method: "POST",
         signal,
       },
@@ -102,13 +88,12 @@ export async function requestAppToken({
       wakesOnResolvedThreads,
     };
   } catch (error) {
-    // The error's own text stays out: it could quote what was sent or answered.
     if (isTimeoutError(error))
-      return unavailable(`${asking} did not answer in time.`);
+      return unavailable("QA Wolf did not answer in time.");
     return unavailable(
       error instanceof z.ZodError || error instanceof SyntaxError
-        ? `${asking} answered something unexpected.`
-        : `${asking} could not be reached.`,
+        ? "QA Wolf answered something unexpected."
+        : "QA Wolf could not be reached.",
     );
   }
 }
