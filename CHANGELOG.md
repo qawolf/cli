@@ -1,5 +1,12 @@
 # @qawolf/cli
 
+## 2.35.3
+
+### Patch Changes
+
+- 62f26ed: QA Wolf Code Review now requests GitHub team reviewers through the QA Wolf backend so team requests succeed when QA Wolf Code is installed, without exposing an organization-wide `members: read` token to workflow runs.
+- b03307b: QA Wolf Code Review now selects calibrated prompt rules based on the configured model. Claude models use recall-preserving rules with root-cause deduplication, Astra uses serious-harm OpenAI rules, and Sol and other models keep the precision-focused universal prompt.
+
 ## 2.35.2
 
 ### Patch Changes
