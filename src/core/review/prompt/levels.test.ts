@@ -1,9 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
-import { describeLevels } from "./levels.js";
+import type { Comments } from "~/core/review/comments.js";
 
-const linesOf = (comments: Parameters<typeof describeLevels>[0]) => {
-  const lines = describeLevels(comments);
+import { describeLevels } from "./levels.js";
+import type { PromptProfile } from "./profile.js";
+
+const linesOf = (comments: Comments, profile?: PromptProfile) => {
+  const lines = describeLevels({ comments, profile });
   const about = (start: string) =>
     lines.find((line) => line.startsWith(`- ${start}`));
   return {
@@ -24,7 +27,7 @@ describe("describeLevels", () => {
   it.each(["all", "blocking", "bugs"] as const)(
     "accepts realistic external triggers without in-repo tests and checks sibling code with `%s`",
     (comments) => {
-      const text = describeLevels(comments).join("\n");
+      const text = describeLevels({ comments }).join("\n");
       expect(text).toContain(
         "even when no test in this repository exercises them.",
       );
@@ -47,7 +50,7 @@ describe("describeLevels", () => {
   );
 
   it("lists style, rule-only, still-does-its-job, and intentional behavior under nitpicks", () => {
-    const kinds = describeLevels("bugs").filter((line) =>
+    const kinds = describeLevels({ comments: "bugs" }).filter((line) =>
       line.startsWith("  - "),
     );
     expect(kinds).toHaveLength(4);

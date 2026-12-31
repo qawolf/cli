@@ -14,19 +14,13 @@ import { recoverFindings } from "~/domains/review/pullRequest/recoverFindings.js
 import { writeEarlierFindings } from "./earlierReview.js";
 import { readConversation } from "./readConversation.js";
 import { skipped } from "./skipped.js";
-import type { Prepared, PrepareInput } from "./types.js";
+import type { Prepared, PrepareInput, ReviewOptions } from "./types.js";
 import { hasNewsSince, writeChangeSince } from "./writeChangeSince.js";
 import { readOpenPullRequest, writeCode } from "./writeCode.js";
 
-type ReviewOptions = {
-  isBaseChanged: boolean;
-  isWholeReviewAskedFor: boolean;
-  skill: string;
-};
-
 export async function prepareReview(
   input: PrepareInput,
-  { isBaseChanged, isWholeReviewAskedFor, skill }: ReviewOptions,
+  { isBaseChanged, isWholeReviewAskedFor, profile, skill }: ReviewOptions,
 ): Promise<Prepared> {
   const { folder, ref, runner } = input;
   const read = await readOpenPullRequest(ref);
@@ -70,6 +64,7 @@ export async function prepareReview(
     comments: chooseComments(skill),
     earlier,
     otherComments,
+    profile,
   };
   const shared = { headSha, mergeBase, resultFile: written.files.result };
   const ready = { ...shared, type: "ready" } as const;

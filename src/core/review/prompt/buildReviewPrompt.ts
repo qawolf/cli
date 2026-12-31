@@ -22,6 +22,7 @@ export function buildReviewPrompt({
   files,
   isListCut,
   otherComments,
+  profile = "universal",
   rules,
   subject,
 }: ReviewPromptInput): string {
@@ -37,14 +38,14 @@ export function buildReviewPrompt({
       ...(otherComments === undefined ? [] : [otherComments]),
     ]),
     describeRuleFiles({ ...rules, comments }),
-    describeHowToReview(comments),
-    describeLevels(comments),
+    describeHowToReview({ comments, profile }),
+    describeLevels({ comments, profile }),
     describeLanes({ isListCut, rules }),
     ...describeEarlierFindings(earlier),
     ...(otherComments === undefined
       ? []
       : [describeOtherComments(otherComments)]),
     describeResult(files.result),
-    describeLastCheck(files.result),
+    describeLastCheck({ profile, resultFile: files.result }),
   ]);
 }
