@@ -1,5 +1,11 @@
 # @qawolf/cli
 
+## 2.35.2
+
+### Patch Changes
+
+- 7520c6f: QA Wolf Code Review now asks a reviewer only once its own suggestions are settled, and it notices by itself when you resolve their threads. This needs the review workflow of this version, and a QA Wolf app that receives review thread events. Without them, it asks the reviewer right away, as before.
+
 ## 2.35.1
 
 ### Patch Changes
