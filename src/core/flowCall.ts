@@ -22,7 +22,12 @@ const wordChar = /\w/;
 function readTargetValue(source: string, start: number): TargetRead {
   if (source.charAt(start) === "[") {
     const targets = readStringList(source, start);
-    return targets ? { targets } : undefined;
+    if (targets === undefined) return undefined;
+    // A list with one entry is the same as that target alone.
+    const [first, ...rest] = targets;
+    return first !== undefined && rest.length === 0
+      ? { target: first }
+      : { targets };
   }
   const target = readStringLiteral(source, start)?.value;
   return target === undefined ? undefined : { target };
