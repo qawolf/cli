@@ -58,7 +58,15 @@ export async function getClients({
       posting: makeClient(answer.token),
       postsAs: answer.app,
       requestTeamReviewer: ({ pullNumber, team }) =>
-        requestTeamReviewer({ apexUrl, env, fetch, mask, pullNumber, team }),
+        requestTeamReviewer({
+          apexUrl,
+          env,
+          fetch,
+          mask,
+          pullNumber,
+          team,
+          waitingTime,
+        }),
       stopWaiting,
       wakesOnResolvedThreads: answer.wakesOnResolvedThreads,
       workflow,

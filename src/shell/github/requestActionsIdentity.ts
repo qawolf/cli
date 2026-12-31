@@ -6,7 +6,7 @@ const audience = "https://app.qawolf.com";
 const secret = z.string().regex(/^\S+$/);
 const identitySchema = z.object({ value: secret });
 
-export type ActionsIdentityAnswer =
+type ActionsIdentityAnswer =
   | { identity: string; type: "ok" }
   | { reason: string; type: "unavailable" };
 

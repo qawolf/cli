@@ -79,6 +79,43 @@ describe("requestTeamReviewer", () => {
     expect(noOidc.answer).toEqual({ type: "unsupported" });
   });
 
+  it("waits and retries on HTTP 429 when Retry-After fits in waitingTime", async () => {
+    const waited: number[] = [];
+    const waitingTime = { leftMs: 10_000 };
+    const fetch = mock(() => {
+      const next = responses.shift();
+      return Promise.resolve(next ? next() : Response.error());
+    });
+    const responses = [
+      identity,
+      () =>
+        Response.json(
+          { error: "rate_limited", message: "Too many calls." },
+          { headers: { "Retry-After": "2" }, status: 429 },
+        ),
+      identity,
+      () => Response.json({ app: "qa-wolf-code", requested: true }),
+    ];
+
+    const answer = await requestTeamReviewer({
+      apexUrl: "https://app.qawolf.com",
+      env,
+      fetch,
+      mask: () => undefined,
+      pullNumber: 42,
+      sleep: async (ms) => {
+        waited.push(ms);
+      },
+      team: "wizards",
+      timeoutMs: 20,
+      waitingTime,
+    });
+
+    expect(answer).toEqual({ type: "ok" });
+    expect(waited).toEqual([2000]);
+    expect(waitingTime.leftMs).toBe(8000);
+  });
+
   it("returns status 0 on timeout or network failure", async () => {
     const never = ({ signal }: RequestInit) =>
       new Promise<Response>((_, reject) => {

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { reviewPostMessages } from "~/core/messages/reviewPost.js";
 import type { SummaryReviewer } from "~/core/review/render/summaryView.js";
+import { rateLimitedStatus } from "~/shell/github/rateLimit.js";
 
 import {
   chooseOwner,
@@ -135,7 +136,12 @@ export async function askReviewer(
     if (answer.type === "ok") return { refused: false, reviewer: candidate };
     log(reviewPostMessages.reviewerRefused(candidate.handle, answer.message));
     // It may have worked, so nobody else is asked in the same run.
-    if (answer.status === 0 || answer.status >= 500) break;
+    if (
+      answer.status === 0 ||
+      answer.status === rateLimitedStatus ||
+      answer.status >= 500
+    )
+      break;
   }
   if (settledOn) return { refused: false, reviewer: settledOn };
   // A name from the agent that GitHub never accepted could be anyone, so it isn't mentioned.
