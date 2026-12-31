@@ -23,10 +23,11 @@ environment variable (or stored credentials from `qawolf auth login`).
 their table entry notes a flag that switches them to `read`.
 Verify with `qawolf auth whoami`. Never print or log the key.
 
-A team API key in the environment is the whole credential, including for the
-`runner` group. Nothing needs a browser login, a session token or a held
-connection, so a sandbox that can set one environment variable and make
-requests to one host can do everything below.
+A team API key in the environment is the whole credential for most commands,
+including the `runner` group. Two exceptions require a signed-in user session
+or user API key: the `member` commands and `loop takeOwnership`. Nothing else
+needs a browser login, a session token, or a held connection, so a sandbox that
+sets one environment variable and reaches one host can run the rest.
 
 Commands use `https://app.qawolf.com` by default. Set `QAWOLF_HOST_URL` to
 target another deployment host, for example
@@ -316,7 +317,6 @@ to filter `flow.list` or `issue.find` by `teamIds`, use
 | `qawolf runner terminate` | write | End an interactive runner, and the pod it runs on with it |
 | `qawolf skill get` | read | Read a QA Wolf skill: the instructions a coding agent follows for one kind of QA Wolf work. The reply carries the skill's SKILL.md and every file under its references directory, so nothing else has to be fetched for it. Read the skill before starting the work it covers and follow it. A link in the reply of the form ../<skill>/SKILL.md names another skill, which this call reads by that name. |
 | `qawolf skill list` | read | List the QA Wolf skills, each with its name and the description that says when to use it. A skill is the instructions a coding agent follows for one kind of QA Wolf work, such as onboarding an application, creating a flow, repairing a failing flow, or setting up triggers. Call this before any QA Wolf work, pick the skill whose description matches the request, and read it with skill.get. |
-| `qawolf slack addReaction` | write | Add an emoji reaction to a Slack message, or to a bug's Slack post by the bug's issue ID. Answers already-added when QA Wolf already reacted with that emoji. A refusal adds nothing and says why. |
 | `qawolf tag create` | write | Create a tag on the caller's team. Tags select flows in run.create. |
 | `qawolf tag list` | read | List the team's tags, alphabetical by name. Tag names select flows in run.create. |
 | `qawolf team addMembers` | write | Add people to a team, each by email or by name. A team is a group of people in one workspace that owns flows, bug reports and blockers. It is not the workspace, which other calls sometimes call the team. Slack groups and Linear teams are added in the app. A person or a workspace API key can change a team. An organization API key is refused. |

@@ -342,7 +342,7 @@ exports[`generated command surface matches the flags generated from the installe
     "--issue-id <value> (string, required)",
   ],
   "issue reopen": [
-    "--is-auto-close-enabled (boolean, required)",
+    "--is-auto-close-enabled | --no-is-auto-close-enabled (boolean, required)",
     "--issue-id <value> (string, required)",
   ],
   "issue requestFix": [
@@ -358,7 +358,7 @@ exports[`generated command surface matches the flags generated from the installe
   "issue update": [
     "--assignee <value> (string)",
     "--description <value> (string)",
-    "--is-auto-close-enabled (boolean)",
+    "--is-auto-close-enabled | --no-is-auto-close-enabled (boolean)",
     "--issue-id <value> (string, required)",
     "--name <value> (string)",
     "--priority <value> (string)",
@@ -741,14 +741,6 @@ exports[`generated command surface matches the flags generated from the installe
     "--name <value> (string, required)",
   ],
   "skill list": [],
-  "slack addReaction": [
-    "--emoji <value> (string, required)",
-    "--target-channel-id <value> (string)",
-    "--target-message-id <value> (string)",
-    "--target-type <value> (string, required)",
-    "--target-issue-id <value> (string)",
-    "--workspace-id <value> (string)",
-  ],
   "tag create": [
     "--name <value> (string, required)",
     "--workspace-id <value> (string)",
@@ -766,7 +758,7 @@ exports[`generated command surface matches the flags generated from the installe
     "--members <values...> (string-array, required)",
   ],
   "team configureAutomaticTeams": [
-    "--enabled (boolean, required)",
+    "--enabled | --no-enabled (boolean, required)",
     "--workspace-id <value> (string)",
   ],
   "team create": [
