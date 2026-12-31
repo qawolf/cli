@@ -22,6 +22,7 @@ export function buildSecondLookPrompt({
   files,
   isListCut,
   otherComments,
+  profile = "universal",
   rules,
   secondLook: { changesSince, isSmallPush, previousLane },
   subject,
@@ -66,9 +67,9 @@ export function buildSecondLookPrompt({
       "When the patch ends with a list of files that the base branch changed too, read those files. Check that what this pull request does there still works with what came in. A problem between the two counts as coming from these changes.",
     ],
     isSmallPush
-      ? describeHowToCheckSmallPush(comments)
-      : describeHowToReview(comments),
-    describeLevels(comments),
+      ? describeHowToCheckSmallPush({ comments, profile })
+      : describeHowToReview({ comments, profile }),
+    describeLevels({ comments, profile }),
     describeLanes({ isListCut, rules }),
     [
       `Pick the lane for the whole pull request, not only for the new commits.${previousLane === undefined ? "" : ` Last time it was \`${previousLane}\`.`} Change it only when the rules give another answer now: the new commits changed that, the team changed its rules, or it was slow because of a finding.`,
@@ -82,6 +83,6 @@ export function buildSecondLookPrompt({
       "Write `evidence` in full, also when nothing in it changed. Without it, the list from last time stays, and a rule in it that needs a person keeps the pull request slow.",
     ],
     describeResult(files.result),
-    describeLastCheck(files.result),
+    describeLastCheck({ profile, resultFile: files.result }),
   ]);
 }

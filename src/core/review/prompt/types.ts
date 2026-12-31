@@ -1,6 +1,8 @@
 import type { Comments } from "~/core/review/comments.js";
 import type { Lane } from "~/core/review/result.js";
 
+import type { PromptProfile } from "./profile.js";
+
 /** Where the agent finds each thing. Every path is absolute. */
 export type PromptFiles = {
   changedFiles: string;
@@ -28,6 +30,7 @@ export type ReviewPromptInput = {
   files: PromptFiles;
   isListCut: boolean;
   otherComments?: string | undefined;
+  profile?: PromptProfile | undefined;
   rules: RuleFiles;
   /** Such as `pull request #12 in acme/shop`. Never the author's words. */
   subject: string;

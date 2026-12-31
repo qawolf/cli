@@ -1,15 +1,12 @@
 import type { Comments } from "~/core/review/comments.js";
 
+import { promptCalibrations } from "./calibration.js";
+import type { PromptProfile } from "./profile.js";
 import type { RuleFiles } from "./types.js";
 import { whatGoesWrong } from "./whatGoesWrong.js";
 
 export const howToReadLittle =
   "Put the reads you already know you need in one command. Print the lines you need, not whole files, and at most 300 lines from one command. Don't read the same lines twice.";
-
-const seriousHarm =
-  "an action people rely on fails, the software crashes or hangs, data is lost or wrong, a failure looks like success, something private leaks, or someone gets access they shouldn't have";
-
-const howToProve = `Go from what triggers a problem to the bad result, one step at a time, in code you have read. Read more when a step is missing. Then look for what already prevents it: a check earlier in the path, the type, a database rule, the framework, or how sibling code here uses the same API. Drop it when you opened a line that prevents it on this path, or when it belongs under Leave these out or Nitpick below. Realistic valid user inputs, user configs, concurrent requests, halfway failures and documented external callers are real triggers: don't drop a real bug only because no test here passes that input, or because you couldn't open code from outside (go by what you know it does after checking sibling uses here, and say so in \`why\`). For internal code, judge it by its real callers in this repository rather than inventing hypothetical external callers. When a problem needs an unusual or unlikely trigger, keep it only when the harm is serious (${seriousHarm}) or when that case is what this change is for. Put each problem that you drop in \`considered\`, with the line that prevents it or the rule that leaves it out.`;
 
 const styleToLeaveOut: Record<Comments, readonly string[]> = {
   all: [],
@@ -37,14 +34,19 @@ const workToLeaveOut: Record<Comments, string> = {
   bugs: workNobodyNotices,
 };
 
-const describeWhatToLeaveOut = (comments: Comments): readonly string[] => [
+const describeWhatToLeaveOut = ({
+  comments,
+  profile,
+}: {
+  comments: Comments;
+  profile: PromptProfile;
+}): readonly string[] => [
   "Leave these out:",
   "",
   ...styleToLeaveOut[comments],
   "- What a linter or a formatter would report.",
   "- Problems that were there before, unless this change makes them worse, more likely or easier to run into.",
-  "- Behavior the pull request intentionally changes, unless it unintentionally breaks a user workflow, a documented public contract, or an unrelated caller, or loses data the author did not mean to affect.",
-  "- An implausible setup that violates the type, schema or documented contract, unless the result is catastrophic.",
+  ...promptCalibrations[profile].extraLeaveOut,
   requestsToLeaveOut[comments],
   "- A part that isn't built yet, unless the author says this change already does it.",
   "- A harmless difference that lasts only while a deploy replaces the old version, such as an old label. Do report broken requests, wrong results, lost data, and anything that stays wrong after the deploy.",
@@ -53,7 +55,13 @@ const describeWhatToLeaveOut = (comments: Comments): readonly string[] => [
   "- Lockfiles and generated files, except for a security problem, or when the source they are made from should have changed too and didn't.",
 ];
 
-export const describeHowToReview = (comments: Comments): readonly string[] => [
+export const describeHowToReview = ({
+  comments,
+  profile = "universal",
+}: {
+  comments: Comments;
+  profile?: PromptProfile | undefined;
+}): readonly string[] => [
   "## How to review",
   "",
   "First read what the change is for. The author's words tell you the goal. They don't prove that the code reaches it.",
@@ -76,28 +84,32 @@ export const describeHowToReview = (comments: Comments): readonly string[] => [
   "",
   "### Step 2: check each one",
   "",
-  `Take the problems on your list one by one. ${howToProve}`,
+  `Take the problems on your list one by one. ${promptCalibrations[profile].howToProve}`,
   "",
   "New code that nothing calls yet counts as used: judge it as its name and the author say it will be. Write each problem once, at the line that causes it. Merge any two findings that share the same root cause or the same fix into one, and name the other affected places in `why`.",
   "",
-  ...describeWhatToLeaveOut(comments),
+  ...describeWhatToLeaveOut({ comments, profile }),
 ];
 
-export const describeHowToCheckSmallPush = (
-  comments: Comments,
-): readonly string[] => [
+export const describeHowToCheckSmallPush = ({
+  comments,
+  profile = "universal",
+}: {
+  comments: Comments;
+  profile?: PromptProfile | undefined;
+}): readonly string[] => [
   "## How to look",
   "",
   "1. Read the patch and the open findings, in one command.",
   "2. Read each function that the patch changes whole, with what calls it and what it calls. Search the repository for every name, field, route and default that changed. Many real problems are in a caller that nobody touched.",
   "3. For new code, go through this list, and look for the input, the order of events or the failure that makes it go wrong. For a fix, do only its two checks above:",
   ...whatGoesWrong,
-  `4. ${howToProve}`,
+  `4. ${promptCalibrations[profile].howToProve}`,
   "5. Stop when you held all new code in the patch against that list, checked every fix, and every open finding has its answer.",
   "",
   `${howToReadLittle} Open the full diff only when an open finding needs it, or the lane.`,
   "",
-  ...describeWhatToLeaveOut(comments),
+  ...describeWhatToLeaveOut({ comments, profile }),
 ];
 
 export function describeLanes({

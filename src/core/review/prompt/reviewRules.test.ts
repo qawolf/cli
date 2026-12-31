@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import type { Comments } from "~/core/review/comments.js";
+
 import {
   describeHowToCheckSmallPush,
   describeHowToReview,
@@ -9,11 +11,11 @@ describe.each([
   ["a full review", describeHowToReview],
   ["a small push", describeHowToCheckSmallPush],
 ])("what %s leaves out", (_, describeHow) => {
-  const aboutStyle = (comments: Parameters<typeof describeHow>[0]) =>
-    describeHow(comments).find((line) => line.startsWith("- Style"));
+  const aboutStyle = (comments: Comments) =>
+    describeHow({ comments }).find((line) => line.startsWith("- Style"));
 
   it("keeps real bugs on valid external inputs and gates rare triggers by serious harm", () => {
-    const text = describeHow("bugs").join("\n");
+    const text = describeHow({ comments: "bugs" }).join("\n");
     expect(text).toContain(
       "don't drop a real bug only because no test here passes that input",
     );
@@ -31,20 +33,20 @@ describe.each([
   });
 
   it("leaves out intentional behavior changes while keeping unintended regressions", () => {
-    expect(describeHow("bugs")).toContain(
+    expect(describeHow({ comments: "bugs" })).toContain(
       "- Behavior the pull request intentionally changes, unless it unintentionally breaks a user workflow, a documented public contract, or an unrelated caller, or loses data the author did not mean to affect.",
     );
   });
 
   it("is what a linter reports, and never a build or a test that the change breaks", () => {
-    const text = describeHow("bugs").join("\n");
+    const text = describeHow({ comments: "bugs" }).join("\n");
     expect(text).toContain("- What a linter or a formatter would report.");
     expect(text).not.toContain("a type checker or a test run would report");
     expect(text).toContain("a type check or a test that this change breaks");
   });
 
   it("is an old problem only when the change doesn't make it more likely", () => {
-    expect(describeHow("bugs")).toContain(
+    expect(describeHow({ comments: "bugs" })).toContain(
       "- Problems that were there before, unless this change makes them worse, more likely or easier to run into.",
     );
   });
@@ -58,7 +60,7 @@ describe.each([
     ["bugs" as const, "unless a line that the team wrote itself"],
     ["blocking" as const, "or for work outside this change."],
   ])("is a request for tests with `%s`: %s", (comments, end) => {
-    const about = describeHow(comments).filter((line) =>
+    const about = describeHow({ comments }).filter((line) =>
       line.startsWith("- Requests"),
     );
     expect(about).toHaveLength(1);
@@ -66,8 +68,8 @@ describe.each([
     expect(about[0]).toContain(end);
   });
 
-  const aboutWork = (comments: Parameters<typeof describeHow>[0]) =>
-    describeHow(comments).filter((line) =>
+  const aboutWork = (comments: Comments) =>
+    describeHow({ comments }).filter((line) =>
       line.includes("whose cost nobody would notice"),
     );
 

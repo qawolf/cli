@@ -1,6 +1,9 @@
 import { maxRulesInEvidence, reviewSkillPath } from "~/core/review/names.js";
 import type { ReviewResult } from "~/core/review/result.js";
 
+import { promptCalibrations } from "./calibration.js";
+import type { PromptProfile } from "./profile.js";
+
 const exampleResult: ReviewResult = {
   considered: [
     {
@@ -124,11 +127,17 @@ export function describeResult(resultFile: string): string[] {
   ];
 }
 
-export function describeLastCheck(resultFile: string): string[] {
+export function describeLastCheck({
+  profile = "universal",
+  resultFile,
+}: {
+  profile?: PromptProfile | undefined;
+  resultFile: string;
+}): string[] {
   return [
     "## Before you finish",
     "",
-    "Go back over each finding and open the line it names once more. Check that every claim matches the code you read. Merge findings that share the same root cause or fix into one. Move a finding to `considered` when the software still does its job (unless it breaks a rule the team wrote itself under **Check**), when it is an intentional change that loses nothing, when it already happened the same way before this change, when it needs an implausible setup with non-catastrophic harm, or when it is a rare edge case with small harm. Read each reason in `considered` again. Move a problem back to `findings` when it causes serious harm or breaks realistic valid use, and was dropped only because no in-repo test passes that input, because it involves concurrency or a halfway failure, or because you couldn't open outside code.",
+    promptCalibrations[profile].lastCheck,
     "",
     `Read \`${resultFile}\` back. It is valid JSON, every finding still holds, and every \`file\` and \`line\` is right. A file in another shape is thrown away, and the pull request counts as not reviewed. If you couldn't read the change, write no file and say why.`,
   ];
