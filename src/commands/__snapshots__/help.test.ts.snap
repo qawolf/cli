@@ -46,6 +46,7 @@ Commands:
   legacyTrigger                QA Wolf public API legacyTrigger commands
   loop                         QA Wolf public API loop commands
   mcpServer                    QA Wolf public API mcpServer commands
+  member                       QA Wolf public API member commands
   narratedRecording            QA Wolf public API narratedRecording commands
   promotion                    QA Wolf public API promotion commands
   report                       QA Wolf public API report commands

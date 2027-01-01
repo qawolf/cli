@@ -23,10 +23,11 @@ environment variable (or stored credentials from `qawolf auth login`).
 their table entry notes a flag that switches them to `read`.
 Verify with `qawolf auth whoami`. Never print or log the key.
 
-A team API key in the environment is the whole credential, including for the
-`runner` group. Nothing needs a browser login, a session token or a held
-connection, so a sandbox that can set one environment variable and make
-requests to one host can do everything below.
+A team API key in the environment is the whole credential for most commands,
+including the `runner` group. Two exceptions require a signed-in user session
+or user API key: the `member` commands and `loop takeOwnership`. Nothing else
+needs a browser login, a session token, or a held connection, so a sandbox that
+sets one environment variable and reaches one host can run the rest.
 
 Commands use `https://app.qawolf.com` by default. Set `QAWOLF_HOST_URL` to
 target another deployment host, for example

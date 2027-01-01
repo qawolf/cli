@@ -245,6 +245,13 @@ exports[`generated command surface matches the flags generated from the installe
     "--flow-ids <values...> (string-array, required)",
     "--tag-name <value> (string, required)",
   ],
+  "flow findByCalledEndpoints": [
+    "--environment-id <value> (string, required)",
+    "--operations <values...> (string-array)",
+    "--routes <values...> (string-array)",
+    "--tag-names <values...> (string-array)",
+    "--workspace-id <value> (string)",
+  ],
   "flow getHistory": [
     "--created-after <value> (string)",
     "--created-before <value> (string)",
@@ -322,6 +329,7 @@ exports[`generated command surface matches the flags generated from the installe
   ],
   "issue listComments": [
     "--issue-id <value> (string, required)",
+    "--thread-comment-id <value> (string)",
     "--cursor <value> (string)",
     "--limit <value> (number)",
   ],
@@ -333,6 +341,10 @@ exports[`generated command surface matches the flags generated from the installe
     "--flow-ids <values...> (string-array, required)",
     "--issue-id <value> (string, required)",
   ],
+  "issue reopen": [
+    "--is-auto-close-enabled | --no-is-auto-close-enabled (boolean, required)",
+    "--issue-id <value> (string, required)",
+  ],
   "issue requestFix": [
     "--issue-id <value> (string, required)",
     "--repository <value> (string)",
@@ -340,8 +352,13 @@ exports[`generated command surface matches the flags generated from the installe
   "issue retryFix": [
     "--issue-id <value> (string, required)",
   ],
+  "issue saveAssigneeRule": [
+    "--issue-id <value> (string, required)",
+  ],
   "issue update": [
+    "--assignee <value> (string)",
     "--description <value> (string)",
+    "--is-auto-close-enabled | --no-is-auto-close-enabled (boolean)",
     "--issue-id <value> (string, required)",
     "--name <value> (string)",
     "--priority <value> (string)",
@@ -612,6 +629,19 @@ exports[`generated command surface matches the flags generated from the installe
     "--server <value> (string, required)",
     "--workspace-id <value> (string)",
   ],
+  "member linkIdentity": [
+    "--external-identity-id <value> (string, required)",
+    "--user-id <value> (string, required)",
+    "--workspace-id <value> (string)",
+  ],
+  "member list": [
+    "--workspace-id <value> (string)",
+  ],
+  "member unlinkIdentity": [
+    "--expected-user-id <value> (string, required)",
+    "--external-identity-id <value> (string, required)",
+    "--workspace-id <value> (string)",
+  ],
   "narratedRecording get": [
     "--narrated-recording-id <value> (string, required)",
     "--workspace-id <value> (string)",
@@ -727,6 +757,10 @@ exports[`generated command surface matches the flags generated from the installe
     "--workspace-id <value> (string)",
     "--members <values...> (string-array, required)",
   ],
+  "team configureAutomaticTeams": [
+    "--enabled | --no-enabled (boolean, required)",
+    "--workspace-id <value> (string)",
+  ],
   "team create": [
     "--is-default (boolean)",
     "--name <value> (string, required)",
@@ -744,6 +778,9 @@ exports[`generated command surface matches the flags generated from the installe
     "--team-id <value> (string, required)",
     "--workspace-id <value> (string)",
     "--member-ids <values...> (string-array, required)",
+  ],
+  "team syncAutomaticTeams": [
+    "--workspace-id <value> (string)",
   ],
   "team update": [
     "--team-id <value> (string, required)",

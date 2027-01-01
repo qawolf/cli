@@ -181,10 +181,10 @@ describe("buildFlagSpecs", () => {
     const described = (field: string) =>
       result.flags.find((spec) => spec.path.join(".") === field)?.description;
     expect(described("priority")).toBe(
-      "An open bug report at unprioritized, high or urgent priority blocks its suite and CI gate. Low and medium don't block. Priority never makes a blocker or coverage request block. One of: unprioritized, low, medium, high, urgent",
+      "An open bug report blocks its suite and CI gate when its priority is one the team blocks releases on: unprioritized, high and urgent unless the team changed that in Settings > Bugs. Priority never makes a blocker or coverage request block. One of: unprioritized, low, medium, high, urgent",
     );
     expect(described("status")).toBe(
-      "Bug reports and blockers allow only these changes: pending to canceled or archived, canceled to archived, and resolved to archived. Requesting pending or inProgress on a bug report resolved in the last 7 days reopens it. The stored status is inProgress when a flow still reproduces it, and pending otherwise. Never set resolved on a bug report: it resolves on its own once its flows pass. A coverage request can move to backlog, pending, paused, inProgress, resolved or archived. One of: backlog, pending, inProgress, paused, resolved, canceled, archived",
+      "Bug reports and blockers allow only these changes: pending to canceled or archived, canceled to archived, and resolved to archived. Requesting pending or inProgress on a bug report resolved in the last 7 days reopens it. The stored status is inProgress when a flow still reproduces it, and pending otherwise. To reopen a bug report and choose whether it may resolve on its own again, use issue.reopen. Never set resolved on a bug report: it resolves on its own once its flows pass, unless isAutoCloseEnabled is false. A coverage request can move to backlog, pending, paused, inProgress, resolved or archived. One of: backlog, pending, inProgress, paused, resolved, canceled, archived",
     );
   });
 

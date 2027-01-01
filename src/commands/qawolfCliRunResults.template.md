@@ -64,6 +64,11 @@ When it is `superseded`, this run will never change again. Read the replacement
 run in `supersededBy.runId` for the verdict. `queued` and `running` mean the run
 is still going.
 
+A flow can still be queued or running after the run itself reaches `failed`. To
+wait for all flows to finish, poll with `--flow-statuses queued running` (do not
+pass `--wait-seconds`, which only holds while the run status is `queued` or
+`running`) until `flows` is empty, then read the run again without that filter.
+
 ## Fields a passing run does not show you
 
 - `flows[].failure` exists only when a flow failed. Every flow passing means

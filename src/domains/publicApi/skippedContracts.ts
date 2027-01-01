@@ -53,6 +53,7 @@ const handWrittenContractNames: readonly string[] = [
 // must not expose (WIZ-13480).
 const notInPublicCliContractNames: readonly string[] = [
   "attempt.getScreenshot",
+  "slack.addReaction",
   "slack.editMessage",
   "slack.listChannels",
   "slack.postMessage",
@@ -75,6 +76,8 @@ export const negatedFlagPaths: ReadonlySet<string> = new Set([
 // so `false` or an empty list is a change of its own. A boolean also takes
 // `--no-<flag>`; a list also takes `--clear-<flag>`, which sends `[]`.
 export const clearableFlagPaths: ReadonlySet<string> = new Set([
+  "issue.reopen.isAutoCloseEnabled",
+  "issue.update.isAutoCloseEnabled",
   "issueTracker.chooseJiraNewIssueDefaults.labels",
   "issueTracker.chooseLinearNewIssueDefaults.environmentLabels.labelIds",
   "issueTracker.chooseLinearNewIssueDefaults.labelIds",
@@ -84,6 +87,7 @@ export const clearableFlagPaths: ReadonlySet<string> = new Set([
   "loop.update.action.skills",
   "loop.update.isPaused",
   "loop.update.skipDrafts",
+  "team.configureAutomaticTeams.enabled",
   "team.update.isDefault",
   "trigger.create.action.investigateFailures",
   "trigger.update.action.investigateFailures",

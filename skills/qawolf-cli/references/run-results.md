@@ -64,6 +64,11 @@ When it is `superseded`, this run will never change again. Read the replacement
 run in `supersededBy.runId` for the verdict. `queued` and `running` mean the run
 is still going.
 
+A flow can still be queued or running after the run itself reaches `failed`. To
+wait for all flows to finish, poll with `--flow-statuses queued running` (do not
+pass `--wait-seconds`, which only holds while the run status is `queued` or
+`running`) until `flows` is empty, then read the run again without that filter.
+
 ## Fields a passing run does not show you
 
 - `flows[].failure` exists only when a flow failed. Every flow passing means
@@ -191,7 +196,7 @@ Every documented field of the `run.get` response. `[]` marks an array, so
 - `supersededBy` — The run that replaced this one, present only when `status` is `superseded`. A newer deployment to the same branch and environment (and service, when the deployment named one) cancels the older run's unfinished flows and takes over. Deduplication ignores the commit, so the replacement may be testing a later commit than this run did. Only the direct replacement is named; that run can itself be superseded.
 - `supersededBy.runId` — The id of the run.
 - `supersededBy.url` — Absolute URL of the replacement run's page.
-- `blockingBugCount` — How many bugs this run found are blocking: still open, and priority urgent, high, or unprioritized — unprioritized counts because nobody has ruled it out yet. This is what `failed` is derived from, so it explains a failure rather than adding a second verdict: gate on `status`, then read this to say how many bugs are holding the build. It counts a bug filed against a later run by an investigation that carried over from this one, and it drops a bug once that bug is resolved.
+- `blockingBugCount` — How many bugs this run found are blocking: still open, at a priority the team blocks releases on. That is urgent, high and unprioritized unless the team changed it in Settings > Bugs. This is what `failed` is derived from, so it explains a failure rather than adding a second verdict: gate on `status`, then read this to say how many bugs are holding the build. It counts a bug filed against a later run by an investigation that carried over from this one, and it drops a bug once that bug is resolved.
 - `builds` — The builds the run got that its flows installed, one per app and platform: a build counts once a finished or stopped attempt reported installing it. Empty while no attempt has, and when the run got none. `buildVersions[].expected` names the build the run got for each app.
 - `builds[].appId` — The package name (Android, Linux) or bundle ID (iOS) read from the file. A flow launches it with `launch({ app: { id } })`.
 - `builds[].appName` — The app's display name, when the file names one.
@@ -228,8 +233,9 @@ Every documented field of the `run.get` response. `[]` marks an array, so
 - `deployment.service` — Which application was deployed, as the deployer named it. Absent when the deployer named none.
 - `flows` — The run's flows, ordered alphabetically by name. Only the flows matching flowStatuses when the request set it.
 - `flows[].attempts` — The flow's finished execution attempts, oldest first, including manual Wolf Browser attempts. Present once at least one attempt has finished, so a flow that passed after retries also lists its failed attempts. Artifact URLs appear only on attempts that reached a verdict, and on a manual attempt only when its Wolf Browser run kept them. They stay valid for at least a day (call run.get again for fresh ones), and can return 404 when the attempt did not produce that artifact.
+- `flows[].attempts[].deviceLogsUrl` — Signed URL for the attempt's device log (the iOS unified log, or Android's logcat), as NDJSON: each launch with `deviceLogs` starts with a `settings` line, then one line per log line (`time`, `level`, `source`, `process`, `pid`, `tag`, `message`); a `truncated` line marks the size cap. For up to 2 minutes after the attempt ends, the file can be partial or 404 while the runner uploads it. Signed for every passed or failed attempt (a canceled attempt has no link here; `attempt.get` signs it); after that, a 404 means the attempt kept no device logs.
 - `flows[].attempts[].logsUrl` — Signed URL for the attempt's execution logs.
-- `flows[].attempts[].networkLogsUrl` — Signed URL for the attempt's iOS network log, as NDJSON: request and connection lines are HAR 1.2 entries, DNS and WebSocket lines are `_qawolf` objects, and the last line is a summary. For up to 2 minutes after the attempt ends, the file can be partial or 404 while the runner uploads it; it is final once the summary line is there. Signed for every attempt; after that, a 404 means the attempt captured no network.
+- `flows[].attempts[].networkLogsUrl` — Signed URL for the attempt's iOS or Android network log, as NDJSON: request and connection lines are HAR 1.2 entries, DNS and WebSocket lines are `_qawolf` objects, and the last line is a summary. For up to 2 minutes after the attempt ends, the file can be partial or 404 while the runner uploads it; it is final once the summary line is there. Signed for every attempt; after that, a 404 means the attempt captured no network.
 - `flows[].attempts[].traceUrl` — Signed URL for the attempt's Playwright trace (a trace.zip; open it with `npx playwright show-trace`).
 - `flows[].attempts[].videoUrl` — Signed URL for the attempt's screen recording.
 - `flows[].attempts[].attemptId` — The id of the run attempt.
@@ -247,7 +253,11 @@ Every documented field of the `run.get` response. `[]` marks an array, so
 - `flows[].failure.optedOutOfInvestigation` — Present when the failure was marked "do not investigate" (DNI): it will get no bug or maintenance verdict.
 - `flows[].failure.optedOutOfInvestigation.by` — One of: user, system
 - `flows[].flowId` — The id of the flow.
-- `flows[].status` — One of: failed, queued, running, passed, canceled
+- `flows[].status` — One of: failed, running, queued, passed, canceled
+- `flows[].tags` — The flow's tag names. Empty when the flow has none.
+- `flows[].runningAttempt` — The attempt executing right now, which `attempts` lists only once it finishes. Absent while the flow waits for its next attempt to start.
+- `flows[].runningAttempt.attemptId` — The id of the run attempt.
+- `flows[].runningAttempt.url` — Absolute URL of the attempt's page in the app.
 - `runAlertNotifications` — Where QA Wolf sent this run's alert, oldest first. Empty when it was not sent anywhere. Lists only destinations your team can see: your own Slack's channels, and QA Wolf's channels shared through Slack Connect. QA Wolf goes by who could see the channel when the alert was sent. For older alerts it doesn't know that, so it checks with Slack when you ask and leaves out a destination it could not check: if an entry you expect is missing, ask again later.
 - `runAlertNotifications[].destination` — Where on the channel the alert went.
 - `runAlertNotifications[].destination.channelId` — The Slack channel's id.
