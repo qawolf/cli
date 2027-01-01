@@ -1,5 +1,11 @@
 # @qawolf/cli
 
+## 2.36.0
+
+### Minor Changes
+
+- 43e708f: Update `@qawolf/api-contracts` to `0.236.0`, adding public API commands for automatic teams (`team configureAutomaticTeams`, `team syncAutomaticTeams`), member identity management (`member`), and issue reopen and assignee fields.
+
 ## 2.35.3
 
 ### Patch Changes
