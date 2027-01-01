@@ -2,7 +2,6 @@ import type { CheckResult } from "~/core/review/result.js";
 
 import { joinSections } from "./buildReviewPrompt.js";
 import { howToSettle } from "./earlierFindings.js";
-import { howToReadLittle } from "./reviewRules.js";
 import { describeReviewFolders, describeTrust } from "./trust.js";
 import type { PromptFiles } from "./types.js";
 
@@ -66,7 +65,7 @@ export function buildCheckPrompt({
       "",
       "For each finding that may be settled, read the code it is about, and only what you need to be sure: a caller, a type, a test. Take the blocking ones first.",
       "",
-      `${howToReadLittle} Don't look for other problems, and don't read the team's rules. The other changes get their own look once no blocking finding is open.`,
+      "Don't look for other problems, and don't read the team's rules. The other changes get their own look once no blocking finding is open.",
     ],
     [
       "## What to do then",

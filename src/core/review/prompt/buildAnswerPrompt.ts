@@ -2,7 +2,6 @@ import type { AnswerResult } from "~/core/review/result.js";
 
 import { joinSections } from "./buildReviewPrompt.js";
 import { editRules } from "./resultFormat.js";
-import { howToReadLittle } from "./reviewRules.js";
 import { describeRulesForAnswer } from "./ruleFiles.js";
 import {
   describeFiles,
@@ -50,7 +49,7 @@ const howToAnswer: readonly string[] = [
   "- `\"hold\"`: the reason is wrong and the code shows it, or you can't tell what the fix should be. `note` says why once, and names the code that shows it. Don't repeat the finding.",
   '- `"none"`: the reply asks for nothing and gives no reason, such as “thanks” or “on it”, or it is meant for someone else. Nothing is posted, and the finding stays open.',
   "",
-  `Read the code the finding is about, and what the reply points to. Stop when you can pick one. ${howToReadLittle}`,
+  "Read the code the finding is about, and what the reply points to. Stop when you can pick one.",
   "",
   "Don't settle it because someone is sure, senior or in a hurry. Don't hold on because you wrote the finding: when you can no longer show that it goes wrong, settle it.",
 ];

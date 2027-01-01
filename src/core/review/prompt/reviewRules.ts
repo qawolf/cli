@@ -5,9 +5,6 @@ import type { PromptProfile } from "./profile.js";
 import type { RuleFiles } from "./types.js";
 import { whatGoesWrong } from "./whatGoesWrong.js";
 
-export const howToReadLittle =
-  "Put the reads you already know you need in one command. Print the lines you need, not whole files, and at most 300 lines from one command. Don't read the same lines twice.";
-
 const styleToLeaveOut: Record<Comments, readonly string[]> = {
   all: [],
   blocking: ["- Style, naming and formatting."],
@@ -66,19 +63,17 @@ export const describeHowToReview = ({
   "",
   "First read what the change is for. The author's words tell you the goal. They don't prove that the code reaches it.",
   "",
-  "Put the reads you already know you need in one step. Don't read the same lines twice.",
-  "",
   "Then work in two steps, and don't mix them. While you look for problems, don't decide yet whether they are real. Nobody looks again at a problem that you talked yourself out of while reading.",
   "",
   "### Step 1: list every problem",
   "",
-  "Go through the whole change three times, and through every changed file each time. After each time, write a message with every problem you came across, one line each: the file, the line, what goes wrong and when. List the ones you doubt too.",
+  "Inspect every changed file from these three angles, and note every problem you come across, including the ones you doubt:",
   "",
   "1. **What is new.** For each changed block, open the file and read the whole function around it. The diff hides what surrounds a change. For each line, ask which input, state, order of events or failure makes it go wrong. Ask that of the unchanged lines in the function too, because the change can make them wrong.",
   "2. **What is gone.** For each line that was removed or replaced, say what it did: a check, a default, an order, a lock, a cleanup, an error that was passed on. Find the code that does that now. When there is none, list it.",
   "3. **What is around it.** Search the repository for every name, field, route and default that changed. Read what calls it and what it calls. Many real problems are in a caller that nobody touched. Then find the other places that do the same job, such as the other platform, the bulk version, or the old way next to the new one. Compare them step by step. When one has a check or a step that the other lacks, list it.",
   "",
-  "Each time, hold the code against this:",
+  "Hold the code against this:",
   "",
   ...whatGoesWrong,
   "",
@@ -100,14 +95,14 @@ export const describeHowToCheckSmallPush = ({
 }): readonly string[] => [
   "## How to look",
   "",
-  "1. Read the patch and the open findings, in one command.",
+  "1. Read the patch and the open findings.",
   "2. Read each function that the patch changes whole, with what calls it and what it calls. Search the repository for every name, field, route and default that changed. Many real problems are in a caller that nobody touched.",
   "3. For new code, go through this list, and look for the input, the order of events or the failure that makes it go wrong. For a fix, do only its two checks above:",
   ...whatGoesWrong,
   `4. ${promptCalibrations[profile].howToProve}`,
   "5. Stop when you held all new code in the patch against that list, checked every fix, and every open finding has its answer.",
   "",
-  `${howToReadLittle} Open the full diff only when an open finding needs it, or the lane.`,
+  "Open the full diff only when an open finding needs it, or the lane.",
   "",
   ...describeWhatToLeaveOut({ comments, profile }),
 ];
