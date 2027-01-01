@@ -96,4 +96,14 @@ describe.each([
   it("is all style when a team wants only blocking problems", () => {
     expect(aboutStyle("blocking")).toBe("- Style, naming and formatting.");
   });
+
+  it("omits tool-batching and read-limit micromanagement while keeping review angles", () => {
+    const text = describeHow({ comments: "bugs" }).join("\n");
+    expect(text).not.toContain("in one command");
+    expect(text).not.toContain("in one step");
+    expect(text).not.toContain("at most 300 lines");
+    expect(text).not.toContain("Don't read the same lines twice");
+    expect(text).not.toContain("write a message with every problem");
+    expect(text).toContain("Search the repository for every name");
+  });
 });
